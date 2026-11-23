@@ -894,17 +894,20 @@ class ModbusClient:
         # FC22 writes a holding register, so it must respect the same Min/Max
         # write bounds as plain write_register, or a bounded register could be
         # rewritten through the mask path. The final value depends on the
-        # register's current content, which we don't read here; instead reject
-        # any mask that *could* yield a value outside the bound: refuse when
-        # and_mask clears a bit that `minimum` requires set, or or_mask sets a
-        # bit that `maximum` forbids. A tightened mask that provably can't move
-        # the value out of range still goes through.
+        # register's current content, which we don't read here: per FC22,
+        # result = (current AND and_mask) OR (or_mask AND NOT and_mask), so
+        #   lowest possible value  = or_mask & ~and_mask   (and_mask=0 bits are
+        #     forced to or_mask; and_mask=1 bits can fall to 0)
+        #   highest possible value = and_mask | or_mask    (and_mask=1 bits pass
+        #     current through, which can be 1; or_mask bits are forced)
+        # Reject the mask if some possible result could cross the bound; a mask
+        # that provably can't move the value out of range still goes through.
         bound = self.write_bounds.get((self._unit(unit_id), address))
         if bound is not None:
             minimum, maximum = bound
-            clears_needed = and_mask & ~minimum & 0xFFFF  # clears bits minimum needs
-            sets_forbidden = or_mask & ~maximum & 0xFFFF  # sets bits maximum forbids
-            if clears_needed or sets_forbidden:
+            could_underflow = minimum & ~(or_mask & ~and_mask) & 0xFFFF  # min-required bit not guaranteed set
+            could_overflow = (and_mask | or_mask) & ~maximum & 0xFFFF    # possible result exceeds maximum
+            if could_underflow or could_overflow:
                 self._set_error(
                     "Write rejected: mask write at address "
                     f"{address} could move the register outside the configured "

@@ -224,7 +224,7 @@ class MonitoringManager:
         tag's identity: two meters on one line can both have "V_Avg" at 1706."""
         key = (device, tag_name, data_type, str(address))
         
-        # Store read value in cache for Tags monitoring
+        # Cache write value for Tags monitoring (the read-value cache was removed -- unused)
         if write_value:
             self._monitoring_write_value_cache[key] = write_value
 

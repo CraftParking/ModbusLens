@@ -24,9 +24,10 @@ class WriteTagPollWorker(QThread):
 
     # tag, value (None on failure), elapsed_ms, status ("ok"/"exception"/"busy"), detail, category,
     # tx_bytes, rx_bytes (None on failure)
-    # (category is only ever "validation" or "" here -- read_tag_value raises instead of
-    # returning None on a wire failure, so there's no separate ModbusClient-categorized
-    # failure to distinguish, unlike TagPollWorker's read-mode "read_failed" status)
+    # (category is "validation" for a rejected tag request, or "other" when a wire-level
+    # failure raises out of read_tag_value -- read_tag_value raises instead of returning
+    # None on such a failure, so there's no separate ModbusClient-categorized failure to
+    # distinguish, unlike TagPollWorker's read-mode "read_failed" status)
     #
     # tx_bytes/rx_bytes are captured here, in this thread, immediately after the call that
     # produced them -- last_tx_bytes/last_rx_bytes live on the shared modbus client, and by
