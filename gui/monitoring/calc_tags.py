@@ -37,12 +37,6 @@ def compile_expression(text):
     return node
 
 
-def referenced_names(node):
-    names = set()
-    _walk(node, lambda n: names.add(n[1]) if n[0] == "var" else None)
-    return names
-
-
 def _contains(node, kind):
     found = []
     _walk(node, lambda n: found.append(n) if n[0] == kind else None)

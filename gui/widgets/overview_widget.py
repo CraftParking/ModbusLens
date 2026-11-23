@@ -339,8 +339,8 @@ class UnitSweepWorker(QThread):
     def run(self):
         found = []
         original_timeout = self.modbus.get_timeout()
-        self.modbus.set_timeout(self.timeout_s)
         try:
+            self.modbus.set_timeout(self.timeout_s)
             for unit in self.units:
                 if self.should_stop:
                     break
@@ -359,9 +359,17 @@ class UnitSweepWorker(QThread):
                 if answered:
                     found.append(unit)
                 self.progress.emit(unit, 1 if answered else 0)
+        except Exception:
+            # Never let an exception escape before done.emit: the dialog wedges
+            # (Start button stuck on "Stop", _on_done never runs) if done isn't
+            # emitted; the probe error itself is already recorded on the client.
+            pass
         finally:
-            self.modbus.set_timeout(original_timeout)
-        self.done.emit(found)
+            try:
+                self.modbus.set_timeout(original_timeout)
+            except Exception:
+                pass
+            self.done.emit(found)
 
 
 class UnitSweepDialog(QDialog):

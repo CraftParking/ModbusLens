@@ -79,16 +79,21 @@ class WriteTagPollWorker(QThread):
 
             start_time = time.perf_counter()
             try:
-                value = self.read_tag_value(tag, modbus=tag.get("client") or self.modbus)
+                # The read may run against a per-tag client (multi-device tags), not
+                # the default one -- capture wire bytes from the client actually used.
+                client = tag.get("client") or self.modbus
+                value = self.read_tag_value(tag, modbus=client)
             except Exception as e:
-                tx_bytes = getattr(self.modbus, "last_tx_bytes", None)
-                rx_bytes = getattr(self.modbus, "last_rx_bytes", None)
+                tx_bytes = getattr(tag.get("client") or self.modbus, "last_tx_bytes", None)
+                rx_bytes = getattr(tag.get("client") or self.modbus, "last_rx_bytes", None)
                 self.release_range(request_range)
                 failed_count += 1
-                self.tag_result.emit(tag, None, 0.0, "exception", str(e), "validation", tx_bytes, rx_bytes)
+                # A wire-level failure (timeout/IO) fell through here; categorize it
+                # as "other" -- "validation" is for _validate_tag_request rejections.
+                self.tag_result.emit(tag, None, 0.0, "exception", str(e), "other", tx_bytes, rx_bytes)
                 continue
-            tx_bytes = getattr(self.modbus, "last_tx_bytes", None)
-            rx_bytes = getattr(self.modbus, "last_rx_bytes", None)
+            tx_bytes = getattr(tag.get("client") or self.modbus, "last_tx_bytes", None)
+            rx_bytes = getattr(tag.get("client") or self.modbus, "last_rx_bytes", None)
             self.release_range(request_range)
             elapsed_ms = (time.perf_counter() - start_time) * 1000
 

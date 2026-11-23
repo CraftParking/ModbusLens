@@ -40,15 +40,6 @@ _TYPE_TO_FC = {"Coil": 1, "Discrete Input": 2, "Holding Register": 3, "Input Reg
 # can actually own a stoppable server at a time. Tracked here, not per-instance.
 _active_server_widget = None
 
-# Function codes Gateway Mode actually relays. 1/2/3/4 are the plain reads; 5/6 are also
-# routed through the read path below because pymodbus's own WriteSingleCoil/Register
-# handling asks the context to "read back" the address immediately after a successful
-# write, to build the echo response the spec requires -- rather than caching the just-
-# written value (which could go stale if a concurrent request raced it), this re-reads
-# the real device, which also doubles as confirmation the write actually stuck.
-_GATEWAY_READ_FUNC_CODES = {1, 2, 3, 4, 5, 6}
-_GATEWAY_WRITE_FUNC_CODES = {5, 6, 15, 16}
-
 _GATEWAY_FUNC_CODE_LABELS = {
     1: "Read Coils", 2: "Read Discrete Inputs", 3: "Read Holding Registers",
     4: "Read Input Registers", 5: "Write Single Coil", 6: "Write Single Register",
@@ -369,7 +360,10 @@ class ServerWidget(QWidget):
         self.space_combo.addItems([label for label, _ in SPACES])
         self.space_combo.setStyleSheet(self._input_style())
         apply_dropdown_delegate(self.space_combo, getattr(self.parent_window, "_theme_mode", "light"))
-        self.space_combo.currentIndexChanged.connect(self._load_view)
+        # currentIndexChanged emits the new index as an argument -- wrap so the
+        # parameterless _load_view is called without it (a direct connect raises
+        # TypeError on every combo change).
+        self.space_combo.currentIndexChanged.connect(lambda _index: self._load_view())
         view_row.addWidget(self.space_combo)
 
         view_row.addWidget(QLabel("Start Address:"))
@@ -609,6 +603,15 @@ class ServerWidget(QWidget):
             QMessageBox.warning(self, "Server Failed", f"Could not start server on {host}:{port}: {detail}")
             self.sim_context = None
             self.server_thread = None
+            # Gateway mode: the downstream serial client is already open (and holding
+            # the COM port) at this point -- release it too, or the port stays locked
+            # and a later Start overwrites the reference, orphaning the open handle.
+            if self.gateway_mode and self.downstream_client is not None:
+                try:
+                    self.downstream_client.disconnect()
+                except Exception:
+                    pass
+                self.downstream_client = None
             return
 
         self.running = True

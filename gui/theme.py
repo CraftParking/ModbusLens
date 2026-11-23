@@ -144,6 +144,9 @@ def _draw_arrow_icon(path, direction, color_hex):
     pixmap.save(path, "PNG")
 
 
+_arrow_icons_done = set()  # (mode,) already generated in this process
+
+
 def get_arrow_icon_paths(mode):
     """Path to a small up/down triangle PNG matching this theme's text color.
 
@@ -155,15 +158,21 @@ def get_arrow_icon_paths(mode):
     cached on disk rather than shipped as a static asset, so both themes stay
     colored from the same token table as everything else.
     """
-    c = get_colors(mode)
+    if mode not in _arrow_icons_done:
+        c = get_colors(mode)
+        icon_dir = _icon_dir()
+        up_path = os.path.join(icon_dir, f"spin_up_{mode}.png").replace("\\", "/")
+        down_path = os.path.join(icon_dir, f"spin_down_{mode}.png").replace("\\", "/")
+        # Regenerate every launch, not every call (two 10x10 PNGs): a stale cache from
+        # an older build or colour table must not stick around forever, but
+        # _get_input_style() and row repaints call this constantly -- redrawing the
+        # PNGs each time is GUI-thread disk I/O.
+        _draw_arrow_icon(up_path, "up", c["text_secondary"])
+        _draw_arrow_icon(down_path, "down", c["text_secondary"])
+        _arrow_icons_done.add(mode)
     icon_dir = _icon_dir()
-    up_path = os.path.join(icon_dir, f"spin_up_{mode}.png").replace("\\", "/")
-    down_path = os.path.join(icon_dir, f"spin_down_{mode}.png").replace("\\", "/")
-    # Regenerate every launch (two 10x10 PNGs): a stale cache from an older build
-    # or colour table would otherwise stick around forever.
-    _draw_arrow_icon(up_path, "up", c["text_secondary"])
-    _draw_arrow_icon(down_path, "down", c["text_secondary"])
-    return up_path, down_path
+    return (os.path.join(icon_dir, f"spin_up_{mode}.png").replace("\\", "/"),
+            os.path.join(icon_dir, f"spin_down_{mode}.png").replace("\\", "/"))
 
 
 def load_saved_mode():

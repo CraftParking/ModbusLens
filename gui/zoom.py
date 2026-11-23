@@ -21,7 +21,13 @@ class _CtrlWheelZoomFilter(QObject):
 
     def eventFilter(self, watched, event):
         if event.type() == QEvent.Wheel and event.modifiers() & Qt.ControlModifier:
-            step = 1 if event.angleDelta().y() > 0 else -1
+            delta_y = event.angleDelta().y()
+            if delta_y == 0:
+                # Pure horizontal ctrl+wheel (e.g. shift-tilted or trackpad pan):
+                # not a zoom gesture -- pass it through instead of counting it as
+                # a zoom-out step.
+                return False
+            step = 1 if delta_y > 0 else -1
             new_px = max(MIN_FONT_PX, min(MAX_FONT_PX, self._px + step))
             if new_px != self._px:
                 self._px = new_px

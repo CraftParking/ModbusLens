@@ -1013,7 +1013,12 @@ class TrendWidget(QWidget):
             tab_widget.setCurrentIndex(self._detach_tab_index)
             self.show()
 
+        placeholder = self._detach_placeholder
         self._detach_placeholder = None
+        if placeholder is not None and placeholder is not self:
+            # removeTab dropped the widget from the tab bar without deleting it;
+            # without this one orphaned QWidget leaks per detach/undock cycle.
+            placeholder.deleteLater()
         self.detach_btn.setEnabled(True)
         if self.stats_table.isHidden():
             self._toggle_stats_table()  # always land back on the docked tab fully expanded
@@ -1163,7 +1168,10 @@ class TrendWidget(QWidget):
             QMessageBox.warning(self, "Invalid Range", "'From' must be earlier than 'To'.")
             return
 
-        self.window_seconds = max(MIN_WINDOW_SECONDS, from_dt.secsTo(to_dt))
+        # Clamp to the same MAX the _zoom path enforces -- an arbitrary typed
+        # From/To range must not set a window wider than the scrollbar math and
+        # _apply_time_window are tuned for.
+        self.window_seconds = int(max(MIN_WINDOW_SECONDS, min(MAX_WINDOW_SECONDS, from_dt.secsTo(to_dt))))
         self.axis_x.setRange(from_dt, to_dt)
         self._set_auto_scroll(False)
         self._update_scrollbar()

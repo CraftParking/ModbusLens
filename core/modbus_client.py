@@ -278,17 +278,29 @@ class ModbusClient:
                 if discarded:
                     sock.reset_input_buffer()
             else:
+                # Peek-and-drain without blocking, but ALWAYS restore the socket's
+                # previous blocking/timeout state afterwards: pymodbus's sync client
+                # relies on the socket timing out during response reads, and a socket
+                # left permanently non-blocking turns every later read into an
+                # immediate BlockingIOError instead of a proper timeout wait.
+                saved_timeout = sock.gettimeout()
                 sock.setblocking(False)
-                while True:
+                try:
+                    while True:
+                        try:
+                            chunk = sock.recv(4096)
+                        except (BlockingIOError, InterruptedError):
+                            break
+                        if not chunk:
+                            break
+                        discarded += len(chunk)
+                        # Kept (bounded) so _timeout_hint can still spot raw RTU in it.
+                        self._last_discarded = (self._last_discarded + chunk)[-1024:]
+                finally:
                     try:
-                        chunk = sock.recv(4096)
-                    except (BlockingIOError, InterruptedError):
-                        break
-                    if not chunk:
-                        break
-                    discarded += len(chunk)
-                    # Kept (bounded) so _timeout_hint can still spot raw RTU in it.
-                    self._last_discarded = (self._last_discarded + chunk)[-1024:]
+                        sock.settimeout(saved_timeout)  # None => blocking again
+                    except OSError:
+                        pass
         except OSError:
             return
         if discarded:
@@ -879,6 +891,27 @@ class ModbusClient:
         if not self.is_connected():
             self._set_error("Not connected to Modbus server", category="connection")
             return None
+        # FC22 writes a holding register, so it must respect the same Min/Max
+        # write bounds as plain write_register, or a bounded register could be
+        # rewritten through the mask path. The final value depends on the
+        # register's current content, which we don't read here; instead reject
+        # any mask that *could* yield a value outside the bound: refuse when
+        # and_mask clears a bit that `minimum` requires set, or or_mask sets a
+        # bit that `maximum` forbids. A tightened mask that provably can't move
+        # the value out of range still goes through.
+        bound = self.write_bounds.get((self._unit(unit_id), address))
+        if bound is not None:
+            minimum, maximum = bound
+            clears_needed = and_mask & ~minimum & 0xFFFF  # clears bits minimum needs
+            sets_forbidden = or_mask & ~maximum & 0xFFFF  # sets bits maximum forbids
+            if clears_needed or sets_forbidden:
+                self._set_error(
+                    "Write rejected: mask write at address "
+                    f"{address} could move the register outside the configured "
+                    f"write bound [{minimum}, {maximum}]",
+                    category="rejected",
+                )
+                return None
         self._reset_trace()
         try:
             result = self.client.mask_write_register(

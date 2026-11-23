@@ -66,7 +66,7 @@ __version__ = "2.4.0"
 logging.basicConfig(level=logging.WARNING, format='%(levelname)s: %(message)s')
 
 
-apply_theme = theme.apply_theme  # kept as a module-level name other code may reference
+# (dead alias removed -- use theme.apply_theme directly)
 
 # Tags table Group column: the sentinel entry that opens the "new group" popup, and the
 # label shown for a tag with no group assigned (stored internally as "").
@@ -2422,6 +2422,12 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             self.monitoring_manager.tag_groups.clear()
             self.monitoring_manager.group_header_rows.clear()
             self.monitoring_manager.tag_bits.clear()
+            # Same for the Bit View bookkeeping, exactly as _rebuild_tag_table_grouped and
+            # _apply_imported_tag_rows do: stale inline bit-row registrations would make
+            # the _refresh_bit_child_rows timer act on rows that new tags now occupy.
+            self.monitoring_manager.tag_bit_rows.clear()
+            self.monitoring_manager.expanded_bit_tags.clear()
+            self._bit_child_last_raw.clear()
             self._update_tag_buttons_state()
             self._update_tag_name_column_width()
             self._log("All tags removed")
@@ -3006,9 +3012,6 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             
         if hasattr(self, 'tag_stop_monitoring_btn'):
             self.tag_stop_monitoring_btn.setEnabled(False)
-            # Ensure stop is disabled if we are not connected
-            if not connected:
-                self.tag_stop_monitoring_btn.setEnabled(False)
 
         # tag_offset_checkbox is deliberately left alone here -- it's a local address-
         # interpretation preference, not a live-connection dependency (see its construction
@@ -4290,6 +4293,13 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             self.register_scanner_widget.stop_all_scans()
         if hasattr(self, 'serial_discovery'):
             self.serial_discovery.stop_all_scans()
+        # A "Discover Devices" scan runs a continuously restarting worker thread
+        # inside a possibly only-hidden dialog: stop it here too, or it can outlive
+        # the whole window and abort at interpreter shutdown.
+        if hasattr(self, 'network_diagnostics'):
+            self.network_diagnostics.stop_all_scanning()
+        if hasattr(self, 'find_devices'):
+            self.find_devices.stop_all_scans()
         if self.monitoring_active:
             self._stop_monitoring()
         if self._connected_devices or self.link_pool.links:

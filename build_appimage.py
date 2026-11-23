@@ -102,6 +102,13 @@ PYINSTALLER_ARGS = [
     '--hidden-import=serial.tools.list_ports',
     '--hidden-import=psutil',
     '--collect-all=scapy',
+    # scapy's optional plotting helper imports matplotlib, whose PyInstaller runtime
+    # hook expects Tcl data files the AppImage build never stages -> "Tcl data
+    # directory ... not found" at launch. Excluding matplotlib/tkinter (matching
+    # build_exe.py) keeps the hook out entirely.
+    '--exclude-module=matplotlib',
+    '--exclude-module=tkinter',
+    '--exclude-module=_tkinter',
     '--exclude-module=PySide6.QtWebEngine',
     '--exclude-module=PySide6.QtWebEngineCore',
     '--exclude-module=PySide6.QtWebEngineWidgets',

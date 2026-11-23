@@ -93,9 +93,13 @@ def build_client(conn):
     """The ModbusClient for a connection -- the same construction _connect() always used."""
     conn = normalize_connection(conn)
     if conn["mode"] == "serial":
-        return ModbusClient(mode="serial", serial_port=conn["serial_port"], baudrate=conn["baudrate"],
-                            parity=conn["parity"], stopbits=conn["stopbits"], bytesize=conn["bytesize"],
-                            serial_framer=conn["serial_framer"])
+        client = ModbusClient(mode="serial", serial_port=conn["serial_port"], baudrate=conn["baudrate"],
+                              parity=conn["parity"], stopbits=conn["stopbits"], bytesize=conn["bytesize"],
+                              serial_framer=conn["serial_framer"])
+        # Always present so a poll worker's getattr(client, "fast_lan_mode", fallback)
+        # can't pick up some *other* device's flag when checking reachability gating.
+        client.fast_lan_mode = False
+        return client
     if conn["fast_lan_mode"]:
         client = ModbusClient(conn["ip"], conn["port"], timeout=0.2, retries=0,
                               source_address=conn["interface_ip"], tcp_framer=conn["tcp_framer"])
@@ -185,10 +189,6 @@ class LinkPool:
         link = self.links.pop(key, None)
         if link and link.client:
             link.client.disconnect()
-
-    def client_for(self, conn):
-        link = self.links.get(link_key(conn))
-        return link.client if link else None
 
     def watchdog_tick(self, wanted_keys, now=None):
         """Reconnect dropped links that still have connected devices, with exponential

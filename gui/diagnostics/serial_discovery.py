@@ -261,7 +261,7 @@ class SerialDiscoveryDialog:
         button_row.addStretch()
         close_btn = QPushButton("Close")
         close_btn.setStyleSheet(self.parent._get_button_style())
-        close_btn.clicked.connect(self.dialog.hide)
+        close_btn.clicked.connect(self.dialog.close)
         button_row.addWidget(close_btn)
         layout.addLayout(button_row)
 

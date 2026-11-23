@@ -22,7 +22,6 @@ class MonitoringManager:
         self._cycle_device_results = {}
         self.parent = parent_window
         self._monitoring_write_value_cache = {}
-        self._monitoring_read_value_cache = {}  # Store read values for Tags monitoring
         self._monitoring_poll_in_progress = False
         self._monitoring_failure_count = 0
         self._monitoring_max_failures = 3
@@ -226,9 +225,6 @@ class MonitoringManager:
         key = (device, tag_name, data_type, str(address))
         
         # Store read value in cache for Tags monitoring
-        if read_value:
-            self._monitoring_read_value_cache[key] = read_value
-        
         if write_value:
             self._monitoring_write_value_cache[key] = write_value
 
@@ -358,7 +354,6 @@ class MonitoringManager:
 
     def clear_monitoring_results(self):
         """Clear cached monitoring values."""
-        self._monitoring_read_value_cache.clear()
         self._monitoring_write_value_cache.clear()
 
     def _device_reachable(self, modbus, timeout=0.2):
@@ -553,6 +548,14 @@ class MonitoringManager:
             return
 
         self.tag_numbers.pop((tag.get("device", ""), tag["name"]), None)  # no stale input for calcs
+
+        # A transient skip (interlock contention, or the device briefly unreachable
+        # after its one-time transition message) is not a tag error: it must not
+        # overwrite the last good value with "ERROR" or append an ERROR row to the
+        # CSV log on every cycle, which would spam the log file endlessly.
+        if status in ("busy", "unreachable"):
+            return
+
         self.add_monitoring_row(
             tag["name"], tag["mode"], tag["type"], tag["address"], "ERROR", "", tag["comment"], timestamp,
             device=tag.get("device", ""),
@@ -566,12 +569,8 @@ class MonitoringManager:
                 f"Tag[{tag['name']}]", None, elapsed_ms, function_code_for(tag["type"], is_write=False),
                 error_category=category, tx_bytes=tx_bytes, rx_bytes=rx_bytes, device=tag.get("device", ""),
             )
-        elif status == "busy":
-            self.parent._log(f"Safety interlock: skipped read for {tag['name']} because the range is busy")
         elif status == "exception":
             self.parent._log(f"Monitoring error for {tag['name']}: {detail}")
-        # status == "unreachable": the one-time transition message already went out via
-        # _on_poll_device_unreachable -- nothing more to log for each tag skipped after it.
 
     def _record_device_result(self, tag, status, category, elapsed_ms, detail):
         if status == "busy":

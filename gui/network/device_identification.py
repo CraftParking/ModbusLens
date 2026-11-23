@@ -88,39 +88,3 @@ class DeviceIdentificationWorker(QThread):
         self.finished.emit(self.ip, manufacturer, product, version, error)
         logger.debug("Identify %s:%s unit=%s -> mfr=%r prod=%r ver=%r err=%r",
                      self.ip, self.port, self.unit_id, manufacturer, product, version, error)
-
-
-def identify_device(ip, port, unit_id=1, timeout=2.0):
-    """Synchronous convenience for tests -- same logic as the worker, no threading.
-    Returns (manufacturer, product, version, error)."""
-    manufacturer = ""
-    product = ""
-    version = ""
-    error = ""
-    try:
-        from core.modbus_client import ModbusClient
-        modbus = ModbusClient(ip, port, unit_id, timeout=timeout)
-        if modbus.connect():
-            result = modbus.read_device_information(read_code=0x01)
-            if result is None:
-                error = modbus.last_error or "FC43 returned None"
-            else:
-                info = result.get("information", {})
-                if not info:
-                    error = "no-id"
-                else:
-                    for obj_id, text in info.items():
-                        if obj_id == 1:
-                            manufacturer = str(text).strip()
-                        elif obj_id == 2:
-                            product = str(text).strip()
-                        elif obj_id == 3:
-                            version = str(text).strip()
-                    if not manufacturer and not product and not version:
-                        error = "no-id"
-            modbus.disconnect()
-        else:
-            error = "connect-failed"
-    except Exception as e:
-        error = str(e)
-    return manufacturer, product, version, error

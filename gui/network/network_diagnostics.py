@@ -324,6 +324,7 @@ class NetworkDiagnosticsWorker(QThread):
                 sock.close()
             except (socket.timeout, ConnectionRefusedError, OSError) as e:
                 self.output.emit(f"TCP FAILED: {e}")
+                sock.close()
                 ok = False
                 self.done.emit(ok)
                 return
@@ -964,8 +965,11 @@ class PacketCapture(QThread):
                 for i in range(min(table_size, 100)):
                     row = arp_table[i]
                     if row.dwPhysAddrLen > 0:
-                        # Convert IP address
-                        ip_addr = socket.inet_ntoa(struct.pack('!I', row.dwAddr))
+                        # Convert IP address. GetIpNetTable stores dwAddr as the four
+                        # address bytes in memory (network order); on a little-endian
+                        # machine the DWORD reads byte-reversed, so repack it
+                        # little-endian ('<I') to recover the original byte order.
+                        ip_addr = socket.inet_ntoa(struct.pack('<I', row.dwAddr))
                         
                         # Convert MAC address
                         mac_bytes = bytes(row.bPhysAddr[:row.dwPhysAddrLen])

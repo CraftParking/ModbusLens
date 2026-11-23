@@ -21,7 +21,8 @@ _EXCEPTION_NAMES = {
     0x04: "Server Device Failure",
     0x05: "Acknowledge",
     0x06: "Server Device Busy",
-    0x07: "Memory Parity Error",
+    0x07: "Negative Acknowledge",
+    0x08: "Memory Parity Error",
     0x0A: "Gateway Path Unavailable",
     0x0B: "Gateway Target Device Failed to Respond",
 }
