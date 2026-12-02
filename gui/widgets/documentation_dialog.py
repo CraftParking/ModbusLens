@@ -1060,14 +1060,6 @@ WRITE Pump_Enable = ON</pre>
 retyping it. Reads and writes the tag with its own Format and scaling, and stays correct if
 that tag's address ever changes, since the script only cares about the name.</p>
 
-<h4>10. Two meters in one script</h4>
-<pre>DEVICE METER 1
-LET a = HR 1699
-DEVICE METER 2
-LET b = HR 1699
-LOG "Raw V1 word: meter 1=" + a + " meter 2=" + b</pre>
-<p>Reads the same register from two devices on one gateway by switching with <code>DEVICE</code>.</p>
-
 <h4>9. Acceptance test with ASSERT</h4>
 <pre>WRITE HR 0 = 100
 WAIT 200
@@ -1077,6 +1069,14 @@ LOG "Acceptance test complete - see Results panel"</pre>
 <p>Writes a value, then checks it and a coil's state landed as expected. Both checks are recorded
 in the Results panel with PASS/FAIL - a FAIL doesn't abort the script, so every assertion below it
 still runs and reports, giving you a complete pass/fail summary in one run.</p>
+
+<h4>10. Two meters in one script</h4>
+<pre>DEVICE METER 1
+LET a = HR 1699
+DEVICE METER 2
+LET b = HR 1699
+LOG "Raw V1 word: meter 1=" + a + " meter 2=" + b</pre>
+<p>Reads the same register from two devices on one gateway by switching with <code>DEVICE</code>.</p>
 
 <h3>Limits</h3>
 <p>To keep a typo from hanging the app or running forever: a script can have at most 5000
