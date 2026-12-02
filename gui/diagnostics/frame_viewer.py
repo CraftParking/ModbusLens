@@ -13,18 +13,13 @@ from PySide6.QtGui import QColor, QShortcut, QKeySequence
 from PySide6.QtCore import Qt
 
 from modbus_meta import FUNCTION_NAMES
+from diagnostics.advanced_diagnostics import EXCEPTION_CODE_DETAILS
 
-_EXCEPTION_NAMES = {
-    0x01: "Illegal Function",
-    0x02: "Illegal Data Address",
-    0x03: "Illegal Data Value",
-    0x04: "Server Device Failure",
-    0x05: "Acknowledge",
-    0x06: "Server Device Busy",
-    0x07: "Memory Parity Error",
-    0x0A: "Gateway Path Unavailable",
-    0x0B: "Gateway Target Device Failed to Respond",
-}
+# Derived from the one canonical exception table (advanced_diagnostics, the same source
+# Show Statistics and the Raw Data tooltips use). A previous hand-rolled copy here said
+# 0x07 was "Memory Parity Error" and didn't list 0x08 at all -- per the Modbus spec
+# 0x07 is Negative Acknowledge and 0x08 is Memory Parity Error.
+_EXCEPTION_NAMES = {code: entry[0] for code, entry in EXCEPTION_CODE_DETAILS.items()}
 
 PLACEHOLDER_TEXT = "Click any row in the Raw Data table above to view its decoded TX/RX frames."
 
