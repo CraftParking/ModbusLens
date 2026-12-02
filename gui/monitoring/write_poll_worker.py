@@ -77,18 +77,19 @@ class WriteTagPollWorker(QThread):
                 self.tag_result.emit(tag, None, 0.0, "busy", "", "busy", None, None)
                 continue
 
+            client = tag.get("client") or self.modbus
             start_time = time.perf_counter()
             try:
-                value = self.read_tag_value(tag, modbus=tag.get("client") or self.modbus)
+                value = self.read_tag_value(tag, modbus=client)
             except Exception as e:
-                tx_bytes = getattr(self.modbus, "last_tx_bytes", None)
-                rx_bytes = getattr(self.modbus, "last_rx_bytes", None)
+                tx_bytes = getattr(client, "last_tx_bytes", None)
+                rx_bytes = getattr(client, "last_rx_bytes", None)
                 self.release_range(request_range)
                 failed_count += 1
                 self.tag_result.emit(tag, None, 0.0, "exception", str(e), "validation", tx_bytes, rx_bytes)
                 continue
-            tx_bytes = getattr(self.modbus, "last_tx_bytes", None)
-            rx_bytes = getattr(self.modbus, "last_rx_bytes", None)
+            tx_bytes = getattr(client, "last_tx_bytes", None)
+            rx_bytes = getattr(client, "last_rx_bytes", None)
             self.release_range(request_range)
             elapsed_ms = (time.perf_counter() - start_time) * 1000
 
