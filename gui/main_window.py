@@ -3124,6 +3124,10 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             if not all([name_widget, type_widget, address_widget, count_widget, format_widget, comment_widget]):
                 continue
                 
+            # Same device/unit/client attachment get_monitoring_tags() gives every tag --
+            # _write_tag -> _tag_client routes through the tag's own device's link and
+            # refuses any tag that carries neither a client nor a device name.
+            device = self._row_device(row)
             tag = {
                 "name": name_widget.text().strip(),
                 "mode": mode,
@@ -3133,7 +3137,10 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 "format": format_widget.currentText(),
                 "comment": comment_widget.text().strip(),
                 "write_value": write_value,
-                "row": row
+                "row": row,
+                "device": device,
+                "unit": self._tag_device_unit(device),
+                "client": self._device_client(device),
             }
             
             tags_to_write.append(tag)
