@@ -57,11 +57,28 @@ class TrendRecording:
     def load(path):
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
+        # _load_replay only handles (OSError, ValueError, KeyError) around this call,
+        # and its downstream consumers (_build_series_for_pens, duration_ms,
+        # _render_replay_up_to) run outside that try -- so any structurally wrong but
+        # valid-JSON file must fail HERE as ValueError, not later as AttributeError.
+        if not isinstance(data, dict):
+            raise ValueError("not a ModbusLens trend recording (root is not a JSON object)")
+        pens = data.get("pens", [])
+        if not isinstance(pens, list) or not all(isinstance(p, dict) for p in pens):
+            raise ValueError("malformed recording: 'pens' must be a list of objects")
+        ticks = data.get("ticks", [])
+        if not isinstance(ticks, list) or not all(
+            isinstance(tick, dict)
+            and isinstance(tick.get("t"), (int, float))
+            and isinstance(tick.get("v"), dict)
+            for tick in ticks
+        ):
+            raise ValueError("malformed recording: 'ticks' must be a list of {t, v} objects")
         return TrendRecording(
-            pens=data.get("pens", []),
+            pens=pens,
             interval_ms=data.get("interval_ms", 1000),
             recorded_at=data.get("recorded_at"),
-            ticks=data.get("ticks", []),
+            ticks=ticks,
         )
 
 
