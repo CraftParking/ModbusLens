@@ -1081,6 +1081,10 @@ class PacketCapture(QThread):
         try:
             # Create raw socket for packet capture
             self.raw_socket = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.ntohs(0x0003))
+            # Without a timeout, recvfrom() blocks indefinitely on a quiet
+            # network: the duration limit and should_stop are never re-checked,
+            # and close() from another thread does not wake a blocked recvfrom.
+            self.raw_socket.settimeout(0.5)
             self.output.emit("Listening for ARP traffic...")
             
             start_time = time.time()
