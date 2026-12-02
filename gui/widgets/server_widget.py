@@ -84,10 +84,13 @@ class GatewayRelayContext(ModbusSimulatorContext):
     connection to an actual device) instead -- turning the TCP server side of Server Mode
     into a transparent TCP-to-serial gateway. See ServerWidget's Gateway mode.
 
-    Only async_getValues/async_setValues are overridden -- those are the two
-    methods each received PDU's update_datastore() actually calls on the device
-    context (see pymodbus.pdu and pymodbus.datastore.context in pymodbus >= 3.10),
-    so the registers/fc_offset machinery the base class
+    Both async_getValues/async_setValues (what each received PDU's update_datastore()
+    calls on the device context in pymodbus >= 3.10, see pymodbus.pdu) and their
+    async_OLD_* aliases (what pymodbus 3.16's ModbusServerContext dispatches every
+    ModbusSimulatorContext subclass through, see pymodbus.datastore.context) are
+    wired to the same relay below -- which of the two an installed pymodbus uses
+    depends on its version, and the requirements range allows them all. Either way
+    the registers/fc_offset machinery the base class
     builds from `config` is never touched; the config passed to super().__init__() below
     is just enough to satisfy its constructor."""
 
@@ -126,6 +129,12 @@ class GatewayRelayContext(ModbusSimulatorContext):
     async def async_setValues(self, func_code, address, values):
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(None, self._relay_write, func_code, address, values)
+
+    async def async_OLD_getValues(self, func_code, address, count=1):
+        return await self.async_getValues(func_code, address, count)
+
+    async def async_OLD_setValues(self, func_code, address, values):
+        return await self.async_setValues(func_code, address, values)
 
     def _relay_read(self, func_code, address, count):
         with self._bus_lock:
