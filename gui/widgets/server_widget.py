@@ -12,9 +12,31 @@ from PySide6.QtWidgets import (
     QButtonGroup,
 )
 
+from enum import IntEnum
+
 from pymodbus.datastore import ModbusSimulatorContext, ModbusServerContext
+from pymodbus.exceptions import ModbusIOException, NoSuchIdException
 from pymodbus.server import StartTcpServer, ServerStop
-from pymodbus.constants import ExcCodes
+
+
+class ExcCodes(IntEnum):
+    """Modbus exception codes used by gateway relaying.
+
+    Replaces pymodbus.constants.ExcCodes, which was only present in the
+    yanked pymodbus 3.0/3.1 releases and removed from every installable
+    3.x version.
+    """
+
+    ILLEGAL_FUNCTION = 0x01
+    ILLEGAL_ADDRESS = 0x02
+    ILLEGAL_VALUE = 0x03
+    DEVICE_FAILURE = 0x04
+    ACKNOWLEDGE = 0x05
+    DEVICE_BUSY = 0x06
+    NEGATIVE_ACKNOWLEDGE = 0x07
+    MEMORY_PARITY_ERROR = 0x08
+    GATEWAY_PATH_UNAVIABLE = 0x0A
+    GATEWAY_NO_RESPONSE = 0x0B
 
 from widgets.status_indicator import StatusIndicator
 from theme import apply_dropdown_delegate
@@ -62,9 +84,10 @@ class GatewayRelayContext(ModbusSimulatorContext):
     connection to an actual device) instead -- turning the TCP server side of Server Mode
     into a transparent TCP-to-serial gateway. See ServerWidget's Gateway mode.
 
-    Only async_OLD_getValues/async_OLD_setValues are overridden -- those are the two
-    methods ModbusServerContext.async_getValues/async_setValues actually call (see
-    pymodbus.datastore.context), so the registers/fc_offset machinery the base class
+    Only async_getValues/async_setValues are overridden -- those are the two
+    methods each received PDU's update_datastore() actually calls on the device
+    context (see pymodbus.pdu and pymodbus.datastore.context in pymodbus >= 3.10),
+    so the registers/fc_offset machinery the base class
     builds from `config` is never touched; the config passed to super().__init__() below
     is just enough to satisfy its constructor."""
 
@@ -96,11 +119,11 @@ class GatewayRelayContext(ModbusSimulatorContext):
         # onto it rather than letting them race the same port.
         self._bus_lock = threading.Lock()
 
-    async def async_OLD_getValues(self, func_code, address, count=1):
+    async def async_getValues(self, func_code, address, count=1):
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(None, self._relay_read, func_code, address, count)
 
-    async def async_OLD_setValues(self, func_code, address, values):
+    async def async_setValues(self, func_code, address, values):
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(None, self._relay_write, func_code, address, values)
 
@@ -115,13 +138,19 @@ class GatewayRelayContext(ModbusSimulatorContext):
             elif func_code == 4:
                 result = self.downstream.read_input_registers(address, count)
             else:
-                self._log("read", func_code, address, count, None, ExcCodes.ILLEGAL_FUNCTION)
-                return ExcCodes.ILLEGAL_FUNCTION
+                exc = ExcCodes.ILLEGAL_FUNCTION
+                self._log("read", func_code, address, count, None, int(exc))
+                raise ModbusIOException(f"unsupported function code {func_code}")
 
             if result is None:
                 exc = self._map_error()
-                self._log("read", func_code, address, count, None, exc)
-                return exc
+                self._log("read", func_code, address, count, None, int(exc))
+                # pymodbus 3.10's server has no channel for a custom exception
+                # code on reads: NoSuchIdException maps to GATEWAY_NO_RESPONSE
+                # and every other exception maps to DEVICE_FAILURE.
+                if exc == ExcCodes.GATEWAY_NO_RESPONSE:
+                    raise NoSuchIdException("downstream read timed out")
+                raise ModbusIOException(f"downstream read failed: {self.downstream.last_error}")
             self._log("read", func_code, address, count, result, None)
             return result
 
@@ -136,13 +165,17 @@ class GatewayRelayContext(ModbusSimulatorContext):
             elif func_code == 16:
                 ok = self.downstream.write_registers(address, [int(v) for v in values])
             else:
-                self._log("write", func_code, address, values, None, ExcCodes.ILLEGAL_FUNCTION)
-                return ExcCodes.ILLEGAL_FUNCTION
+                exc = ExcCodes.ILLEGAL_FUNCTION
+                self._log("write", func_code, address, values, None, int(exc))
+                # pymodbus 3.10's write path turns any truthy return from
+                # async_setValues into ExceptionResponse(fc, <return value>),
+                # so exception codes propagate to the client as plain ints.
+                return int(exc)
 
             if not ok:
                 exc = self._map_error()
-                self._log("write", func_code, address, values, None, exc)
-                return exc
+                self._log("write", func_code, address, values, None, int(exc))
+                return int(exc)
             self._log("write", func_code, address, values, values, None)
             return None
 
@@ -166,6 +199,7 @@ class GatewayRelayContext(ModbusSimulatorContext):
         if category == "rejected":
             return ExcCodes.ILLEGAL_VALUE
         return ExcCodes.DEVICE_FAILURE
+
 
     def _log(self, direction, func_code, address, request_data, response_data, exc):
         if self.log_callback:
@@ -556,7 +590,10 @@ class ServerWidget(QWidget):
             return None
 
         gateway_context = GatewayRelayContext(self.downstream_client, log_callback=self.gateway_log_entry.emit)
-        return ModbusServerContext(devices={self.unit_input.value(): gateway_context})
+        # single=False is required in pymodbus >= 3.2: with single=True (the
+        # default) the context re-wraps the devices dict in another mapping, so
+        # every lookup returns a dict instead of the device context.
+        return ModbusServerContext(devices={self.unit_input.value(): gateway_context}, single=False)
 
     def _start_server(self):
         global _active_server_widget
@@ -582,12 +619,13 @@ class ServerWidget(QWidget):
         else:
             try:
                 self.sim_context = ModbusSimulatorContext(self._build_config(), None)
-                # pymodbus's single= is deprecated and ignored -- passing devices as a bare
-                # context (not a dict) makes it fall back to device id 0 for *any* request,
-                # regardless of Unit ID configured above, silently answering every unit id
-                # the same way. Keying it under the configured unit id is what actually
-                # makes the simulator only answer as that unit.
-                server_context = ModbusServerContext(devices={self.unit_input.value(): self.sim_context})
+                # single=False is required in pymodbus >= 3.2: with single=True
+                # (the default) the context re-wraps the devices dict in another
+                # mapping, so every lookup returns the dict itself instead of the
+                # device context and every request fails. Keying the simulator
+                # under the configured unit id with single=False is what makes
+                # the simulator only answer as that unit.
+                server_context = ModbusServerContext(devices={self.unit_input.value(): self.sim_context}, single=False)
             except Exception as e:
                 QMessageBox.warning(self, "Server Setup Failed", f"Could not build the device datastore: {e}")
                 self.sim_context = None
