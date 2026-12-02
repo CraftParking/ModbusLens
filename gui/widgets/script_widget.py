@@ -479,9 +479,13 @@ def _parse_assert(rest):
 
 
 def _parse_if(rest):
-    if " THEN " not in f" {rest.upper()} ":
+    # Word-bounded THEN, and the last one at that: str.index() also matched the
+    # prefix of a longer identifier (a variable/tag named THENX) and split the line
+    # there, failing a valid IF with a confusing empty-condition error.
+    then_matches = list(re.finditer(r"\bTHEN\b", rest, re.IGNORECASE))
+    if not then_matches:
         raise ScriptError("IF requires '<expr> <op> <expr> THEN <command>'")
-    then_pos = rest.upper().index("THEN")
+    then_pos = then_matches[-1].start()
     condition_part = rest[:then_pos].strip()
     then_part = rest[then_pos + 4:].strip()
     if not then_part:
