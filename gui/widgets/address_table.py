@@ -493,12 +493,12 @@ class AddressTableWidget(QWidget):
 
         if not self.parent_window or not self.modbus:
             self.log(f"Error: {self.device_selector.device()} is no longer connected -- monitoring stopped")
-            self.stop_monitoring()
+            self.monitoring_checkbox.setChecked(False)  # routes through toggle_monitoring so the checkbox and interval spinner sync
             return
 
         if not self.modbus.is_connected():
             self.log(f"Error: {self.device_selector.device()} is no longer connected -- monitoring stopped")
-            self.stop_monitoring()
+            self.monitoring_checkbox.setChecked(False)
             return
 
         try:
@@ -557,7 +557,7 @@ class AddressTableWidget(QWidget):
                 self.log(f"Read failed: {error_msg}")
         except Exception as e:
             self.log(f"Monitoring error: {e}")
-            self.stop_monitoring()
+            self.monitoring_checkbox.setChecked(False)
 
     @staticmethod
     def _format_hex(value):
