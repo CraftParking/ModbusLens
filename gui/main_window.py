@@ -3152,7 +3152,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             self.status_bar.showMessage("Write cancelled -- no value was sent to the device", 5000)
             return
 
-        wrote_any = False
+        wrote_count = 0
         was_monitoring = self.monitoring_active
 
         if was_monitoring:
@@ -3181,7 +3181,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                     )
 
                     if success:
-                        wrote_any = True
+                        wrote_count += 1
                         timestamp = time.strftime("%H:%M:%S")
                         # Update the Write Value column in the integrated table
                         write_value_widget = self.monitoring_tag_table.cellWidget(tag["row"], 9)
@@ -3205,8 +3205,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 self.monitoring_timer.start(self.tag_monitoring_interval.value())
                 self._log("Safety interlock: Tags monitoring resumed after write request")
 
-        if wrote_any:
-            self._log(f"Successfully wrote {len(tags_to_write)} tag(s)")
+        if wrote_count:
+            self._log(f"Successfully wrote {wrote_count} tag(s)")
 
     def _confirm_write(self, tags_to_write):
         """Ask before any value actually reaches the wire -- mirrors the confirm
