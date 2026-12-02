@@ -478,10 +478,28 @@ def _parse_assert(rest):
     return Instruction("ASSERT", {**_parse_condition(rest), "text": rest})
 
 
+# Either one complete "..." string literal (escapes honored, same shape _TOKEN_RE
+# accepts) or one word-bounded THEN -- so finditer can walk a line left to right and
+# skip over the strings where the word "then" is just data. Plain str.index() couldn't:
+# it also matched the prefix of a longer identifier (a variable/tag named THENX),
+# splitting a valid IF there and failing it with a confusing empty-condition error.
+_THEN_OR_STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"|\bTHEN\b', re.IGNORECASE)
+
+
+def _find_then_keyword(rest):
+    """Offset of the IF line's THEN keyword: the first word-bounded THEN outside any
+    quoted string, or None. The then-command can never itself contain the keyword
+    outside a string, so the first one is always the real one."""
+    for match in _THEN_OR_STRING_RE.finditer(rest):
+        if not match.group().startswith('"'):
+            return match.start()
+    return None
+
+
 def _parse_if(rest):
-    if " THEN " not in f" {rest.upper()} ":
+    then_pos = _find_then_keyword(rest)
+    if then_pos is None:
         raise ScriptError("IF requires '<expr> <op> <expr> THEN <command>'")
-    then_pos = rest.upper().index("THEN")
     condition_part = rest[:then_pos].strip()
     then_part = rest[then_pos + 4:].strip()
     if not then_part:
