@@ -964,8 +964,12 @@ class PacketCapture(QThread):
                 for i in range(min(table_size, 100)):
                     row = arp_table[i]
                     if row.dwPhysAddrLen > 0:
-                        # Convert IP address
-                        ip_addr = socket.inet_ntoa(struct.pack('!I', row.dwAddr))
+                        # Convert IP address. GetIpNetTable stores dwAddr's memory bytes in
+                        # network byte order (the C reference is inet_ntoa(*(struct in_addr*)
+                        # &row.dwAddr)), so the ctypes DWORD -- read as a little-endian int on
+                        # Windows -- must be repacked little-endian to get those same bytes
+                        # back; packing it big-endian here reversed every octet.
+                        ip_addr = socket.inet_ntoa(struct.pack('<I', row.dwAddr))
                         
                         # Convert MAC address
                         mac_bytes = bytes(row.bPhysAddr[:row.dwPhysAddrLen])
