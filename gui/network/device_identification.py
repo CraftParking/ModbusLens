@@ -18,6 +18,20 @@ from PySide6.QtCore import QThread, Signal
 logger = logging.getLogger(__name__)
 
 
+def identity_text(value):
+    """One FC43 information object as display text. pymodbus decodes each object as raw
+    bytes (str() on those would show the Python repr, e.g. "b'Vendor'"), and a device may
+    repeat an object id, which pymodbus returns as a list of those bytes."""
+    if isinstance(value, bytes):
+        try:
+            return value.decode("ascii").strip()
+        except UnicodeDecodeError:
+            return value.hex(" ")
+    if isinstance(value, list):
+        return ", ".join(identity_text(item) for item in value)
+    return str(value).strip()
+
+
 class DeviceIdentificationWorker(QThread):
     """One worker per discovered device -- fires FC43 Basic device identification
     and emits the manufacturer/product/version strings (or an error message) when
@@ -70,15 +84,14 @@ class DeviceIdentificationWorker(QThread):
                 else:
                     # pymodbus 3.x reads BASIC as objects 1,2,3 (VendorName,
                     # ProductCode, MajorMinorRevision).  Object ids are int
-                    # keys; values are the raw bytes already decoded by the
-                    # ModbusClient wrapper (it stores them as str).
+                    # keys; values are the raw bytes pymodbus decoded them to.
                     for obj_id, text in info.items():
                         if obj_id == 1:
-                            manufacturer = str(text).strip()
+                            manufacturer = identity_text(text)
                         elif obj_id == 2:
-                            product = str(text).strip()
+                            product = identity_text(text)
                         elif obj_id == 3:
-                            version = str(text).strip()
+                            version = identity_text(text)
                     if not manufacturer and not product and not version:
                         error = "no-id"
             modbus.disconnect()
@@ -111,11 +124,11 @@ def identify_device(ip, port, unit_id=1, timeout=2.0):
                 else:
                     for obj_id, text in info.items():
                         if obj_id == 1:
-                            manufacturer = str(text).strip()
+                            manufacturer = identity_text(text)
                         elif obj_id == 2:
-                            product = str(text).strip()
+                            product = identity_text(text)
                         elif obj_id == 3:
-                            version = str(text).strip()
+                            version = identity_text(text)
                     if not manufacturer and not product and not version:
                         error = "no-id"
             modbus.disconnect()
