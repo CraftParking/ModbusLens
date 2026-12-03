@@ -74,6 +74,9 @@ class WriteTagPollWorker(QThread):
             request_range = {
                 "operation": "read", "space": tag["type"],
                 "start": offset, "end": offset + tag["count"] - 1, "unit": tag.get("unit"), "tag": tag["name"],
+                # the wire this request travels -- without it the range would conflict
+                # conservatively with every other poller (the old global-busy behavior)
+                "link": tag.get("link"),
             }
             if not self.reserve_range(request_range):
                 # Matches the pre-threading behavior exactly: a busy range is skipped
