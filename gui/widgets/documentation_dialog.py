@@ -910,6 +910,76 @@ both you and the datasheet are guessing at. See <b>Raw Data</b>.</li>
 <b>Common Problems</b> - most of its rows are, at heart, addressing problems.</p>
 """),
 
+    ("Quick Start: Your First Conversation", """
+<h2>Quick Start: Your First Conversation</h2>
+<p>This ten-minute tutorial runs Modbus against itself: the <b>Server</b> tab pretends to be a
+device, and the rest of the app talks to it over your own machine's network stack. No hardware,
+no risk - but every byte takes the same path a real device would see. Afterwards you'll have
+connected a device, read and written registers, and watched live values in Tags and Trend.</p>
+
+<h3>1. Start the built-in device</h3>
+<ol>
+<li>Open the <b>Server</b> tab (the tabs run along the top edge of the window).</li>
+<li>Keep the defaults: <b>Port 5020</b>, <b>Unit ID 1</b>.</li>
+<li>Click <b>Start Server</b>. The status line shows the server is running and waiting for
+clients.</li>
+</ol>
+
+<h3>2. Connect a client to it</h3>
+<ol>
+<li>Open the <b>Overview</b> tab. A new window starts with one device, "Device 1".</li>
+<li>Click <b>Device Settings</b> (top right). Choose <b>Modbus TCP</b>, set the IP to
+<code>127.0.0.1</code>, the port to <b>5020</b>, Unit ID <b>1</b>, and click OK.</li>
+<li>Click <b>Connect</b> on the device's card (or <b>Connect All</b>). The card turns green:
+<b>Connected</b>.</li>
+</ol>
+
+<h3>3. Read something</h3>
+<ol>
+<li>Open the <b>Address Table</b> tab. Leave the device dropdown at Device 1.</li>
+<li>Pick the function <b>Read Holding Registers (3)</b>, Start Address <b>1</b>, Count
+<b>5</b>.</li>
+<li>Click <b>Create Table</b>. Five rows appear, all <code>0</code> - the server's registers
+start empty. The <b>Raw (Hex)</b> column shows the same bytes the wire carried
+(<code>0000</code> per register).</li>
+</ol>
+
+<h3>4. Write something</h3>
+<ol>
+<li>Switch the function to <b>Write Single Register (6)</b>, Start Address <b>1</b>, and click
+<b>Create Table</b>.</li>
+<li>Double-click the row's Value cell, type <code>1234</code>, and press Enter. The write goes
+out, and the server accepts it.</li>
+<li>Switch back to <b>Read Holding Registers (3)</b>, Start Address 1, Count 5, and
+<b>Create Table</b> again: the first row now reads 1234.</li>
+<li>Open the <b>Server</b> tab once more: its value view (Start Address 0, Count 20) shows the
+same 1234 at offset 0. Two tabs, two ends of one wire - and the <b>Raw Data</b> tab has every
+request and response byte of the whole conversation.</li>
+</ol>
+
+<h3>5. Watch it live</h3>
+<ol>
+<li>Open the <b>Tags</b> tab and click <b>Add Tag</b>. Name it <code>Setpoint</code>, type
+<b>Holding Register</b>, Address <b>1</b>, Count <b>1</b>, Mode <b>Write</b>. Add a second one,
+<code>Echo</code>, same address, Mode <b>Read</b>.</li>
+<li>Click <b>Start Monitoring</b>. Both rows show their live values; the <b>Cycle</b> readout
+next to the interval shows how long each poll round takes.</li>
+<li>Go back to the <b>Server</b> tab and type a different number into the register's value cell
+in its table. Within one poll interval, the Tags tab's <code>Echo</code> row shows the new
+value - that's polling doing its job (see <b>Timing: How Fast Can I Poll?</b>).</li>
+<li>Open the <b>Trend</b> tab, add a pen for <code>Echo</code>, change the server's register a
+few times, and watch the step in the graph.</li>
+</ol>
+
+<h3>Where to go next</h3>
+<p>You've now used every core mechanic: connect, read, write, monitor, trend. The natural next
+steps: point a device at <i>real</i> hardware (<b>Connecting to a Device</b>), learn why the
+address you typed reads the register you expected (<b>Addressing Basics</b>, then
+<b>Addressing In Depth</b>), and give your tags units and scales (<b>Tags Monitoring</b>).
+When something doesn't answer, take the symptom to <b>Common Problems</b> - and keep
+<b>Raw Data</b> open while you debug.</p>
+"""),
+
     ("Getting Started", """
 <h2>Getting Started</h2>
 <p>ModbusLens is a Modbus TCP and RTU client built for testing, commissioning, and troubleshooting
