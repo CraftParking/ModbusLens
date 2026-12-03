@@ -2422,6 +2422,16 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             self.monitoring_manager.tag_groups.clear()
             self.monitoring_manager.group_header_rows.clear()
             self.monitoring_manager.tag_bits.clear()
+            # Also drop the bit-expansion tracking: tag_bit_rows/expanded_bit_tags
+            # would keep pointing at now-nonexistent rows, which leaves drag-reorder
+            # permanently disabled (_apply_tag_row_drag_movable) and makes a future
+            # row landing on a stale tag_bit_rows key un-selectable
+            # (_get_selected_tag_rows) -- same cleanup _rebuild_tag_table_grouped
+            # and _apply_imported_tag_rows already do on their full wipes.
+            self.monitoring_manager.tag_bit_rows.clear()
+            self.monitoring_manager.expanded_bit_tags.clear()
+            self._bit_child_last_raw.clear()
+            self._highlighted_tag_rows.clear()
             self._update_tag_buttons_state()
             self._update_tag_name_column_width()
             self._log("All tags removed")
