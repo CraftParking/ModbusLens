@@ -936,6 +936,60 @@ footer {
   text-align: center;
 }
 
+/* ---------------- Community ---------------- */
+
+.community {
+  padding: 48px 0 72px 0;
+}
+
+.community-card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 28px 32px;
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.community-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.community-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.community-text {
+  flex: 1;
+}
+
+.community-text h2 {
+  font-size: 1.5rem;
+  margin: 0 0 6px 0;
+}
+
+.community-text p {
+  margin: 0;
+  color: var(--muted);
+}
+
+@media (max-width: 800px) {
+  .community-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 /* ---------------- Responsive ---------------- */
 
 @media (max-width: 800px) {
