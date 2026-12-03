@@ -568,6 +568,18 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.tag_monitoring_interval.setMinimumWidth(80)
         buttons_layout.addWidget(self.tag_monitoring_interval)
 
+        # Live readout of what polling actually achieves (fed by MonitoringManager at
+        # each cycle's end): the last cycle's wire time and the resulting poll rate for
+        # the fastest link, plus a warning when the interval can't be met. "--" until
+        # the first cycle of a monitoring session has finished.
+        self._cycle_readout_label = QLabel("Cycle --")
+        self._cycle_readout_label.setStyleSheet(f"color: {self._c['text_secondary']}; font-weight: normal;")
+        self._cycle_readout_label.setToolTip(
+            "How long one poll cycle actually took on the wire and how often the\n"
+            "fastest link is really polled (period = cycle time + interval)."
+        )
+        buttons_layout.addWidget(self._cycle_readout_label)
+
         self.tag_offset_checkbox = QCheckBox("0-Based Addressing")
         self.tag_offset_checkbox.setToolTip("When enabled, use 0-based addressing (tag address 0 is sent as protocol offset 0)")
         # Purely a local address-interpretation preference (see _on_tag_address_mode_changed --
@@ -3276,6 +3288,9 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         # tick). Each tick polls only the links whose due time has arrived.
         self.monitoring_manager._link_poll.clear()
         self.monitoring_manager._cycle_links.clear()
+        self.monitoring_manager._link_cycle_ms.clear()
+        if hasattr(self, "_cycle_readout_label"):
+            self._cycle_readout_label.setText("Cycle --")
         interval = self.monitoring_manager.effective_tick_ms()
         self._restart_monitoring_timers(interval)
 
