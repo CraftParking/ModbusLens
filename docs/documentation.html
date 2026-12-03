@@ -69,6 +69,7 @@
 <a href="#modbus-tcp-specifics" data-doc-nav>Modbus TCP Specifics</a>
 <a href="#common-problems" data-doc-nav>Common Problems: a Decision Table</a>
 <a href="#writing-safely" data-doc-nav>Writing Safely</a>
+<a href="#further-reading" data-doc-nav>Where to Go Next</a>
 <a href="#getting-started" data-doc-nav>Getting Started</a>
 <a href="#menus-and-toolbars" data-doc-nav>Menus &amp; Toolbars</a>
 <a href="#connecting-to-a-device" data-doc-nav>Connecting to a Device</a>
@@ -737,6 +738,59 @@ the write if the device already matches, and verifies by reading the value back 
 the <b>Raw Data</b> tab. There is no background process that writes values on its own:
 ModbusLens only writes when you tell it to. See <b>Address Table</b>, <b>Tags Monitoring</b>
 and <b>Scripting</b> for the write workflows.</p>
+</article>
+
+<article class="doc-section" id="further-reading">
+<h2>Where to Go Next</h2>
+<p>You now have the vocabulary the rest of the documentation uses. Continue with
+<b>Getting Started</b> to connect to your first device, or use this page as a reference: the
+official specifications are free, and the glossary below decodes the jargon you will meet in
+datasheets and forums.</p>
+
+<h3>The official specifications</h3>
+<ul>
+<li><b>MODBUS Application Protocol Specification V1.1b3</b> (modbus.org) - the function codes,
+exception codes and request-size limits. Everything in <b>Function Codes and Exception
+Responses</b> comes from here.</li>
+<li><b>MODBUS over Serial Line Specification and Implementation Guide V1.02</b> - RTU framing,
+the 3.5-character silence, addressing, the RS-485 recommendations behind <b>RS-485 Wiring and
+Serial Settings</b>.</li>
+<li><b>MODBUS Messaging on TCP/IP Implementation Guide V1.0b</b> - the MBAP header and
+connection behaviour behind <b>Modbus TCP Specifics</b>.</li>
+</ul>
+<p>Where a vendor's manual disagrees with the specification, the vendor's manual wins in
+practice - device makers take liberties, and knowing the spec is how you notice which liberties
+they took.</p>
+
+<h3>Glossary</h3>
+<table cellspacing="6">
+<tr><td><b>Term</b></td><td><b>Meaning</b></td></tr>
+<tr><td>Master / Client</td><td>The side that sends requests. ModbusLens in its normal role.</td></tr>
+<tr><td>Slave / Server</td><td>The side that answers. PLCs, meters, drives - and ModbusLens's Server tab.</td></tr>
+<tr><td>Coil</td><td>A read/write single bit (on/off). Table 0xxxx.</td></tr>
+<tr><td>Discrete Input</td><td>A read-only single bit. Table 1xxxx.</td></tr>
+<tr><td>Holding Register</td><td>A read/write 16-bit word. Table 4xxxx.</td></tr>
+<tr><td>Input Register</td><td>A read-only 16-bit word. Table 3xxxx.</td></tr>
+<tr><td>Unit ID</td><td>The 1-247 address of a slave, carried in every request.</td></tr>
+<tr><td>Function code (FC)</td><td>The one-byte operation number (read, write...) that starts every request.</td></tr>
+<tr><td>Exception</td><td>A refusal answer: FC + 0x80 plus a reason byte. See <b>Function Codes</b>.</td></tr>
+<tr><td>Register map</td><td>The vendor's table of what each address means, its type and its scale. The single most useful document for any device.</td></tr>
+<tr><td>Poll / polling</td><td>Asking the same address regularly, because slaves never push.</td></tr>
+<tr><td>MBAP header</td><td>The 7-byte header on Modbus TCP frames (transaction ID, protocol ID, length, Unit ID).</td></tr>
+<tr><td>RTU / ASCII</td><td>The two serial framings: compact binary with CRC, or readable hex with LRC.</td></tr>
+<tr><td>CRC / LRC</td><td>The checksums that let a receiver discard corrupted frames.</td></tr>
+<tr><td>Gateway</td><td>A translator between Modbus TCP and Modbus RTU; routes by Unit ID.</td></tr>
+<tr><td>Off-by-one</td><td>The 0-based vs 1-based counting trap. See <b>Addressing Basics</b>.</td></tr>
+<tr><td>Word swap</td><td>A byte-order variant (CDAB...) that makes 32-bit values look scrambled. See <b>Data Types and Byte Order</b>.</td></tr>
+</table>
+
+<h3>The path through this manual</h3>
+<p>The Basics chapters (this one and the seven before it) cover the protocol. The chapters from
+<b>Getting Started</b> onward are the ModbusLens manual itself: one topic per tab and tool,
+each with steps, what you should see, and what usually goes wrong. The <b>Troubleshooting</b>
+chapter and the decision table in <b>Common Problems</b> are where to go when a real device is
+not behaving - and <b>Tips &amp; Safety</b> collects the habits that keep hardware and data
+safe.</p>
 </article>
 
 <article class="doc-section" id="getting-started">

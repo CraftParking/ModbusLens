@@ -99,3 +99,5 @@ Conventions, Appendices A–L, PDF manual.
 - Phase 1 sec 12: modbus-tcp-specifics
 - Phase 1 sec 13: common-problems
 - Phase 1 sec 14: writing-safely
+- Phase 1 sec 15: further-reading (glossary, specs, reading path)
+- Phase 1 COMPLETE: 15 Modbus Basics chapters in both surfaces, 33/33 in sync, 90/90 tests
