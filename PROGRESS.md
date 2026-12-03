@@ -27,7 +27,25 @@ interval + min gap, cycle readout, offline tests).
   interlock (with its BUSY_WAIT_S wait and per-tag "busy" result) is the real guard now.
 
 ## Measured numbers
-- Filled in at Task 5.
+All from tools/table_bench/poll_bench.py (fake devices, 20-25 ms/request), run on this
+branch vs the true base 6ff4a62 (main tip before Task 1 -- f3660ce predates the owner's
+own poll-rate fix, so it is NOT a fair "before"):
+- Same line, 1/5/10 devices: 6.7 / 22 / 31 req/s -- IDENTICAL before and after. Expected:
+  one poll worker thread serves all links, so raw throughput for this shape doesn't
+  change; the wins are scheduling fairness, back-off and cross-poller freedom.
+- Separate links, 1/5/10 devices: 6.7 / 23 / 30 req/s -- same totals, same reason.
+- Mixed intervals (the headline): BEFORE, one global interval had to serve both links
+  (1000 ms compromise): fast link 1.09 req/s. AFTER, Fast=100 ms / Slow=5000 ms per
+  connection: fast link 6.55 req/s (6x), slow link 0.18 req/s (its own cadence).
+- Dead device (fast LAN, 0.2 s timeout): BEFORE the healthy device ran at 3.0 req/s
+  forever (every cycle serializes behind the dead device's timeout; with default
+  1.5 s x (1 retry+1) that stall is ~3 s per cycle). AFTER: healthy cycle 224 ms during
+  the 2 failing cycles, then back-off skips the dead device and the healthy device
+  returns to 7.5 req/s with a 21 ms cycle, monitoring stays active.
+- Write-mode readback on a second link: no measurable change at 25 ms request times
+  (5/5 polls on both versions); the removed global-busy early-return matters when
+  in-flight requests are long, and the write worker's interlock ranges now carry their
+  link so a read cycle on another link can't block them.
 
 ## Task log
 - Task 4 DONE: cycle readout label "Cycle N ms · R polls/s" next to the Tags interval
@@ -77,6 +95,20 @@ interval + min gap, cycle readout, offline tests).
   `_modbus_busy` flag removed (init, reserve/release, monitoring_manager's write-poll
   early-return). Verified: compileall OK, 77/77 tests OK, `gui_write_test.py .` output
   identical (incl. "Ghost" device-not-connected case), sim_server still running.
+
+## Task log
+- Task 5 DONE: tests/test_serial_polling.py (9 tests, offline) -- interlock conflict
+  rules as unit tests; same-link requests never overlap (server-side timestamps from
+  tools/table_bench/fake_device.py, a raw Modbus TCP simulator with per-request timing
+  logs, delay and "dead" modes); two links poll at their own intervals (fast link 8+
+  reads vs slow link <=2 in 2 s, fast cycle never waits on the slow link); dead device
+  backs off (constants shortened for the test) and the healthy device returns to full
+  speed while monitoring stays alive; old-format devices.json loads with the new keys
+  unset and link identity unchanged; writes go only through their own device's link and
+  read back verified. Also: gui_write_test.py output identical; full suite 90/90;
+  poll_bench.py added and run on both versions for the report numbers. RTU over TCP
+  (the repo's existing stand-in) covers serial framing; real RS-485 timing and USB
+  adapters remain untested.
 
 ## Branch bookkeeping
 - PR #20 was squash-merged (ff37643) and the owner pushed 3 follow-up commits (poll-rate

@@ -3200,13 +3200,13 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         interlock without going through _operation_range's Tags-specific addressing-mode
         assumption. A range that carries a "link" (the link_key() tuple naming the wire
         its request will travel) conflicts with every other range on the SAME link -- an
-        RS-485 line or a shared TCP gateway carries one request at a time -- and with a
-        DIFFERENT link only when their register ranges actually overlap. Ranges with no
-        known link (the legacy single connection and the tools that run through it:
-        Address Table, Trend, Script, Register Scanner, unit sweep) conflict with
-        EVERYTHING, which is exactly the old global-busy behavior, so no tool loses its
-        interlock guarantee. Locked because reservations are made from more than one
-        thread (see _active_ranges_lock's comment in __init__)."""
+        RS-485 line or a shared TCP gateway carries one request at a time -- and never
+        with a range on a DIFFERENT link (see _ranges_conflict). Ranges with no known
+        link (the legacy single connection and the tools that run through it: Address
+        Table, Trend, Script, Register Scanner, unit sweep) conflict with EVERYTHING,
+        which is exactly the old global-busy behavior, so no tool loses its interlock
+        guarantee. Locked because reservations are made from more than one thread (see
+        _active_ranges_lock's comment in __init__)."""
         with self._active_ranges_lock:
             for active_range in self._active_ranges:
                 if self._ranges_conflict(request_range, active_range):
@@ -3222,12 +3222,16 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             ]
 
     def _ranges_conflict(self, left, right):
+        """Two requests conflict when they share a wire: same link = always (one request
+        at a time on that wire), unknown link = conservatively with everything (the old
+        global-busy behavior). DIFFERENT links never conflict, even with identical
+        register ranges and unit ids -- two meters with the same address map on different
+        lines are the common case this per-link lock exists to run in parallel; there is
+        no shared wire and the shared read cache is keyed per client."""
         left_link, right_link = left.get("link"), right.get("link")
         if left_link is None or right_link is None:
             return True
-        if left_link == right_link:
-            return True
-        return self._ranges_overlap(left, right)
+        return left_link == right_link
 
     def _ranges_overlap(self, left, right):
         if left["space"] != right["space"]:
