@@ -105,6 +105,15 @@ class DeviceManagerMixin:
         device = self._device(name)
         return device["unit"] if device else None
 
+    def _device_link_key(self, name):
+        """Which wire `name` sits on -- the link_key() tuple from device_links.py (e.g.
+        ("serial", "COM1") or the full TCP tuple), or None if the device doesn't exist.
+        Unlike _device_client this answers even while the device is disconnected, so the
+        per-link interlock (_reserve_range) can name its link for a device that isn't
+        currently connected at all."""
+        device = self._device(name)
+        return link_key(self._device_connection(name)) if device else None
+
     def _device_is_connected(self, name):
         if name not in self._connected_devices:
             return False

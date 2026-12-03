@@ -128,6 +128,12 @@ class TagPollWorker(QThread):
                 request_range = {
                     "operation": "read", "space": plan["type"], "start": block_start, "end": block_end,
                     "unit": plan.get("unit"), "tag": f"Merged[{plan['type']}] x{len(plan['members'])}",
+                    # The wire this block will travel -- tags built by
+                    # _monitoring_tags_from_store carry their device's link_key tuple, so
+                    # _reserve_range can serialize requests per link instead of globally.
+                    # None (legacy single-connection tags) keeps the conservative
+                    # conflict-with-everything behavior.
+                    "link": plan["members"][0][0].get("link"),
                 }
                 if not self._reserve_with_wait(request_range):
                     failed_count += len(plan["members"])

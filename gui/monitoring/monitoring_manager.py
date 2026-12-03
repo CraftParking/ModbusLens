@@ -607,8 +607,6 @@ class MonitoringManager:
         if self._write_poll_in_progress:
             self.parent._log("Safety interlock: skipped write-tag poll because previous poll is still running")
             return
-        if self.parent._modbus_busy:
-            return
 
         tags = [tag for tag in self.get_monitoring_tags()
                 if tag["mode"] == "Write" and tag["enabled"] and tag.get("client") is not None

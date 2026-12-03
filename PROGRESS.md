@@ -1,0 +1,43 @@
+# Progress
+
+Branch: vibe/serial-polling (based on vibe/tags-table-model-view, PR #20 not merged yet)
+Handoff: serial / multi-device polling (per-link lock, offline back-off, per-connection
+interval + min gap, cycle readout, offline tests).
+
+## Done
+- Surveyed the interlock (`_reserve_range`/`_release_range` + global `_modbus_busy`),
+  `device_links.py` (LinkPool, link_key, DeviceView), the read/write poll workers,
+  read merging, device stats/chips, Connection Settings dialog flow, devices JSON
+  persistence.
+
+## Next
+- Task 1: per-link lock (link identity = device_links.link_key tuple; ranges carry an
+  optional "link"; unknown link on either side = conservative conflict = old global
+  behavior).
+
+## Decisions (decided instead of asking; owner is away)
+- Link identity in ranges is the link_key() TUPLE (not id(client)): the GUI side
+  (_operation_range) and the worker side (poll_worker request ranges) must agree on one
+  identity space, and link_key is derivable on both from the device's connection.
+- Ranges without a usable link (Address Table, Trend, Script, Register Scanner legacy
+  paths) conflict with everything -- exactly today's global-busy semantics -- so no tool
+  loses its interlock guarantee. Enhancing those to link-aware is left out of scope on
+  purpose.
+- update_write_tag_values' global `_modbus_busy` early-return is dropped: the per-block
+  interlock (with its BUSY_WAIT_S wait and per-tag "busy" result) is the real guard now.
+
+## Measured numbers
+- Filled in at Task 5.
+
+## Task log
+- Task 1 DONE (commit "Task 1: per-link interlock ..."): `_device_link_key()` helper in
+  device_manager; tag dicts + `_operation_range` + poll_worker request ranges carry
+  "link"; `_reserve_range` now loops `_ranges_conflict` over `_active_ranges` (same link =
+  conflict, unknown link = conflict, different links = only `_ranges_overlap`); global
+  `_modbus_busy` flag removed (init, reserve/release, monitoring_manager's write-poll
+  early-return). Verified: compileall OK, 77/77 tests OK, `gui_write_test.py .` output
+  identical (incl. "Ghost" device-not-connected case), sim_server still running.
+
+## Open risks / known gaps
+- Real RS-485 timing / USB adapters can't be tested here; RTU-over-TCP framer is the
+  stand-in for serial framing (pymodbus serial port emulation is not available offline).
