@@ -64,6 +64,7 @@
 <a href="#addressing-basics" data-doc-nav>Addressing Basics</a>
 <a href="#data-types-and-byte-order" data-doc-nav>Data Types and Byte Order</a>
 <a href="#scaling-values" data-doc-nav>Scaling and Engineering Units</a>
+<a href="#timing-and-polling" data-doc-nav>Timing: How Fast Can I Poll?</a>
 <a href="#getting-started" data-doc-nav>Getting Started</a>
 <a href="#menus-and-toolbars" data-doc-nav>Menus &amp; Toolbars</a>
 <a href="#connecting-to-a-device" data-doc-nav>Connecting to a Device</a>
@@ -501,6 +502,58 @@ by 1.</p>
 
 <p>Related: <b>Data Types and Byte Order</b> for getting the number itself right first, and the
 device's register map, which remains the only authoritative source for units and factors.</p>
+</article>
+
+<article class="doc-section" id="timing-and-polling">
+<h2>Timing: How Fast Can I Poll?</h2>
+<p>Modbus has no push and no events: fresh values cost one request each. How fast you can poll
+is a matter of bytes on the wire and how quickly the device answers - and on a shared serial
+line, of everyone's requests added together.</p>
+
+<h3>The arithmetic, with real numbers</h3>
+<p>Serial links send 10 bits per byte (start bit, 8 data, stop), so at <b>9600 baud</b> one byte
+takes about <b>1.04 ms</b>. A read of 10 holding registers is 8 bytes out and 25 bytes back - 33
+bytes, roughly 34 ms on the wire. Add the device's own turnaround time (typically 5-50 ms for a
+small device) and one poll cycle lands at 40-80 ms: <b>roughly 10-20 polls per second</b> against
+one device on a 9600-baud line. At 115200 baud the same exchange shrinks to ~3 ms on the wire,
+and the device's turnaround time becomes the bottleneck.</p>
+
+<p>Modbus RTU also requires ~3.5 character times of silence between frames - about 3.6 ms at
+9600 baud. (Above 19200 baud the specification fixes this at 1.75 ms rather than scaling it.)
+The silence is what marks frame boundaries, which is why a chatty master can starve a line
+rather than merely slow it.</p>
+
+<p>Modbus TCP moves the same 33 bytes in well under a millisecond on a LAN, so the device's
+processor becomes the limit - anything from under a millisecond to tens of milliseconds per
+request. Behind a TCP-to-serial gateway, the serial side's arithmetic applies again, and the
+gateway handles one serial transaction at a time no matter how many clients are knocking.</p>
+
+<h3>Practical polling advice</h3>
+<ul>
+<li><b>Poll at the slowest rate you can accept.</b> A pressure that matters every 5 seconds
+gains nothing from 10 requests per second - and every request you don't send is free capacity
+for the rest of the line.</li>
+<li><b>Batch related values into one wide read.</b> One read of 20 registers costs one
+turnaround; twenty one-register reads cost twenty. If your device's map puts related values
+together, read them together.</li>
+<li><b>Split fast values from slow ones.</b> Give the fast-changing values a short interval and
+everything else a long one - on separate tag groups or separate intervals rather than one
+compromise rate.</li>
+<li><b>Expect failures to cost time.</b> A request to a dead device waits for its timeout. Ten
+tags on a dead device at a 1 s timeout can eat several seconds per cycle if they retry blindly -
+which is why ModbusLens backs a device off (see below) instead of hammering it.</li>
+</ul>
+
+<h3>How ModbusLens schedules polls</h3>
+<p>Each connection gets its own <b>poll interval</b> and <b>minimum gap</b> in its connection
+settings (Auto picks a sensible default), and requests to different devices on different links
+run independently - a slow device on one link never delays a fast device on another. Requests
+destined for the same serial line still take turns, as the protocol demands. When a device
+stops answering, ModbusLens marks it <b>backing off</b> after a few failed cycles and widens the
+retry spacing (starting at 10 s, up to 60 s) so a dead device costs the healthy ones almost
+nothing; it resumes automatically when the device answers. The current round-trip time of the
+monitoring cycle is shown in the <b>Overview</b> tab. See <b>Connecting to a Device</b> for the
+interval settings and <b>Overview</b> for the status displays.</p>
 </article>
 
 <article class="doc-section" id="getting-started">
