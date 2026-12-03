@@ -88,3 +88,4 @@ Conventions, Appendices A–L, PDF manual.
 - Phase 1 sec 1: what-is-modbus (app + web, drift-checked)
 - Phase 1 sec 2: masters-and-slaves
 - Phase 1 sec 3: modbus-flavours
+- Phase 1 sec 4: unit-ids

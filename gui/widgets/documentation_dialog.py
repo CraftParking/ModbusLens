@@ -132,6 +132,51 @@ before assuming.</li>
 See <b>Connecting to a Device</b> for the step-by-step.</p>
 """),
 
+    ("Unit IDs (Slave Addresses)", """
+<h2>Unit IDs (Slave Addresses)</h2>
+<p>Every request carries a <b>Unit ID</b> - also called slave address, slave ID or station
+address - which names the device the request is for. It is a number from 1 to 247; on a serial
+line every device listens to every frame and answers only to its own number. On Modbus TCP the
+Unit ID rides inside the frame's MBAP header (see <b>Modbus TCP Specifics</b>).</p>
+
+<h3>Valid numbers</h3>
+<table cellspacing="6">
+<tr><td><b>0</b></td><td>Broadcast on RTU: everyone executes, nobody replies. Never useful for reading.</td></tr>
+<tr><td><b>1 - 247</b></td><td>Normal slave addresses. 1 is the most common factory default.</td></tr>
+<tr><td><b>248 - 255</b></td><td>Reserved by the specification; avoid them. Some devices use 255 (0xFF) as a "don't care" value on TCP.</td></tr>
+</table>
+
+<h3>Unit IDs on TCP: routing, not addressing</h3>
+<p>On Modbus TCP the IP address already selects the device, so the Unit ID often looks
+pointless - but it still travels in every frame, and what it does depends on what is behind the
+IP address:</p>
+<ul>
+<li><b>Device with its own Ethernet port:</b> it usually answers whatever Unit ID you send
+(1 and 255 are the common habits), or ignores it entirely. If it doesn't respond, try Unit ID 1
+before anything else.</li>
+<li><b>Gateway to a serial bus:</b> the Unit ID is <i>everything</i>. The gateway forwards the
+request to the serial slave with that address. Talking to a meter behind a gateway means using
+the meter's serial address as the Unit ID.</li>
+<li><b>Embedded multi-device server:</b> some devices with several logical instruments inside
+use different Unit IDs to select between them.</li>
+</ul>
+
+<h3>Common mistakes</h3>
+<ul>
+<li><b>Wrong Unit ID on RTU:</b> the device hears the request but stays silent - it looks
+exactly like a wiring problem or a dead device. If a device is connected but never answers,
+check the Unit ID first (ModbusLens's <b>Find Unit IDs...</b> scans for the ones that
+respond).</li>
+<li><b>Duplicate addresses on one line:</b> two slaves answering as Unit ID 3 corrupt each
+other's replies with colliding bytes. Devices answer one at a time only when their addresses
+differ.</li>
+<li><b>Assuming the sticker:</b> devices are returned, reconfigured and given defaults that
+differ from the label. When in doubt, scan.</li>
+</ul>
+<p>In ModbusLens the Unit ID is part of each device's connection settings, next to the IP
+address or serial parameters - see <b>Connecting to a Device</b>.</p>
+"""),
+
     ("Getting Started", """
 <h2>Getting Started</h2>
 <p>ModbusLens is a Modbus TCP and RTU client built for testing, commissioning, and troubleshooting
