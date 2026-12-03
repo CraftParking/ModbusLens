@@ -586,9 +586,10 @@ class TagTableModel(QAbstractTableModel):
         if column == 0:
             if not self._mw._tag_name_edited(row, str(value)):
                 return False
+            old_name = store.record_at(pos).tag_name
             store.update(pos, tag_name=str(value))
             self.refresh_cell(row, 0)
-            self._mw._update_tag_name_column_width()
+            self._mw._note_tag_name_changed(old_name, str(value))
             return True
         if column == 1:
             self._mw._tag_group_selected(row, value)
