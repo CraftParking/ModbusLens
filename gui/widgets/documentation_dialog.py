@@ -2632,6 +2632,67 @@ as a profile.</li>
 (profiles and the library), and <b>Quick Start</b> if you'd rather build all of this from
 scratch.</p>
 """),
+
+    ("What ModbusLens Never Does", """
+<h2>What ModbusLens Never Does</h2>
+<p>A troubleshooting tool earns trust by being predictable. This chapter states, as precisely as
+the code allows, the things ModbusLens will not do - each one checked against the program
+itself, not just intended. If a future version ever breaks one of these promises, it's a bug.</p>
+
+<h3>On the wire</h3>
+<ul>
+<li><b>It never writes to a device on its own.</b> A Modbus write only leaves the machine when
+you perform one of the explicit write actions: the Address Table's write cells, a Tags row
+(<b>Write Selected</b> or Enter in a Write Value cell), or a <b>WRITE</b> command in a Script.
+While monitoring runs, Write-mode tags are <i>read</i> like any other tag - so you can see
+what the device currently holds before deciding to write - and polling never writes a value
+back, not even the value already in the row.</li>
+<li><b>It never hides a write.</b> Every write appears in the log and in Raw Data's frames, and
+the Tags write path verifies by reading back ("Write verified"), or logs exactly why nothing
+was sent.</li>
+<li><b>It never sends a request you can't see.</b> Every request and response - reads, writes,
+exceptions, the whole conversation - is recorded in the Raw Data tab with its bytes, and the
+status bar's TX/RX lights blink for every frame.</li>
+<li><b>It never speaks anything but standard Modbus.</b> No vendor backdoors, no proprietary
+function codes, no firmware uploads, no configuration flashes. (You can reach the standard
+diagnostic function codes via the Diagnostics menu - they're in the spec.)</li>
+<li><b>It never opens a connection by itself.</b> A connection exists only because you clicked
+Connect, added a device you then connected, or started the Server tab. Loading a session or
+restoring the workspace deliberately never connects anything - you click Connect All when
+ready. Auto-reconnect only re-establishes a link <i>you</i> already created, after it drops.</li>
+</ul>
+
+<h3>On your machine</h3>
+<ul>
+<li><b>It never talks to the network in the background.</b> The only outbound HTTPS traffic is
+what you trigger: opening the Community tab or clicking Refresh, browsing the mbmap Library,
+clicking <b>Share to Community</b>, and the update check in About &gt; Updates, which runs only
+when you click its button. There is no telemetry, no account, no crash reporting, and no
+phone-home at startup.</li>
+<li><b>It never installs, downloads or replaces anything by itself.</b> Updating means
+downloading and running a new release yourself; the update check only reports a newer version
+number.</li>
+<li><b>It never needs admin rights and never writes outside its own places.</b> Its files are
+the app-data folder, the Profiles folder under Documents, and the sessions/CSVs you pick in
+save dialogs - see <b>Files and Folders</b>.</li>
+</ul>
+
+<h3>On what it shows you</h3>
+<ul>
+<li><b>It never rewrites a value before showing it.</b> The Read Value column is the decoded
+bytes; the Raw (Hex) column is the bytes themselves. Scaling appears only in the Engineering
+Value column, and only when you configure it for that tag.</li>
+<li><b>It never reports a write as successful without evidence</b> - the wire frames and the
+read-back are the evidence, and failures are logged as failures.</li>
+</ul>
+
+<h3>What it deliberately does <i>not</i> protect you from</h3>
+<p>ModbusLens has no lockout, no write-enable dip switch, no "safe mode". Nothing stands
+between your keyboard and a coil except the confirmation dialogs and the per-write interlock -
+that's by design, because commissioning sometimes means writing quickly and deliberately. The
+safety comes from procedure, not from the software: read before writing, know what's connected,
+and keep Raw Data open. See <b>Writing Safely</b> for the checklist.</p>
+"""),
 ]
 
 
