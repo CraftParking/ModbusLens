@@ -1401,7 +1401,9 @@ selecting it or clicking anything - mirrors the type-and-Enter workflow classic 
 Poll use. Goes through the exact same confirmation and safety interlock as Write Selected.</li>
 <li><b>Comment</b> and <b>Timestamp</b>.</li>
 <li><b>Group</b> - which Tag Group the row belongs to (pick <b>+ Add Group...</b> to create one).
-Groups are shown as collapsible header rows ("Name (N tags)").</li>
+Groups are shown as collapsible header rows ("Name (N tags)"): click a header to collapse or
+expand that group (the &#9654;/&#9660; arrow shows which). Collapsing is purely visual - a
+hidden group's tags are still monitored, alarmed, trended and written.</li>
 <li><b>Engineering Value</b> and <b>Scale</b> - see Engineering-unit scaling below.</li>
 <li><b>Enabled</b> - unticked rows are skipped by monitoring (a manual write still works).</li>
 <li><b>Device</b> (with two or more devices) - which device the tag belongs to; the dropdown ends
@@ -1520,7 +1522,15 @@ are simply skipped. Monitoring only auto-stops if <i>every</i> polled tag fails 
 a row, which is treated as a lost connection rather than a configuration mistake on one row; with
 several devices, one device dropping doesn't stop monitoring - its tags show ERROR until its link
 reconnects. Start Monitoring needs at least one connected device. The <b>Interval</b> (100-10000
-ms, default 1000) is shared with the Overview.</p>
+ms, default 1000) is shared with the Overview, and each connection can override the pace in its
+Connection Settings: <b>Poll interval (ms)</b> - "Auto" uses the Tags tab's interval, and with
+several devices sharing one link the slowest device's interval wins - and
+<b>Min. gap between requests (ms)</b> - "Auto" means 0 ms for TCP and 5 ms for serial - for slow
+meters that need breathing room between requests. While monitoring runs, a <b>Cycle</b> readout
+next to the interval shows the pace you are actually achieving on the wire, and a device that
+stops answering is put into offline back-off (its card says "Not responding, retrying every
+N s" - see <b>Overview</b>). Both are explained with real numbers in
+<b>Timing: How Fast Can I Poll?</b></p>
 <p><b>Fast LAN Mode</b> (a device's Connection Settings, TCP only - see Connecting to a Device) changes this
 slightly: after the first failed read in a poll cycle, it does one quick reachability check
 against the device instead of moving straight to the next tag. If the device is actually gone,
@@ -1530,7 +1540,13 @@ normally - that one failure was specific to a single tag, not the connection.</p
 
 <h3>Safety interlock</h3>
 <p>Writing is paused for the moment a value is being sent, then Read polling resumes automatically -
-this stops a write and a read from overlapping on the same connection.</p>
+this stops a write and a read from overlapping on the same connection. Every write is verified by
+reading the value back: the log shows "Write verified: &lt;tag&gt; = &lt;value&gt;", or exactly why
+nothing was sent (the device already matched, the target range was busy with another tool's
+request, monitoring was paused for the write and it was cancelled). Scheduling is per connection,
+so a write to one device never queues behind an unrelated device's polling - but requests to
+devices sharing one link still take turns, as Modbus requires. See
+<b>Timing: How Fast Can I Poll?</b> and <b>Writing Safely</b>.</p>
 </article>
 
 <article class="doc-section" id="device-profiles">
