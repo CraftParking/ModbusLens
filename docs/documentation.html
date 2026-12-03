@@ -57,6 +57,8 @@
 </span>
 </div>
 <nav class="doc-nav" aria-label="Documentation topics">
+<a href="#how-to-read-this-manual" data-doc-nav>How to Read This Manual</a>
+<a href="#what-s-new-in-this-version" data-doc-nav>What's New in This Version</a>
 <a href="#what-is-modbus" data-doc-nav>What is Modbus?</a>
 <a href="#masters-and-slaves" data-doc-nav>Masters, Slaves, Clients and Servers</a>
 <a href="#modbus-flavours" data-doc-nav>The Three Flavours: RTU, ASCII and TCP</a>
@@ -74,6 +76,12 @@
 <a href="#further-reading" data-doc-nav>Where to Go Next</a>
 <a href="#addressing-in-depth" data-doc-nav>Addressing In Depth</a>
 <a href="#quick-start" data-doc-nav>Quick Start: Your First Conversation</a>
+<a href="#installing-modbuslens" data-doc-nav>Installing ModbusLens</a>
+<a href="#tutorial-1-first-read-with-the-built-in-simulator" data-doc-nav>Tutorial 1: First Read with the Built-In Simulator</a>
+<a href="#tutorial-2-poll-scale-and-graph-a-value" data-doc-nav>Tutorial 2: Poll, Scale and Graph a Value</a>
+<a href="#tutorial-3-write-safely" data-doc-nav>Tutorial 3: Write Safely</a>
+<a href="#tutorial-4-find-an-unknown-register-map" data-doc-nav>Tutorial 4: Find an Unknown Register Map</a>
+<a href="#tutorial-5-simulate-a-device-for-your-plc-or-scada" data-doc-nav>Tutorial 5: Simulate a Device for Your PLC or SCADA</a>
 <a href="#getting-started" data-doc-nav>Getting Started</a>
 <a href="#menus-and-toolbars" data-doc-nav>Menus &amp; Toolbars</a>
 <a href="#connecting-to-a-device" data-doc-nav>Connecting to a Device</a>
@@ -96,11 +104,103 @@
 <a href="#files-and-folders" data-doc-nav>Files and Folders</a>
 <a href="#what-modbuslens-never-does" data-doc-nav>What ModbusLens Never Does</a>
 <a href="#settings-reference" data-doc-nav>Settings Reference</a>
+<a href="#how-to-guides-connections" data-doc-nav>How-To Guides: Connections</a>
+<a href="#how-to-guides-reading-and-writing" data-doc-nav>How-To Guides: Reading and Writing</a>
+<a href="#how-to-guides-tags-and-scaling" data-doc-nav>How-To Guides: Tags and Scaling</a>
+<a href="#how-to-guides-trending-and-recording" data-doc-nav>How-To Guides: Trending and Recording</a>
+<a href="#how-to-guides-profiles-and-register-maps" data-doc-nav>How-To Guides: Profiles and Register Maps</a>
+<a href="#how-to-guides-diagnostics" data-doc-nav>How-To Guides: Diagnostics</a>
+<a href="#how-to-guides-scripting" data-doc-nav>How-To Guides: Scripting</a>
+<a href="#how-to-guides-server-and-simulation" data-doc-nav>How-To Guides: Server and Simulation</a>
 <a href="#faq" data-doc-nav>FAQ</a>
+<a href="#appendix-a-glossary" data-doc-nav>Appendix A: Glossary</a>
+<a href="#appendix-b-function-code-reference" data-doc-nav>Appendix B: Function Code Reference</a>
+<a href="#appendix-c-exception-codes" data-doc-nav>Appendix C: Exception Codes</a>
+<a href="#appendix-d-address-reference" data-doc-nav>Appendix D: Address Reference</a>
+<a href="#appendix-e-data-formats" data-doc-nav>Appendix E: Data Formats</a>
+<a href="#appendix-f-serial-port-and-rs-485-reference" data-doc-nav>Appendix F: Serial Port and RS-485 Reference</a>
+<a href="#appendix-g-message-catalog" data-doc-nav>Appendix G: Message Catalog</a>
+<a href="#appendix-h-keyboard-shortcuts" data-doc-nav>Appendix H: Keyboard Shortcuts</a>
+<a href="#appendix-i-file-formats" data-doc-nav>Appendix I: File Formats</a>
+<a href="#appendix-j-limits" data-doc-nav>Appendix J: Limits</a>
+<a href="#appendix-k-resources" data-doc-nav>Appendix K: Resources</a>
+<a href="#appendix-l-alphabetical-index" data-doc-nav>Appendix L: Alphabetical Index</a>
 </nav>
 </div>
 
 <div class="doc-content">
+<article class="doc-section" id="how-to-read-this-manual">
+<h2>How to Read This Manual</h2>
+<p>This manual is written to be read in whichever direction your problem points. You do not
+need to read it front to back, and nothing later depends on something earlier that you skipped.
+Every chapter ends with <b>Related topics</b> links so you can jump sideways; the app shows the
+same chapters under <b>Help &gt; Documentation</b>, and the website serves the identical text at
+the ModbusLens documentation page.</p>
+<h3>The three parts</h3>
+<p><b>Modbus basics</b> (the first block) explains the protocol itself: masters and slaves, RTU
+and TCP, Unit IDs, the four data tables, function codes, addressing, byte order, scaling, timing
+and wiring. Read these if Modbus concepts - not ModbusLens - are the puzzle. They assume you can
+plug in a cable but not that you have ever used a Modbus tool.</p>
+<p><b>The app guide</b> (the middle block) walks through ModbusLens one tab and dialog at a time:
+connecting, the Address Table, Tags, Profiles, Raw Data, Trend, Server, Script, Scanner and the
+diagnostic tools. Every window has a wireframe map with numbered callouts right after its
+introduction. Read these when you know what you want to do and need the clicks.</p>
+<p><b>Tutorials, how-to guides and appendices</b> (the final block) are task-shaped. Tutorials are
+end-to-end walkthroughs you can follow against the built-in simulator with no hardware. How-to
+guides are short recipes in the form "how do I ...". Appendices are pure reference: function
+codes, exception codes, limits, serial settings, a catalog of every message the app can show you,
+file formats, and an alphabetical index.</p>
+<h3>Conventions</h3>
+<p><b>Bold</b> marks things you can click or see on screen. <code>Monospace</code> marks values
+you type, wire bytes, and file names. Wire bytes are written as hex pairs (<code>05 03 00 64</code>).
+Addresses are 1-based numbers unless a chapter says otherwise; <b>Addressing In Depth</b> covers
+the 0-based convention.</p>
+<p>Figures are numbered <i>Figure N</i> in document order and tables <i>Table N</i>. Diagrams are
+theme-neutral cards: they render identically in the light and dark themes and in print.</p>
+<h3>If you are in a hurry</h3>
+<p>Read <b>Quick Start: Your First Conversation</b> (ten minutes, no hardware), then
+<b>Tutorial 1: First Read with the Built-In Simulator</b>. When something behaves unexpectedly,
+open the message catalog in <b>Appendix G</b>, look up what the app just told you, and follow the
+link it gives. When the <i>device</i> behaves unexpectedly, start at <b>Common Problems: a
+Decision Table</b>.</p>
+<h3>Related topics</h3>
+<p>Quick Start: Your First Conversation | What is Modbus? | Appendix G: Message Catalog</p>
+</article>
+<article class="doc-section" id="what-s-new-in-this-version">
+<h2>What's New in This Version</h2>
+<p>This chapter summarizes what changed recently, newest first. The same list lives in
+<b>Help &gt; About &gt; Changelog</b> inside the app; the website changelog page mirrors it.</p>
+<h3>Documentation</h3>
+<p>The manual grew from 40 to 68 chapters: a How-to-Read guide, What's New, an installation
+chapter, five hands-on tutorials, 58 short how-to guides, and twelve appendices (glossary,
+function codes, exception codes, addressing, data formats, serial reference, a catalog of every
+app message collected from the source, shortcuts, file formats, limits, resources and an
+alphabetical index). Every fact-stating chapter now carries numbered figures and tables; every
+tab guide opens with a wireframe map of the window.</p>
+<h3>Devices and connections</h3>
+<p>Per-device everything: every device keeps its own connection and Unit ID, and devices behind
+one gateway share one link. Select several devices in the top bar for Device Settings or
+Connect/Disconnect Selected. Optional interface binding lets a multi-homed machine (VPN +
+Ethernet + Wi-Fi) choose the NIC it connects through. Fast LAN Mode drops retries and uses a
+short timeout so a dropped device is noticed immediately.</p>
+<h3>Diagnostics</h3>
+<p>Raw Data shows the real TX/RX wire bytes for every transaction, with decoded exceptions,
+latency and statistics, plus a Frame Viewer that decodes each frame field by field. Serial
+Discovery sweeps baud/parity/stop-bit/Unit-ID combinations to find a serial device's real
+settings. The Scanner finds which addresses respond on a connected device.</p>
+<h3>Profiles and register maps</h3>
+<p>Device Profiles save a device's Address Table range and Tags as a reusable template; the
+Profiles tab browses the open .mbmap register-map library and the Community profile share, and
+applies either as Tags in one step.</p>
+<h3>Scripting, server, decoder</h3>
+<p>The Script tab runs repeatable write/wait/read test sequences with IF/REPEAT logic against a
+live device or ModbusLens's own Server simulator. The Server tab acts as a Modbus TCP slave -
+including gateway mode that relays to one downstream serial device. The Data Decoder pastes raw
+hex and shows it as U16 through F64, HEX, binary, ASCII, BCD and bits in all four byte/word
+orders, with no connection needed.</p>
+<h3>Related topics</h3>
+<p>Menus &amp; Toolbars | Files and Folders | Where to Go Next</p>
+</article>
 <article class="doc-section" id="what-is-modbus">
 <h2>What is Modbus?</h2>
 <p>Modbus is a communication protocol invented in 1979 by Modicon for its programmable logic
@@ -1147,6 +1247,246 @@ When something doesn't answer, take the symptom to <b>Common Problems</b> - and 
 <b>Raw Data</b> open while you debug.</p>
 </article>
 
+<article class="doc-section" id="installing-modbuslens">
+<h2>Installing ModbusLens</h2>
+<p>ModbusLens ships as ready-to-run downloads from the
+<a href="https://github.com/CraftParking/ModbusLens/releases">Releases page</a>: a Windows
+installer, a portable Windows executable, and a Linux AppImage. There is no installer for macOS
+and no Python to install - everything runs from the download.</p>
+<h3>Windows installer (recommended)</h3>
+<ol>
+<li>Download <code>ModbusLens-Setup-x.x.x.exe</code> from the Releases page.</li>
+<li>Run it. It asks for admin rights once, because it installs into Program Files.</li>
+<li>Finish. ModbusLens appears in the Start Menu, with an optional desktop shortcut.</li>
+</ol>
+<p>Updates: a newer Setup.exe recognizes the installed version as an update and upgrades in
+place. Uninstalling: use <b>Apps &amp; Features</b> (Settings &gt; Apps) like any Windows
+program. Uninstalling does not delete your data - devices, tags and settings live in
+<code>%APPDATA%/ModbusLens</code> and survive reinstalling.</p>
+<h3>Windows portable</h3>
+<p><code>ModbusLens_vX.X.X.exe</code> needs no installation: put it anywhere and run it. It
+unpacks itself at start, which on some machines - non-ASCII Windows usernames, aggressive
+antivirus - can make it fail to launch. If the portable exe will not start, use the installer
+instead; it is the same application.</p>
+<h3>Linux AppImage</h3>
+<ol>
+<li>Download <code>ModbusLens-x.x.x-x86_64.AppImage</code>.</li>
+<li><code>chmod +x ModbusLens-x.x.x-x86_64.AppImage</code></li>
+<li>Run it. On a system without FUSE, run <code>./ModbusLens-*.AppImage --appimage-extract-and-run</code>
+instead.</li>
+</ol>
+<h3>First start</h3>
+<p>On first start ModbusLens creates its data folder (see <b>Files and Folders</b>) and opens
+with no devices. Add one on the Overview tab, or start the built-in simulator on the Server tab
+and connect to <code>127.0.0.1</code> - no hardware required (see <b>Tutorial 1</b>).</p>
+<h3>Optional: Npcap on Windows</h3>
+<p>ARP Mode (MAC/vendor lookup) and raw packet capture need Npcap,
+<a href="https://npcap.com/#download">npcap.com</a>. Enable <i>WinPcap compatible mode</i> during
+its install, then restart ModbusLens. Without Npcap everything else still works - discovery falls
+back to the parallel TCP scan. Scapy is bundled with the app; Npcap is the only separate piece,
+because it is a system driver.</p>
+<h3>Uninstalling completely</h3>
+<p>Remove the program (Apps &amp; Features on Windows; delete the AppImage on Linux), then delete
+the data folder <code>%APPDATA%/ModbusLens</code> (Windows) or
+<code>~/.local/share/ModbusLens</code> (Linux) to remove devices, tags, profiles and settings.</p>
+<h3>Related topics</h3>
+<p>Getting Started | Files and Folders | Tutorial 1: First Read with the Built-In Simulator</p>
+</article>
+<article class="doc-section" id="tutorial-1-first-read-with-the-built-in-simulator">
+<h2>Tutorial 1: First Read with the Built-In Simulator</h2>
+<p>This tutorial takes you from a fresh install to your first successful Modbus read, using only
+ModbusLens and your own machine. Time: about ten minutes. Hardware needed: none. If you have
+already worked through <b>Quick Start: Your First Conversation</b>, this is the same road walked
+more slowly, with the reasons explained at each step.</p>
+<h3>Step 1: Start the simulator</h3>
+<ol>
+<li>Open the <b>Server</b> tab. ModbusLens contains a real Modbus TCP slave - not a recording,
+a live one that answers requests.</li>
+<li>Leave the defaults: port <code>5020</code>, Unit ID <code>1</code>. Port 502 is the official
+Modbus port; 5020 keeps the simulation off privileged ports and away from any real device.</li>
+<li>Click <b>Start Server</b>. The status line changes from Stopped to listening.</li>
+</ol>
+<h3>Step 2: Add a device that points at it</h3>
+<ol>
+<li>Open the <b>Overview</b> tab. A new window starts with one device, Device 1.</li>
+<li>Click <b>Device Settings</b>. Choose <b>Modbus TCP</b>, set the IP to <code>127.0.0.1</code>
+- the universal "this same machine" address - port <code>5020</code>, Unit ID <code>1</code>.
+Click OK.</li>
+<li>Click <b>Connect</b>. The device card turns green: Connected. If it does not, the
+<b>Raw Data</b> tab and <b>Appendix G: Message Catalog</b> will tell you why.</li>
+</ol>
+<h3>Step 3: Read five registers</h3>
+<ol>
+<li>Open the <b>Address Table</b> tab. Choose function <b>Read Holding Registers (3)</b>, start
+address <code>1</code>, count <code>5</code>, and click <b>Create Table</b>.</li>
+<li>Five rows appear, all showing <code>0</code>. That is correct: a freshly started server's
+registers are empty, and "read succeeded, value is zero" is a real answer, not an error. The
+difference matters - a device that cannot answer shows nothing at all, while a device that
+answers with zeros has just proven the whole path works.</li>
+</ol>
+<h3>Step 4: Make a value and read it back</h3>
+<ol>
+<li>Switch to <b>Write Single Register (6)</b>, address <code>1</code>, and <b>Create Table</b>.
+Double-click the value cell, type <code>1234</code>, press Enter.</li>
+<li>Switch back to <b>Read Holding Registers (3)</b>, address 1, count 5, <b>Create Table</b>.
+The first row now reads <code>1234</code>.</li>
+<li>Open the <b>Raw Data</b> tab: you will see the write (function <code>06</code>, register <code>0001</code>, value <code>04 D2</code>) and the
+read (function <code>03</code>, register <code>0001</code>, count <code>0005</code>) with their replies, byte for byte. This is the same view you
+will use to debug real devices.</li>
+</ol>
+<p>That is the complete loop: connect, read, write, verify. Every other chapter in this manual
+elaborates one part of it.</p>
+<h3>Related topics</h3>
+<p>Quick Start: Your First Conversation | Installing ModbusLens | Connecting to a Device | Raw Data</p>
+</article>
+<article class="doc-section" id="tutorial-2-poll-scale-and-graph-a-value">
+<h2>Tutorial 2: Poll, Scale and Graph a Value</h2>
+<p>Goal: turn a raw register that changes over time into a named, scaled value on a live graph.
+Built entirely on the simulator - the same steps apply to real hardware. Time: ten minutes.</p>
+<h3>Step 1: Start the pieces</h3>
+<ol>
+<li>Server tab: <b>Start Server</b> (defaults).</li>
+<li>Overview tab: connect Device 1 to <code>127.0.0.1:5020</code> (see <b>Tutorial 1</b>).</li>
+</ol>
+<h3>Step 2: Give the simulator something to watch</h3>
+<p>In the Server tab's data space view (Holding Registers, start 0, count 20, <b>Load</b>), type a
+number into a register - say <code>2305</code> into the row for offset 9. Every value you type
+here is immediately the "device's" live value.</p>
+<h3>Step 3: Create a tag with a scale factor</h3>
+<ol>
+<li>Open the <b>Tags</b> tab, click <b>Add Tag</b>. Name: <code>Voltage</code>. Device:
+Device 1. Type: <b>Holding Register</b>. Address: <code>10</code> (the 1-based name for offset 9
+- see <b>Addressing Basics</b>). Count: 1. Mode: Read.</li>
+<li>Set the scale factor to <code>0.1</code>: the tag now displays <code>230.5</code> where the
+wire carries <code>2305</code>. This is the datasheet pattern "resolution 0.1" - see
+<b>Scaling and Engineering Units</b>.</li>
+<li>Click <b>Start Monitoring</b>. The row shows the raw and scaled values side by side and
+refreshes every poll interval.</li>
+</ol>
+<h3>Step 4: Put it on a trend</h3>
+<ol>
+<li>Open the <b>Trend</b> tab, click <b>Add Pen</b>, choose the Voltage tag, OK.</li>
+<li>Click <b>Start Trend</b>. The graph begins plotting.</li>
+<li>Go back to the Server tab and change the register a few times. Within one poll interval each
+change appears as a step in the graph.</li>
+</ol>
+<h3>Step 5: Leave it running the right way</h3>
+<p>Poll interval and gap-between-requests are per-connection settings in <b>Device Settings</b>
+(see <b>Timing: How Fast Can I Poll?</b> for the arithmetic). For a simulator you can poll as fast
+as you like; on real serial hardware keep the interval well above the worst-case reply time.</p>
+<h3>Related topics</h3>
+<p>Tags Monitoring | Trend | Scaling and Engineering Units | Timing: How Fast Can I Poll?</p>
+</article>
+<article class="doc-section" id="tutorial-3-write-safely">
+<h2>Tutorial 3: Write Safely</h2>
+<p>Writes are the only Modbus operation with consequences: the wrong register on a real device can
+stop a pump or clear a production counter. This tutorial builds the write-safety habit on the
+simulator, where mistakes are free. Read <b>Writing Safely</b> before your first write to real
+hardware.</p>
+<h3>Step 1: Start and connect</h3>
+<p>Server tab: <b>Start Server</b>. Overview tab: connect Device 1 to <code>127.0.0.1:5020</code>.</p>
+<h3>Step 2: Write from the Address Table, with a bound</h3>
+<ol>
+<li>Address Table tab: function <b>Write Single Register (6)</b>, address <code>1</code>, count
+1, <b>Create Table</b>.</li>
+<li>Double-click the value cell, type a value, press Enter. The write goes out immediately - the
+Address Table is a power tool, which is exactly why write bounds exist.</li>
+<li>Set a <b>write bound</b> for the table (a minimum and maximum the entered value must stay
+within). Now typing a value outside the bound is rejected before it reaches the wire. Bounds are
+the single most effective guard against fat-fingered writes.</li>
+</ol>
+<h3>Step 3: Write from a tag, with a read-back partner</h3>
+<ol>
+<li>Tags tab: add <code>Setpoint</code>, Holding Register, address 1, mode <b>Write</b>; add
+<code>Echo</code>, same address, mode <b>Read</b>.</li>
+<li>Start monitoring. Change Setpoint's value; Echo shows what the device actually holds after the
+write. A write is not finished when it is sent - it is finished when the read-back confirms it.</li>
+</ol>
+<h3>Step 4: Script a guarded sequence</h3>
+<ol>
+<li>Script tab, enter:
+<code>WRITE 1 = 3700</code>, <code>WAIT 200</code>,
+<code>READ 1 1</code>, and an <code>IF</code> line that logs when the value landed.
+Compile checks the syntax before anything is sent.</li>
+<li>Run it. The console shows each step. Scripts are how you repeat a write test ten times
+identically instead of ten times hopefully.</li>
+</ol>
+<h3>The habit</h3>
+<p>For every real device: read the register first, note the value, write, read back, compare.
+Know whether the address is 0-based or 1-based before writing (see <b>Addressing In Depth</b>).
+One address off on a read wastes a minute; one address off on a write can waste a day.</p>
+<h3>Related topics</h3>
+<p>Writing Safely | Address Table | Tags Monitoring | Scripting</p>
+</article>
+<article class="doc-section" id="tutorial-4-find-an-unknown-register-map">
+<h2>Tutorial 4: Find an Unknown Register Map</h2>
+<p>A device with no datasheet, or a datasheet that lies. Goal: locate the registers that actually
+carry data, figure out their format, and leave them saved as tags. Works against the simulator or
+a real device.</p>
+<h3>Step 1: Connect and sweep the addresses</h3>
+<ol>
+<li>Connect the device (simulator: see <b>Tutorial 1</b>).</li>
+<li>Open the <b>Scanner</b> tab. Choose function <b>03 Holding</b>, start <code>0</code>, end
+<code>9999</code>, probe timeout <code>100</code> ms, and click <b>Start Scan</b>.</li>
+<li>The scanner probes each address in turn and color-codes the results: responds, value changes,
+no reply, exception. On the simulator everything answers; on a real device you will typically see
+a few islands of real registers.</li>
+</ol>
+<h3>Step 2: Narrow to what changes</h3>
+<p>Values that never change are usually configuration or constants; the interesting registers are
+the ones that move. Wiggle the physical quantity (or edit values in the Server tab if you are
+practicing) and re-scan, or watch the value-change classification while the process runs.</p>
+<h3>Step 3: Decode one register by hand</h3>
+<ol>
+<li>Raw Data tab: find a read reply and copy its data bytes.</li>
+<li>Open <b>Diagnostics &gt; Decode Registers</b>: paste the hex, and try byte/word
+orders. <code>41 48 00 00</code> as ABCD is the float <code>12.5</code> - if a suspicious register
+pairs up into a plausible float, you have found a 32-bit value spanning two registers (see
+<b>Data Types and Byte Order</b>).</li>
+</ol>
+<h3>Step 4: Save the findings</h3>
+<ol>
+<li>Back in the Scanner, click <b>Create Tags...</b> to turn the hits into named tags, or
+<b>Export CSV...</b> to keep the map.</li>
+<li>For the permanent record, save the whole arrangement as a <b>Device Profile</b> (Profiles
+tab): Address Table ranges plus Tags under one name, reusable on any connection.</li>
+</ol>
+<h3>Related topics</h3>
+<p>Scanner | Data Decoder | Raw Data | Device Profiles</p>
+</article>
+<article class="doc-section" id="tutorial-5-simulate-a-device-for-your-plc-or-scada">
+<h2>Tutorial 5: Simulate a Device for Your PLC or SCADA</h2>
+<p>Reverse direction: ModbusLens as the slave, your own software as the master. Goal: stand in for
+a device that does not exist yet (or is at the supplier) so PLC/SCADA development can start
+today.</p>
+<h3>Step 1: Configure the server</h3>
+<ol>
+<li>Server tab. Mode: <b>Modbus TCP</b>. Address: leave <code>0.0.0.0</code> to accept
+connections from any interface on this machine, or pick one NIC. Port: <code>5020</code> for
+practice, <code>502</code> if your master insists and you have the right to bind it.</li>
+<li>Click <b>Start Server</b>. The status line shows the address:port it is listening on.</li>
+</ol>
+<h3>Step 2: Point your master at it</h3>
+<p>In your PLC/SCADA/other tool, create a Modbus TCP master with IP = this machine's address, port
+<code>5020</code>, Unit ID <code>1</code>. Read holding registers - ModbusLens's server answers
+FC 03/04 reads and FC 06/16 writes from its own data space.</p>
+<h3>Step 3: Feed it values</h3>
+<p>Edit register values in the Server tab's Data Space View and watch them appear in your master
+within one poll cycle. Writes from your master appear the same way. This turns "does my polling
+logic work?" into a question you can answer before the hardware arrives.</p>
+<h3>Step 4: Script the story</h3>
+<p>A static device is a poor test. On the <b>Script</b> tab, target the server and write a loop
+that changes a register every second (WRITE, WAIT, REPEAT). Now your master sees a device with
+behavior - ramping values, thresholds crossed - and you can test alarms and trends, not just
+connectivity.</p>
+<h3>Step 5: Gateway mode, when you need "almost real"</h3>
+<p>Server tab gateway mode: give the server one downstream serial device. Requests your master
+sends that the server cannot answer from its own data space are relayed to that serial device, and
+its replies come back - a TCP front for a real RTU device. The Gateway Activity log shows every
+relayed request, which is also the cleanest way to see exactly what a third-party master sends.</p>
+<h3>Related topics</h3>
+<p>Server Mode | Scripting | Timing: How Fast Can I Poll?</p>
+</article>
 <article class="doc-section" id="getting-started">
 <h2>Getting Started</h2>
 <p>ModbusLens is a Modbus TCP and RTU client built for testing, commissioning, and troubleshooting
@@ -3072,6 +3412,283 @@ workflows behind them.</p>
 <b>Timing: How Fast Can I Poll?</b></p>
 </article>
 
+<article class="doc-section" id="how-to-guides-connections">
+<h2>How-To Guides: Connections</h2>
+<p>Short recipes for creating, changing and finding connections. The dialog behind most of these
+is <b>Device Settings</b> (see its map in <b>Connecting to a Device</b>).</p>
+<h3>Add a Modbus TCP device</h3>
+<ol><li>Overview tab: <b>Add Device</b> (or Device Settings on an existing one).</li>
+<li>Connection type: <b>Modbus TCP</b>. Enter the device's IP address and port (default 502).</li>
+<li>Set the Unit ID the device answers to - 1 is common, 255 on some TCP devices. OK.</li>
+<li><b>Connect</b>. Green card = connected; if not, see <b>Troubleshooting</b>.</li></ol>
+<h3>Add a Modbus serial device</h3>
+<ol><li>Device Settings: connection type <b>Modbus Serial</b>.</li>
+<li>Pick the COM port, and set baud/parity/stop bits/byte size to match the device - every one of
+them must match (usual default 9600 8N1).</li>
+<li>Framing: RTU unless the device manual says ASCII.</li>
+<li>Unit ID, then OK and <b>Connect</b>. If it never answers, run <b>Serial Discovery</b>
+(Diagnostics menu) to sweep settings automatically.</li></ol>
+<h3>Connect or disconnect several devices at once</h3>
+<p>Select the devices in the top bar, then <b>Connect Selected</b> / <b>Disconnect Selected</b>.
+<b>Connect All</b> covers every device. Devices that fail are listed in one dialog at the end -
+each failure is also visible as a grey card with its own reason.</p>
+<h3>Change a device's settings later</h3>
+<p>Select the device in the top bar, click <b>Device Settings</b>. If it is connected, ModbusLens
+asks you to disconnect first (a dialog says so; disconnect, change, reconnect). Session files and
+profiles let you skip retyping for known devices.</p>
+<h3>Bind a connection to a specific network interface</h3>
+<p>Device Settings: <b>Network Interface</b> - pick the NIC. Useful on a machine with VPN +
+Ethernet + Wi-Fi where the wrong interface would otherwise be chosen by the OS. Leave at "any"
+unless you know you need binding.</p>
+<h3>Use Fast LAN Mode</h3>
+<p>For devices on your own fast LAN, enable Fast LAN Mode (connection settings): short timeout, no
+retries, and an instant reachability check instead of retrying every tag when a device drops. Not
+suitable for slow or remote links.</p>
+<h3>Find devices on the network</h3>
+<p>Diagnostics menu: <b>Find Devices</b> for a quick subnet sweep, or <b>Network Discovery &amp;
+Diagnostics</b> for the full tool - parallel scan sized to your subnet mask, Modbus verification
+per hit, optional ARP mode with Npcap. Every hit can be added as a device directly.</p>
+<h3>Save and restore a whole session</h3>
+<ol><li>Set up devices, tags and Address Table ranges the way you want them.</li>
+<li>File menu: <b>Save Session</b> - connection settings, Tags, Address Table range and write
+bounds go into one file.</li>
+<li><b>Load Session</b> applies the whole arrangement on another machine (or after a reinstall).
+A file that is not a session file is rejected with "This doesn't look like a ModbusLens session
+file."</li></ol>
+<h3>Related topics</h3>
+<p>Connecting to a Device | Overview | Troubleshooting | Appendix G: Message Catalog</p>
+</article>
+<article class="doc-section" id="how-to-guides-reading-and-writing">
+<h2>How-To Guides: Reading and Writing</h2>
+<p>Recipes for the Address Table. All of them are safe to try against the built-in simulator
+(<b>Tutorial 1</b>).</p>
+<h3>Read a range of registers</h3>
+<ol><li>Address Table tab, pick the device, function <b>Read Holding Registers (3)</b>.</li>
+<li>Start address and count - one read can span at most 125 registers (2000 bits).</li>
+<li><b>Create Table</b>. Rows refresh live; the Raw (Hex) column shows the wire bytes.</li></ol>
+<h3>Write a single register or coil</h3>
+<p>Function <b>Write Single Register (6)</b> or <b>Write Single Coil (5)</b>, create the table,
+double-click the value cell, type, press Enter. Set a write bound first - see the next guide.</p>
+<h3>Write many registers at once</h3>
+<p>Function <b>Write Multiple Registers (16)</b>, enter the values, write. Maximum 123 registers
+per write; some devices only accept FC 16 in blocks matching their map - split writes along the
+datasheet's block edges.</p>
+<h3>Set write bounds before writing</h3>
+<p>In the Address Table's write area, set the allowed minimum and maximum. Values outside the
+bound are rejected before reaching the wire. Do this before the first write to any real device.</p>
+<h3>Read bits (coils and discrete inputs)</h3>
+<p>Function <b>Read Coils (1)</b> or <b>Read Discrete Inputs (2)</b>, create the table. Eight
+coils share one byte; the display unpacks them to one 0/1 per row. Writing bits uses FC 05 (one)
+or FC 15 (many).</p>
+<h3>Work in the 0-based convention</h3>
+<p>If your datasheet counts from 0, enable <b>0-Based Addressing</b> in the settings (Settings
+Reference explains the switch). Then the number you type is the number on the wire. See
+<b>Addressing In Depth</b> for the full mapping.</p>
+<h3>Get values out</h3>
+<p><b>Ctrl+C</b> copies the current selection as tab-separated text - paste into any spreadsheet.
+Tags have their own CSV export (see <b>Tags and Scaling</b> guides).</p>
+<h3>Watch several devices on one screen</h3>
+<p>Each Address Table row belongs to the device chosen in its device dropdown; add a second
+device in Overview, and it appears in the dropdown. <b>File &gt; New Window</b> gives a fully
+independent second window for side-by-side work.</p>
+<h3>Related topics</h3>
+<p>Address Table | Writing Safely | Addressing In Depth | The Four Data Tables</p>
+</article>
+<article class="doc-section" id="how-to-guides-tags-and-scaling">
+<h2>How-To Guides: Tags and Scaling</h2>
+<p>Recipes for named values in <b>Tags Monitoring</b> - the rows you will actually watch day to
+day.</p>
+<h3>Add a tag</h3>
+<ol><li>Tags tab: <b>Add Tag</b>.</li>
+<li>Name, device, type (Coil / Discrete Input / Holding Register / Input Register), address,
+count, mode (Read or Write).</li>
+<li><b>Start Monitoring</b> to see live values.</li></ol>
+<h3>Scale a value to engineering units</h3>
+<p>Set the tag's factor (multiply) and offset: displayed = raw x factor + offset. Raw Min/Raw Max
+span mapping is also available - Raw Min and Raw Max must differ. Example: raw 2305 with factor
+0.1 shows 230.5. See <b>Scaling and Engineering Units</b> for the datasheet patterns.</p>
+<h3>View one register's bits</h3>
+<p>Select a Holding/Input Register tag row and open <b>Bit View</b>: the 16 bits with their
+weights, individually readable. Bit View is only available for register tags, not for coil tags -
+and input-register bits are read-only.</p>
+<h3>Use calculated tags</h3>
+<p>A calculated tag computes from other tags on the same device (needs at least one Read tag).
+Typical uses: deltas, sums, unit conversions ModbusLens's factor/offset cannot express.</p>
+<h3>Set an alarm on a tag</h3>
+<p>Give the tag a threshold; the row flags when the value crosses it. Alarms are visual - they do
+not write anything or stop anything.</p>
+<h3>Move tags between machines with CSV</h3>
+<p><b>Export CSV</b> writes the table with columns Tag Name, Mode, Type, Address, Count, Format,
+Comment. <b>Import CSV</b> reads that same shape - a file with other columns is rejected as
+"Invalid CSV". Per-device import exists too (Tags tab, device tabs).</p>
+<h3>Pin a value on the Overview</h3>
+<p>Overview tab: <b>Pin Values...</b> on a device card pins chosen tag values onto the card, so
+the two or three numbers you care about are visible without opening Tags at all.</p>
+<h3>Fix "Duplicate Addresses" or "Overlapping Ranges"</h3>
+<p>Monitoring refuses to start when two tags would read the same address twice per cycle
+(duplicate starts), and warns when ranges overlap. Overlaps can continue - values may just be
+confusing - duplicates must be fixed. Both dialogs list the offending rows.</p>
+<h3>Related topics</h3>
+<p>Tags Monitoring | Scaling and Engineering Units | Overview | Appendix G: Message Catalog</p>
+</article>
+<article class="doc-section" id="how-to-guides-trending-and-recording">
+<h2>How-To Guides: Trending and Recording</h2>
+<p>Recipes for the <b>Trend</b> tab's live graphs.</p>
+<h3>Plot a live value</h3>
+<ol><li>Trend tab: <b>Add Pen</b>, pick the tag, OK.</li>
+<li><b>Start Trend</b>. The pen draws one point per poll of its tag.</li></ol>
+<h3>Plot many values at once</h3>
+<p>Add up to 20 pens per page; <b>Pages</b> keeps several 20-pen layouts and the "+" tab adds a
+new page. Each pen keeps its own color (Graph Properties &gt; Colors).</p>
+<h3>Detach the graph into its own window</h3>
+<p>Detach pulls the trend out into a resizable, always-on-top window - put it on a second monitor
+while you work in the main window.</p>
+<h3>Change how the graph looks</h3>
+<p><b>Graph Properties</b>: background, axis and grid colors, axis titles, Y range (fixed Min/Max
+or auto). Colors are per-page.</p>
+<h3>Record a run and replay it</h3>
+<ol><li>Start the trend, then start <b>Recording</b>. Samples accumulate with timestamps.</li>
+<li>Stop, save the recording, and replay it later at any speed. A file without pens or samples is
+rejected as an "Empty Recording"; recording without pens is refused with "No Pens".</li></ol>
+<h3>Export or print a graph as evidence</h3>
+<p>Export the current graph view as a PNG image or a PDF document - sized for attaching to a
+fault report. The PNG/PDF shows exactly what the screen showed, axes and pens included.</p>
+<h3>Related topics</h3>
+<p>Trend | Tags Monitoring | Timing: How Fast Can I Poll?</p>
+</article>
+<article class="doc-section" id="how-to-guides-profiles-and-register-maps">
+<h2>How-To Guides: Profiles and Register Maps</h2>
+<p>Recipes for reusing setup work. A profile is a saved template of a device's Address Table
+ranges plus Tags; a .mbmap file is a register map from the open mbmap library.</p>
+<h3>Create a local profile</h3>
+<ol><li>Set up the Address Table ranges and Tags for one device.</li>
+<li>Profiles tab: <b>Create New Profile</b>, choose which ranges and tags to include, name it
+(a name is required - the dialog reminds you with "Enter a profile name first").</li></ol>
+<h3>Apply a profile to a connection</h3>
+<p>Profiles tab: select the profile, <b>Apply</b> (or Add Device from Profile from the Overview).
+The profile's ranges and tags are recreated on the current connection in one step. Applying
+requires that connection's tags not conflict - the same duplicate/overlap checks as Tags apply.</p>
+<h3>Rename or delete a profile</h3>
+<p>Profiles tab: select it, <b>Edit</b> to rename or change its contents, <b>Delete</b> to remove
+it. Local profiles are files under the ModbusLens data folder (see <b>Files and Folders</b>) -
+delete does not ask twice.</p>
+<h3>Import a .mbmap register map</h3>
+<p>Profiles tab: <b>Import .mbmap</b> and pick a <code>.mbmap.json</code> file. Its registers
+become a profile you can apply as tags. The <b>mbmap Library</b> source lists the open online
+library so you can browse and download without leaving the app.</p>
+<h3>Download from the Community</h3>
+<p><b>Community</b> source: <b>Refresh</b>, pick a shared profile, <b>Download</b>. No account
+needed. Community profiles are read-only until you import them into your local list.</p>
+<h3>Share a profile</h3>
+<p>Profiles tab: select a local profile, <b>Share to Community</b>. The profile is uploaded for
+other users - check it contains nothing site-specific (IPs, unit ids) before sharing.</p>
+<h3>Related topics</h3>
+<p>Device Profiles | Tags Monitoring | Files and Folders</p>
+</article>
+<article class="doc-section" id="how-to-guides-diagnostics">
+<h2>How-To Guides: Diagnostics</h2>
+<p>Recipes for finding out what is actually happening on the wire. All Diagnostics-menu tools are
+read-only.</p>
+<h3>See the raw bytes of every request</h3>
+<p>Raw Data tab: every transaction appears as a TX (to the device) or RX (from the device) line
+with real wire bytes, decoded exceptions and latency. Leave it open in a second window while you
+debug - File &gt; New Window.</p>
+<h3>Filter the raw log</h3>
+<p>The Filter box matches text over unit/function/data - type <code>03</code> to see only
+holding-register reads, or a unit id to follow one device. <b>Clear Data</b> empties the log;
+<b>Show Statistics</b> summarizes counts, errors and latency.</p>
+<h3>Decode a frame field by field</h3>
+<p>Raw Data: select a frame and open the <b>Frame Viewer</b> - it splits the frame into unit id,
+function, data and (RTU) CRC with each field explained.</p>
+<h3>Decode pasted hex without a device</h3>
+<p>Diagnostics &gt; <b>Decode Registers</b>: paste bytes like <code>41 48 00 00</code>, pick a
+byte/word order, and read every interpretation (U16..F64, HEX, binary, ASCII, BCD, bits). The
+dialog is deliberately modeless - keep it open beside Raw Data.</p>
+<h3>Find which Unit IDs answer</h3>
+<p>Overview tab: <b>Find Unit IDs</b> sweeps Unit IDs over the existing connection. It needs a
+connected device, and Tags monitoring must be stopped first so the sweep has the line to itself
+(the dialog says so).</p>
+<h3>Find a serial device's real settings</h3>
+<p>Diagnostics &gt; <b>Serial Discovery</b>: pick the COM port, framing, a Unit ID range and a
+per-trial timeout, <b>Start Scan</b>. Matches appear color-coded; select one and <b>Apply to
+Device...</b> copies the found settings onto a device. <b>Export CSV...</b> keeps the sweep.</p>
+<h3>Run Modbus diagnostic functions</h3>
+<p>Diagnostics &gt; <b>Modbus Diagnostic Functions</b>: FC 07/08/11/12/17/20/21/22/24/43 -
+exception status, loopback diagnostics, event counters, report server ID, file record read/write,
+mask write, FIFO queue and device identification. Devices that do not implement one answer
+exception 01 - which is itself information.</p>
+<h3>Check the app's own logs</h3>
+<p>Diagnostics &gt; <b>System Logs</b> shows application-level logs; <b>Clear All Logs</b> empties
+them. When reporting a problem, copy the lines around the failure time.</p>
+<h3>Related topics</h3>
+<p>Raw Data | Data Decoder | Serial Discovery | Diagnostic Functions</p>
+</article>
+<article class="doc-section" id="how-to-guides-scripting">
+<h2>How-To Guides: Scripting</h2>
+<p>Recipes for the <b>Script</b> tab - line-based sequences for repeatable tests. Compile checks
+syntax before anything is sent.</p>
+<h3>Run your first script</h3>
+<ol><li>Script tab, type <code>READ 1 5</code> (read 5 registers from address 1).</li>
+<li><b>Compile</b>, then <b>Run</b>. The console shows each step and its result.</li></ol>
+<h3>Log a value repeatedly</h3>
+<p><code>REPEAT 10</code> starts a block; <code>READ 100 2</code> and <code>LOG 100</code> inside;
+<code>END</code>-style termination per the command table. LOG prints the value to the console with
+a timestamp.</p>
+<h3>Write and verify with IF</h3>
+<p><code>WRITE 1 = 3700</code>, <code>WAIT 200</code>, <code>READ 1 1</code>,
+<code>IF 1 == 3700 THEN LOG OK</code>. The IF condition reads the last-read value at the address
+- see the Scripting chapter for the exact expression rules and quoting.</p>
+<h3>Repeat a whole sequence</h3>
+<p>REPEAT takes a count and wraps any block: writes, waits, reads, IFs. Keep sequences under a
+few thousand cycles for the console's sake.</p>
+<h3>Use variables</h3>
+<p>The Variables panel holds values captured by reads; expressions in WRITE/IF/LOG can reference
+them. See <b>Scripting</b> - Expressions.</p>
+<h3>Target another device</h3>
+<p>The <code>DEVICE</code> command (and the Target/Device selectors) switch which connection the
+script talks to - one script can poll two devices. A Server (Local) target requires the Server
+tab to be running, or the run stops with "Start the Server tab before running a Server (Local)
+script."</p>
+<h3>Save and reuse scripts</h3>
+<p><b>Open...</b> / <b>Save...</b> load and store <code>.mls</code> script files. Keep a library
+of your commissioning tests - they document what you did better than memory does.</p>
+<h3>Add a found value as a tag</h3>
+<p><b>Add Tag</b> turns the address a script is watching into a permanent tag - useful when a
+script locates an interesting register and you want it monitored from then on.</p>
+<h3>Related topics</h3>
+<p>Scripting | Tags Monitoring | Server Mode</p>
+</article>
+<article class="doc-section" id="how-to-guides-server-and-simulation">
+<h2>How-To Guides: Server and Simulation</h2>
+<p>Recipes for the <b>Server</b> tab - ModbusLens as the answering device.</p>
+<h3>Start a Modbus TCP slave</h3>
+<ol><li>Server tab, mode Modbus TCP, port <code>5020</code> (or 502 if you must).</li>
+<li><b>Start Server</b>. Point any master at this machine's IP.</li></ol>
+<h3>Give the device data</h3>
+<p>Data Space View: pick Holding Registers (or another space), start and count, <b>Load</b> -
+then type values straight into the cells. Every typed value is immediately live for any master.
+Unit ID: the server answers to the configured Unit ID (default 1; 255 answers any on TCP).</p>
+<h3>Watch what a master sends</h3>
+<p>Gateway Activity logs every relayed request in gateway mode; the Raw Data tab shows the same
+traffic from the client side. Both together answer "what exactly does this master send?" - the
+cleanest way to reverse-engineer a chatty SCADA.</p>
+<h3>Front a real serial device (gateway mode)</h3>
+<ol><li>Server tab: <b>Downstream Serial Device (Gateway)</b> - pick the COM port, baud, parity,
+stop bits, framing. The baud must be a number and a port must be chosen; the dialog refuses
+otherwise.</li>
+<li>Requests the server cannot answer from its own data space are relayed to that device, replies
+come back. One serial transaction at a time.</li></ol>
+<h3>Run two windows side by side</h3>
+<p>File &gt; <b>New Window</b>: a fully independent second window - server in one, client in the
+other. Only one Server tab can run at a time across all windows (the dialog says so if you
+try).</p>
+<h3>Stop cleanly</h3>
+<p><b>Stop Server</b> closes the listener; connected masters see their requests fail from then
+on. A script targeting Server (Local) stops with it - stop scripts before stopping the
+server.</p>
+<h3>Related topics</h3>
+<p>Server Mode | Scripting | Raw Data | Multiple Windows</p>
+</article>
 <article class="doc-section" id="faq">
 <h2>FAQ</h2>
 <p>Short answers to the questions that come up most. Each answer links to the chapter with the
@@ -3229,6 +3846,441 @@ devices, Tags and workspace are all in those files. See <b>Files and Folders</b>
 A script can do everything you can do by hand, including writes - it's a for-loop over the
 same actions. The same <b>Writing Safely</b> rules apply, plus one: check what device the
 script targets before pressing Run.</p>
+</article>
+<article class="doc-section" id="appendix-a-glossary">
+<h2>Appendix A: Glossary</h2>
+<p>Terms used across this manual. Where a fuller explanation exists, it is linked.</p>
+<table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>Client / Master</td><td>The side that sends requests: ModbusLens when you read or write. Same thing, TCP says client, serial tradition says master.</td></tr>
+<tr><td>Server / Slave</td><td>The side that answers: a PLC, a meter, or ModbusLens's Server tab.</td></tr>
+<tr><td>Unit ID / slave address</td><td>Number in every request naming the target device. 1-247 usual, 0 = broadcast (RTU only), 248-255 special.</td></tr>
+<tr><td>Register</td><td>One 16-bit value in a device. Not "a register" in the CPU sense - a data point on the wire.</td></tr>
+<tr><td>Coil</td><td>A single on/off bit you can read and write. Discrete inputs are the read-only twin.</td></tr>
+<tr><td>Holding register</td><td>A 16-bit register you can read and write. Input registers are the read-only twin.</td></tr>
+<tr><td>Function code (FC)</td><td>The byte that says what to do: 03 = read holding registers, 06 = write one, and so on (Appendix B).</td></tr>
+<tr><td>Exception</td><td>The device's structured "no": function code + 0x80 plus a reason code (Appendix C).</td></tr>
+<tr><td>PDU</td><td>Protocol data unit: function code + data, without any transport envelope.</td></tr>
+<tr><td>MBAP header</td><td>The 7-byte Modbus TCP envelope: transaction id, protocol id, length, unit id.</td></tr>
+<tr><td>CRC</td><td>Cyclic redundancy check - the two checksum bytes at the end of every RTU frame.</td></tr>
+<tr><td>RTU</td><td>Binary Modbus over serial (RS-485/RS-232), framed by silence, protected by CRC.</td></tr>
+<tr><td>ASCII</td><td>The museum-piece cousin of RTU: every byte sent as two readable characters.</td></tr>
+<tr><td>RTU over TCP</td><td>A raw RTU frame inside a plain TCP connection, as many serial-to-Ethernet gateways do it.</td></tr>
+<tr><td>Gateway</td><td>A box that converts Modbus TCP to Modbus RTU (or the reverse); the Unit ID routes behind it.</td></tr>
+<tr><td>Poll / poll interval</td><td>One read cycle, and the rest between cycles. Set per connection in ModbusLens.</td></tr>
+<tr><td>Tag</td><td>A named data point in ModbusLens: device + table + address + format + scale.</td></tr>
+<tr><td>Scale factor / offset</td><td>displayed = raw x factor + offset. How datasheet "resolution 0.1" becomes 230.5 V.</td></tr>
+<tr><td>Byte order</td><td>How a 32/64-bit value fills its registers: ABCD, CDAB, BADC or DCBA.</td></tr>
+<tr><td>0-based / 1-based</td><td>Two ways to number the same register. ModbusLens defaults to 1-based with a 0-Based switch.</td></tr>
+<tr><td>Broadcast</td><td>Unit ID 0 on RTU: every slave listens, nobody answers. No TCP equivalent.</td></tr>
+<tr><td>Daisy chain</td><td>The correct RS-485 topology: device after device along one pair, 120 ohm ends.</td></tr>
+<tr><td>Write bound</td><td>A min/max pair ModbusLens enforces before sending a typed write value.</td></tr>
+<tr><td>.mbmap</td><td>Open register-map file format; importable as a profile in the Profiles tab.</td></tr>
+<tr><td>Npcap</td><td>Windows packet-capture driver needed only for ARP mode's MAC/vendor lookup.</td></tr>
+</table>
+<p align="center"><i>Table 36 - Glossary.</i></p>
+<h3>Related topics</h3>
+<p>What is Modbus? | Appendix B: Function Code Reference | Appendix D: Address Reference</p>
+</article>
+<article class="doc-section" id="appendix-b-function-code-reference">
+<h2>Appendix B: Function Code Reference</h2>
+<p>The function codes Modbus defines, with the request and reply sizes a correct frame must have.
+Sizes are for the PDU (function + data), without unit id or transport envelope.</p>
+<table>
+<tr><th>FC</th><th>Name</th><th>Request carries</th><th>Reply carries</th><th>Max per request</th></tr>
+<tr><td>01</td><td>Read Coils</td><td>start (2), count (2)</td><td>byte count, packed bits</td><td>2000 bits</td></tr>
+<tr><td>02</td><td>Read Discrete Inputs</td><td>start (2), count (2)</td><td>byte count, packed bits</td><td>2000 bits</td></tr>
+<tr><td>03</td><td>Read Holding Registers</td><td>start (2), count (2)</td><td>byte count, register values</td><td>125 registers</td></tr>
+<tr><td>04</td><td>Read Input Registers</td><td>start (2), count (2)</td><td>byte count, register values</td><td>125 registers</td></tr>
+<tr><td>05</td><td>Write Single Coil</td><td>address (2), value 0x0000/0xFF00 (2)</td><td>echo of the request</td><td>1 coil</td></tr>
+<tr><td>06</td><td>Write Single Register</td><td>address (2), value (2)</td><td>echo of the request</td><td>1 register</td></tr>
+<tr><td>07</td><td>Read Exception Status</td><td>-</td><td>status byte</td><td>-</td></tr>
+<tr><td>08</td><td>Diagnostics (loopback etc.)</td><td>subfunction (2), data</td><td>echo of subfunction + data</td><td>-</td></tr>
+<tr><td>11</td><td>Get Comm Event Counter</td><td>-</td><td>status (2), event count (2)</td><td>-</td></tr>
+<tr><td>12</td><td>Get Comm Event Log</td><td>-</td><td>status, count, age, events</td><td>64 events</td></tr>
+<tr><td>15</td><td>Write Multiple Coils</td><td>start (2), count (2), byte count, bits</td><td>start (2), count (2)</td><td>1968 coils</td></tr>
+<tr><td>16</td><td>Write Multiple Registers</td><td>start (2), count (2), byte count, values</td><td>start (2), count (2)</td><td>123 registers</td></tr>
+<tr><td>17</td><td>Report Server ID</td><td>-</td><td>byte count, id, run indicator</td><td>-</td></tr>
+<tr><td>20</td><td>Read File Record</td><td>byte count + record requests</td><td>byte count + record data</td><td>-</td></tr>
+<tr><td>21</td><td>Write File Record</td><td>byte count + record data</td><td>echo of the request</td><td>-</td></tr>
+<tr><td>22</td><td>Mask Write Register</td><td>address (2), and-mask (2), or-mask (2)</td><td>echo of the request</td><td>1 register</td></tr>
+<tr><td>23</td><td>Read/Write Multiple Registers</td><td>read start/cnt, write start/cnt, byte count, values</td><td>byte count, register values</td><td>121 written / 125 read</td></tr>
+<tr><td>24</td><td>Read FIFO Queue</td><td>FIFO pointer address (2)</td><td>byte count, FIFO count, values</td><td>31 values</td></tr>
+<tr><td>43</td><td>Read Device Identification</td><td>MEI type, device id code</td><td>conformity, objects</td><td>-</td></tr>
+</table>
+<p align="center"><i>Table 37 - Function codes with request/reply sizes.</i></p>
+<p>FCs 08, 20, 21, 22, 24 and 43 are what <b>Modbus Diagnostic Functions</b> exposes. A device
+that does not implement a code answers exception 01 (see Appendix C).</p>
+<h3>Related topics</h3>
+<p>Function Codes and Exception Responses | Diagnostic Functions | Appendix C: Exception Codes</p>
+</article>
+<article class="doc-section" id="appendix-c-exception-codes">
+<h2>Appendix C: Exception Codes</h2>
+<p>When a device answers with function code + 0x80, the next byte says why. ModbusLens decodes
+these in Raw Data, the Address Table status log and Tags - the raw code is in the frame.</p>
+<table>
+<tr><th>Code</th><th>Spec name</th><th>Plain language</th><th>What to check</th></tr>
+<tr><td>01</td><td>Illegal function</td><td>Device does not implement this function code</td><td>Wrong table? Device limited? See the datasheet's FC list</td></tr>
+<tr><td>02</td><td>Illegal data address</td><td>Register does not exist in the device</td><td>Address off-by-one or beyond the map - rescan with the Scanner</td></tr>
+<tr><td>03</td><td>Illegal data value</td><td>Value out of range for this register</td><td>Count too big? Value above the device's own limit?</td></tr>
+<tr><td>04</td><td>Server device failure</td><td>Device failed internally while executing</td><td>Retry once; then treat as a device fault, not a link fault</td></tr>
+<tr><td>05</td><td>Acknowledge</td><td>Request accepted, will take time</td><td>Long-running operation (e.g. flash write); poll later</td></tr>
+<tr><td>06</td><td>Server device busy</td><td>Device is busy, try again</td><td>Slow the poll interval; something else is hammering it</td></tr>
+<tr><td>08</td><td>Memory parity error</td><td>Device-side parity/check problem</td><td>Rare; check extended parity settings and device state</td></tr>
+<tr><td>0A</td><td>Gateway path unavailable</td><td>Gateway cannot reach the downstream</td><td>Gateway config: serial side, unit id routing</td></tr>
+<tr><td>0B</td><td>Gateway target failed</td><td>Downstream did not answer the gateway</td><td>Serial side of the gateway: wiring, settings, unit id</td></tr>
+</table>
+<p align="center"><i>Table 38 - Modbus exception codes and what to do.</i></p>
+<p>Codes 07, 09 and 0C-0xFF are not defined as standard exceptions. 0A and 0B only come from
+gateways - ModbusLens's own Server tab can produce them in gateway mode when the downstream
+serial device is unreachable.</p>
+<h3>Related topics</h3>
+<p>Function Codes and Exception Responses | Common Problems: a Decision Table | Modbus TCP Specifics</p>
+</article>
+<article class="doc-section" id="appendix-d-address-reference">
+<h2>Appendix D: Address Reference</h2>
+<p>The complete mapping between what a datasheet prints and what you type in ModbusLens. The
+worked version with all four tables is <b>Addressing In Depth</b>; this is the pocket card.</p>
+<table>
+<tr><th>Datasheet says</th><th>Means</th><th>Type in ModbusLens (default 1-based)</th></tr>
+<tr><td>40101 (or 4101, or 4x101)</td><td>Holding register, 1-based #101</td><td>101</td></tr>
+<tr><td>30101</td><td>Input register, 1-based #101</td><td>101</td></tr>
+<tr><td>00101 / 010101</td><td>Coil, 1-based #101</td><td>101</td></tr>
+<tr><td>10101 / 110101</td><td>Discrete input, 1-based #101</td><td>101</td></tr>
+<tr><td>HR 100 / "register 100"</td><td>Ambiguous! often wire offset 100</td><td>101 (try 100 if off by one)</td></tr>
+<tr><td>"offset 100", "address 100" in a protocol doc</td><td>Wire offset</td><td>101, or 100 with 0-Based enabled</td></tr>
+</table>
+<p align="center"><i>Table 39 - Datasheet labels to ModbusLens addresses.</i></p>
+<p>The rule behind the table: the leading digit names the table (0/1 = coil, 1/1x = discrete
+input, 3 = input register, 4 = holding register), and the rest is a 1-based number - the wire
+offset is that number minus one. Ranges per style: 0xxxx coils 1-9999, 1xxxx discrete inputs
+1-9999, 3xxxx input registers 1-9999, 4xxxx holding registers 1-9999, extended 6-digit styles
+run to 65536.</p>
+<h3>Related topics</h3>
+<p>Addressing Basics | Addressing In Depth | Appendix B: Function Code Reference</p>
+</article>
+<article class="doc-section" id="appendix-e-data-formats">
+<h2>Appendix E: Data Formats</h2>
+<p>Every format ModbusLens can display a tag or decode, with sizes and example encodings of
+12.5 (a float that shows byte-order effects clearly).</p>
+<table>
+<tr><th>Format</th><th>Size</th><th>Range / shape</th><th>12.5 as</th></tr>
+<tr><td>U16</td><td>1 register</td><td>0 - 65535</td><td>- (integer only)</td></tr>
+<tr><td>S16</td><td>1 register</td><td>-32768 - 32767</td><td>-</td></tr>
+<tr><td>HEX</td><td>1 register</td><td>0000 - FFFF</td><td>-</td></tr>
+<tr><td>Binary</td><td>1 register</td><td>16 bits</td><td>-</td></tr>
+<tr><td>U32</td><td>2 registers</td><td>0 - 4294967295</td><td>-</td></tr>
+<tr><td>S32</td><td>2 registers</td><td>-2147483648 - 2147483647</td><td>-</td></tr>
+<tr><td>F32 (float)</td><td>2 registers</td><td>IEEE 754 single</td><td>41 48 00 00</td></tr>
+<tr><td>U64</td><td>4 registers</td><td>0 - 2^64-1</td><td>-</td></tr>
+<tr><td>S64</td><td>4 registers</td><td>-2^63 - 2^63-1</td><td>-</td></tr>
+<tr><td>F64 (double)</td><td>4 registers</td><td>IEEE 754 double</td><td>40 29 00 00 00 00 00 00</td></tr>
+<tr><td>ASCII</td><td>2 chars / register</td><td>text packed two characters per register</td><td>-</td></tr>
+<tr><td>BCD</td><td>4 bits / digit</td><td>decimal digits packed in nibbles</td><td>-</td></tr>
+<tr><td>Bits</td><td>1 register</td><td>16 named flags (Bit View)</td><td>-</td></tr>
+</table>
+<p align="center"><i>Table 40 - Data formats ModbusLens displays and decodes.</i></p>
+<p>Every multi-register format exists in four byte/word orders - ABCD (big-endian), CDAB
+(word-swapped), BADC (byte-swapped) and DCBA (little-endian). The Data Decoder shows all four at
+once; see <b>Data Types and Byte Order</b> for why the order matters and how to find the right
+one. 12.5 in the other three orders: CDAB <code>48 41 00 00</code>, BADC <code>00 48 00 41</code>,
+DCBA <code>00 00 48 41</code>.</p>
+<h3>Related topics</h3>
+<p>Data Types and Byte Order | Data Decoder | Tags Monitoring</p>
+</article>
+<article class="doc-section" id="appendix-f-serial-port-and-rs-485-reference">
+<h2>Appendix F: Serial Port and RS-485 Reference</h2>
+<p>Every serial parameter ModbusLens exposes, what it means, and how to pick a value. Set these
+in <b>Connection Settings</b> per device (and on the Server tab for the downstream serial side of
+a gateway).</p>
+<table>
+<tr><th>Parameter</th><th>Choices in ModbusLens</th><th>Meaning</th></tr>
+<tr><td>Port</td><td>system list (COM1, /dev/ttyUSB0, ...)</td><td>the physical or USB-serial port the adapter occupies</td></tr>
+<tr><td>Baud rate</td><td>1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200</td><td>bits per second on the wire; every device on the bus must match</td></tr>
+<tr><td>Parity</td><td>None, Even, Odd</td><td>error-detection bit per character; RTU most often uses Even, but None with 2 stop bits is also common</td></tr>
+<tr><td>Data bits</td><td>7, 8</td><td>bits per character; Modbus RTU requires 8</td></tr>
+<tr><td>Stop bits</td><td>1, 2</td><td>end-of-character marking time; 2 when parity is None is a common device default</td></tr>
+<tr><td>Unit ID</td><td>0 - 255</td><td>address of the slave (or gateway) on this serial line</td></tr>
+</table>
+<p align="center"><i>Table 41 - Serial parameters and the values ModbusLens offers.</i></p>
+<h3>RS-485 wiring rules</h3>
+<p>Most "serial" Modbus today is RS-485 two-wire. The bus works when you follow three rules:</p>
+<p><b>1. Daisy-chain, do not star.</b> Run the cable from device to device, in and out of each
+terminal. Long stubs (branches off the main run) cause reflections; star and tree layouts are
+the usual cause of "works at 9600, fails at 115200".</p>
+<p><b>2. Terminate the two ends only.</b> A 120 ohm resistor across A and B at each <i>end</i> of
+the cable - the master's adapter and the last slave. Terminating every device (or none) is the
+second most common wiring fault. Many devices have a DIP switch or jumper labelled
+"termination".</p>
+<p><b>3. Respect the drive limits.</b> RS-485 is specified for up to 32 unit loads on one segment
+and roughly 1200 metres at low baud rates. Modern transceivers often allow more devices; the
+device datasheet wins over the specification.</p>
+<p>A/B polarity is forgiving: if A and B are swapped on <i>every</i> device consistently, the bus
+still works. If some devices answer and others do not, check that each one's A goes to the same
+conductor.</p>
+<h3>Frame timing</h3>
+<p>RTU devices consider a frame ended after a silent gap of 3.5 character times. At 9600 baud,
+8-N-2, one character is about 1.15 ms, so the gap is about 4 ms - safe even with sloppy
+transmit timing. Above 19200 baud the specification fixes the gap at 1.75 ms regardless of
+speed, which is why fast links tolerate no per-byte delay. ModbusLens frames each request as a
+single write so the gap requirement is met by the driver, but gateways and radio links can
+still split frames - see <b>Modbus Timing and Poll Cycles</b>.</p>
+<h3>Related topics</h3>
+<p>Serial Communication and Wiring | Connecting to a Device | Modbus Timing and Poll Cycles | Appendix J: Limits</p>
+</article>
+<article class="doc-section" id="appendix-g-message-catalog">
+<h2>Appendix G: Message Catalog</h2>
+<p>Every dialog message ModbusLens can show, what causes it, and what to do. This catalog was
+compiled from the application source; the exact wording may shift slightly between versions, the
+<b>window titles</b> (bold, first column) are stable and searchable.</p>
+<table>
+<tr><th>Dialog title</th><th>Kind</th><th>Shown when</th><th>What to do</th></tr>
+<tr><td>Connect All / Connect Selected</td><td>Warning</td><td>one or more devices of a batch failed to connect; the failures are listed</td><td>read the per-device reason; check IP/port or port settings</td></tr>
+<tr><td>Connection Failed</td><td>Warning</td><td>a single connect attempt failed</td><td>check the target address, port and cabling; the reason follows the device name</td></tr>
+<tr><td>Connection Settings</td><td>Info</td><td>opening Connection Settings with no device added, or while every device is connected</td><td>add a device, or disconnect the one you want to change</td></tr>
+<tr><td>Device Settings / Edit Device</td><td>Info</td><td>changing device settings while it is connected</td><td>disconnect the device first</td></tr>
+<tr><td>Duplicate Address</td><td>Critical</td><td>auto-assign could not find a free address for a new tag</td><td>free an address or type one manually</td></tr>
+<tr><td>Duplicate Addresses</td><td>Critical</td><td>starting monitoring with two tags on the same start address (blocked)</td><td>change the duplicated addresses listed</td></tr>
+<tr><td>Overlapping Ranges</td><td>Warning</td><td>tags cover overlapping address ranges (allowed, but slower)</td><td>monitoring continues; merge or shift ranges for best performance</td></tr>
+<tr><td>Invalid Tag Name</td><td>Warning</td><td>a tag name is empty or uses a reserved form</td><td>pick another name</td></tr>
+<tr><td>Invalid Group Name</td><td>Warning</td><td>a group name is reserved</td><td>pick another name</td></tr>
+<tr><td>Invalid Factor</td><td>Warning</td><td>a tag's multiply factor is zero</td><td>use any non-zero factor; 1 is neutral</td></tr>
+<tr><td>Invalid Range</td><td>Warning</td><td>a tag's Raw Min and Raw Max are equal, or Trend From/To are reversed</td><td>make Raw Max larger than Raw Min; swap From/To</td></tr>
+<tr><td>Unit ID</td><td>Warning</td><td>a Unit ID above 255 was entered</td><td>value is clamped to 255; enter 0 - 255</td></tr>
+<tr><td>No Tag</td><td>Warning</td><td>an action (Bit View, write, pin) hit a row with no configured tag</td><td>configure the tag first</td></tr>
+<tr><td>Not a Register</td><td>Warning</td><td>Bit View opened on a Coil or Discrete Input tag</td><td>Bit View needs a Holding or Input Register tag</td></tr>
+<tr><td>Read-Only</td><td>Warning</td><td>attempting to write a bit inside an Input Register</td><td>Input Registers cannot be written; use a Holding Register</td></tr>
+<tr><td>No Tags</td><td>Warning</td><td>starting monitoring, exporting or writing with no (valid) tags</td><td>add tags first; the message says which action</td></tr>
+<tr><td>No Valid Tags</td><td>Warning</td><td>writing but no write-mode tag has a value</td><td>set tag mode to Write and enter a value</td></tr>
+<tr><td>No Tag Selected</td><td>Warning</td><td>write action with no row selected</td><td>select at least one tag row</td></tr>
+<tr><td>Not Connected</td><td>Warning</td><td>starting monitoring or Trend with no connection</td><td>connect a device (Overview tab, or Connect All)</td></tr>
+<tr><td>Monitoring Stopped</td><td>Warning</td><td>monitoring stopped after repeated Modbus failures on every device</td><td>ModbusLens keeps retrying in the background; fix the link and reconnect</td></tr>
+<tr><td>Export Failed / Error</td><td>Critical</td><td>CSV export could not write the file</td><td>check the path, permissions and free space</td></tr>
+<tr><td>Export Complete</td><td>Info</td><td>tags or raw data exported successfully</td><td>-</td></tr>
+<tr><td>Invalid CSV</td><td>Warning</td><td>imported CSV lacks required columns (Tag Name, Mode, Type, Address, Count, Format, Comment)</td><td>export a file first and keep its column layout</td></tr>
+<tr><td>Import Complete</td><td>Info</td><td>CSV import finished; tells how many tags went into which device and what was replaced</td><td>-</td></tr>
+<tr><td>Save Session / Load Session</td><td>Info</td><td>session saved or loaded successfully</td><td>-</td></tr>
+<tr><td>Save Session Failed / Load Session Failed</td><td>Critical</td><td>the session file could not be written or read</td><td>check path and permissions; the OS error text is included</td></tr>
+<tr><td>Invalid Session File</td><td>Warning</td><td>the loaded file is not a ModbusLens session</td><td>load a *.mlsession file</td></tr>
+<tr><td>Logging Failed</td><td>Warning</td><td>the log file could not be opened for writing</td><td>close the file elsewhere (Excel keeps it locked) or choose another path</td></tr>
+<tr><td>IP Configuration</td><td>Warning</td><td>network discovery asked for the adapter list but psutil is unavailable</td><td>install psutil or pick an adapter manually</td></tr>
+<tr><td>Pin Values</td><td>Info</td><td>pinning values on a device that has no tags yet</td><td>add tags first</td></tr>
+<tr><td>Add Device from Profile</td><td>Info</td><td>no saved profile has tags yet</td><td>create or download a profile in the Profiles tab</td></tr>
+<tr><td>Find Unit IDs</td><td>Info</td><td>sweep requested while disconnected, or while Tags monitoring is running</td><td>connect first; stop Tags monitoring so the sweep has the line</td></tr>
+<tr><td>Gateway Setup Failed</td><td>Warning</td><td>serial gateway start failed: no downstream COM port chosen, baud not numeric, or the port would not open</td><td>fix the downstream serial settings</td></tr>
+<tr><td>Server Already Running</td><td>Warning</td><td>starting a second Server tab</td><td>stop the running server first</td></tr>
+<tr><td>Server Setup Failed</td><td>Warning</td><td>the device datastore could not be built</td><td>check the devices the server should expose</td></tr>
+<tr><td>Server Failed</td><td>Critical</td><td>the server could not bind its host:port</td><td>another program may own the port (5020 by default); choose another</td></tr>
+<tr><td>Server Not Running</td><td>Warning</td><td>running a Server (Local) script while the Server tab is stopped</td><td>start the Server tab first</td></tr>
+<tr><td>Compile Error</td><td>Warning</td><td>the script parser rejected the script</td><td>the error names the line and problem; see Scripting</td></tr>
+<tr><td>Script Error</td><td>Warning</td><td>a runtime error during script execution</td><td>the error text names the instruction; fix and re-run</td></tr>
+<tr><td>Compile</td><td>Info</td><td>script compiled successfully (instruction count shown)</td><td>-</td></tr>
+<tr><td>Empty Script</td><td>Warning</td><td>running an empty script</td><td>add instructions</td></tr>
+<tr><td>Open Failed / Save Failed</td><td>Warning</td><td>a *.mls script file could not be read or written</td><td>check the path and permissions</td></tr>
+<tr><td>No Pens</td><td>Warning</td><td>starting a trend recording with no active pens</td><td>add at least one pen in Trend</td></tr>
+<tr><td>Load Failed / Export Failed</td><td>Critical</td><td>a *.mltrend recording could not be read or written</td><td>check the file and permissions</td></tr>
+<tr><td>Empty Recording</td><td>Warning</td><td>loaded recording has no pens or no samples</td><td>record again; keep the trend running while recording</td></tr>
+<tr><td>Export Complete</td><td>Info</td><td>recording saved</td><td>-</td></tr>
+<tr><td>Trend Pages</td><td>Info</td><td>creating a page beyond 10</td><td>a trend holds up to 10 pages; delete one first</td></tr>
+<tr><td>Delete Page</td><td>Question</td><td>deleting a trend page</td><td>confirm; its pens go with it</td></tr>
+<tr><td>Trend Stopped</td><td>Warning</td><td>every device disconnected during a trend</td><td>reconnect and restart the trend</td></tr>
+<tr><td>No Pens Configured</td><td>Warning</td><td>starting the trend with no pens</td><td>add pens first</td></tr>
+<tr><td>Print Failed</td><td>Warning</td><td>saving the trend graph image failed</td><td>choose a writable path</td></tr>
+<tr><td>No Data</td><td>Warning</td><td>exporting raw data with no rows</td><td>capture data first</td></tr>
+<tr><td>Restart Required</td><td>Question / Info</td><td>switching theme while devices are connected</td><td>ModbusLens restarts to apply the theme; disconnect first to avoid the restart</td></tr>
+<tr><td>Name Required</td><td>Warning</td><td>submitting or saving a profile with no name</td><td>enter a profile name</td></tr>
+<tr><td>Import .mbmap</td><td>Warning</td><td>a *.mbmap.json register map could not be imported</td><td>check the file against the mbmap format</td></tr>
+<tr><td>Save Profile Failed / Delete Profile Failed</td><td>Critical</td><td>a profile file could not be written or deleted</td><td>check permissions in the profiles folder</td></tr>
+<tr><td>Submitted</td><td>Info</td><td>a profile was submitted to the community library</td><td>a maintainer reviews it; it appears in the Community list if accepted</td></tr>
+<tr><td>Remove All Tags</td><td>Question</td><td>removing tags in bulk</td><td>confirm; the message states the scope (one device or all)</td></tr>
+</table>
+<p align="center"><i>Table 42 - Dialog messages shown by ModbusLens, their causes and remedies.</i></p>
+<p>Besides dialogs, ModbusLens reports progress and errors in the <b>System Logs</b> (Diagnostics
+menu) and in per-tab status lines. The log lines carry the same wording, so a search in the log
+often finds the full context of a dialog you dismissed.</p>
+<h3>Related topics</h3>
+<p>Troubleshooting | Common Problems: a Decision Table | Diagnostics | System Logs</p>
+</article>
+<article class="doc-section" id="appendix-h-keyboard-shortcuts">
+<h2>Appendix H: Keyboard Shortcuts</h2>
+<p>ModbusLens is mostly mouse-driven by design (a deliberate choice so field work does not
+depend on muscle memory), and defines only a few deliberate shortcuts. Everything else uses
+platform-standard behaviour: Tab moves focus, Space activates a focused button, arrow keys work
+inside tables and combos.</p>
+<table>
+<tr><th>Shortcut</th><th>Where</th><th>Action</th></tr>
+<tr><td>Delete</td><td>Tags table</td><td>remove the selected tag row(s)</td></tr>
+<tr><td>Ctrl+C</td><td>Tags table</td><td>copy the selected rows to the clipboard</td></tr>
+<tr><td>Ctrl+C</td><td>Raw Data / Frame Viewer tables</td><td>copy the selected cells</td></tr>
+<tr><td>Esc</td><td>modeless dialogs</td><td>close the dialog (Data Decoder, Find Devices, discovery windows - standard Qt behaviour)</td></tr>
+</table>
+<p align="center"><i>Table 43 - Keyboard shortcuts defined by ModbusLens.</i></p>
+<p>Tip: every action that matters is also on a menu or toolbar with a tooltip; hover to see it.
+If a table looks frozen during monitoring, remember that continuous polling owns the UI
+updates - press the toolbar's pause control rather than hunting for a shortcut.</p>
+<h3>Related topics</h3>
+<p>Menus and Toolbars | Tags Monitoring | Raw Data</p>
+</article>
+<article class="doc-section" id="appendix-i-file-formats">
+<h2>Appendix I: File Formats</h2>
+<p>Every file ModbusLens reads or writes, where it keeps its own files, and what the user-facing
+files contain.</p>
+<table>
+<tr><th>File</th><th>Extension</th><th>Created by</th><th>Contents</th></tr>
+<tr><td>Session</td><td><code>.mlsession</code></td><td>File &gt; Save Session / Load Session</td><td>JSON: devices with connection settings, tags with all per-tag fields, UI state</td></tr>
+<tr><td>Register map (import)</td><td><code>.mbmap.json</code> or <code>.json</code></td><td>external tools; imported in Profiles</td><td>mbmap JSON register map: device name, tag list with addresses and formats</td></tr>
+<tr><td>Script</td><td><code>.mls</code> (or <code>.txt</code>)</td><td>Script tab open/save</td><td>plain-text script, one instruction per line</td></tr>
+<tr><td>Trend recording</td><td><code>.mltrend</code></td><td>Trend recording save/load</td><td>pens and their sampled value series with timestamps</td></tr>
+<tr><td>Tags CSV export</td><td><code>.csv</code></td><td>Tags tab export</td><td>columns: Tag Name, Mode, Type, Address, Count, Format, Comment</td></tr>
+<tr><td>Tags CSV log</td><td><code>.csv</code></td><td>Tags tab "Log to CSV"</td><td>timestamp plus one column per polled tag; appended while monitoring runs</td></tr>
+<tr><td>Trend CSV log</td><td><code>.csv</code></td><td>Trend tab "Log to CSV"</td><td>timestamp plus one column per pen</td></tr>
+<tr><td>Raw data CSV</td><td><code>.csv</code></td><td>diagnostics raw-data export</td><td>captured raw rows (frames, direction, result)</td></tr>
+<tr><td>Trend graph image</td><td><code>.png</code></td><td>Trend tab print/save</td><td>raster image of the graph</td></tr>
+</table>
+<p align="center"><i>Table 44 - Files ModbusLens reads and writes.</i></p>
+<h3>Where ModbusLens keeps its own data</h3>
+<p>Profiles, settings and logs live under the platform user-data directory: the
+<code>ModbusLens</code> folder inside %APPDATA% on Windows and <code>~/.local/share/ModbusLens</code>
+on Linux. Nothing is written to the
+installation folder, so a normal user can never hit permission problems, and you can back up or
+migrate a setup by copying this one folder.</p>
+<p>All JSON and CSV files are UTF-8 text, so they diff well in version control and can be
+generated or post-processed with any scripting language. The CSV layout is deliberately equal to
+the export columns, so an export - edit - import round trip works for bulk tag edits.</p>
+<h3>Related topics</h3>
+<p>Files and Folders | Profiles and Register Maps | CSV Import and Export | Appendix G: Message Catalog</p>
+</article>
+<article class="doc-section" id="appendix-j-limits">
+<h2>Appendix J: Limits</h2>
+<p>Every hard limit ModbusLens enforces or inherits, in one place. When a dialog stops you, the
+number behind it is listed here.</p>
+<h3>Protocol limits (from the Modbus specification)</h3>
+<table>
+<tr><th>Quantity</th><th>Limit</th><th>Function codes affected</th></tr>
+<tr><td>Coils / discrete inputs per read</td><td>2000</td><td>FC 1, FC 2, FC 15 (write)</td></tr>
+<tr><td>Registers per read</td><td>125</td><td>FC 3, FC 4</td></tr>
+<tr><td>Registers per write</td><td>123</td><td>FC 16; FC 23 (write 121, read 125)</td></tr>
+<tr><td>Coils written by bit list</td><td>1968</td><td>FC 15</td></tr>
+<tr><td>Unit ID range</td><td>0 - 255</td><td>all</td></tr>
+<tr><td>Register address range</td><td>0 - 65535 (per table)</td><td>all</td></tr>
+</table>
+<p align="center"><i>Table 45 - Modbus protocol size limits.</i></p>
+<h3>ModbusLens limits and defaults</h3>
+<table>
+<tr><th>Setting</th><th>Range / default</th><th>Where</th></tr>
+<tr><td>Tags poll interval</td><td>100 - 10000 ms, default 1000 ms</td><td>Tags tab toolbar</td></tr>
+<tr><td>Overview (background) interval</td><td>100 - 10000 ms</td><td>Overview tab</td></tr>
+<tr><td>Connection poll interval</td><td>Auto (Tags tab value) or 0 - 60000 ms</td><td>Connection Settings</td></tr>
+<tr><td>Min. gap between requests</td><td>Auto (0 ms TCP / 5 ms serial) or 0 - 1000 ms</td><td>Connection Settings</td></tr>
+<tr><td>Modbus TCP port</td><td>default 502</td><td>Connection Settings</td></tr>
+<tr><td>Server listen port</td><td>default 5020</td><td>Server tab</td></tr>
+<tr><td>Server unit ID</td><td>default 1</td><td>Server tab</td></tr>
+<tr><td>Trend pages</td><td>up to 10 per trend</td><td>Trend tab</td></tr>
+<tr><td>Serial baud rates</td><td>1200 - 115200 (8 steps)</td><td>Connection Settings, Server gateway</td></tr>
+</table>
+<p align="center"><i>Table 46 - Application-enforced limits and defaults.</i></p>
+<p>Two limits deserve explanation. <b>Duplicate start addresses are blocked</b> before monitoring
+starts (identical address on two tags would race for the same registers), while <b>overlapping
+ranges only warn</b> - the reads are correct, just less efficient. And the 10000 ms maximum
+poll interval is a deliberate ceiling, not a protocol one; for anything slower, poll on demand
+or use the Script tab's WAIT instruction.</p>
+<h3>Related topics</h3>
+<p>Modbus Timing and Poll Cycles | Tags Monitoring | Connection Settings | Server Tab | Appendix F: Serial Port and RS-485 Reference</p>
+</article>
+<article class="doc-section" id="appendix-k-resources">
+<h2>Appendix K: Resources</h2>
+<p>Where to go when this manual is not enough. Everything below is reachable without leaving the
+app except the external specification links.</p>
+<h3>Inside ModbusLens</h3>
+<table>
+<tr><th>Resource</th><th>Where</th><th>What it gives you</th></tr>
+<tr><td>Documentation</td><td>Help &gt; Documentation</td><td>this manual, all chapters, searchable</td></tr>
+<tr><td>About</td><td>Help &gt; About</td><td>version, build and licence information</td></tr>
+<tr><td>System Logs</td><td>Diagnostics &gt; System Logs</td><td>timestamped log of connections, polls and errors - the first place to look when something misbehaves</td></tr>
+<tr><td>Sample profiles</td><td>Profiles tab, Community list</td><td>ready-made register maps for common devices</td></tr>
+<tr><td>Profile submission</td><td>Profiles tab</td><td>submit your own register map to the community library</td></tr>
+</table>
+<p align="center"><i>Table 47 - Built-in resources.</i></p>
+<h3>On the website</h3>
+<p>The project website mirrors this manual chapter for chapter (identical text, updated with each
+release) and hosts the downloads: the Windows Setup installer, the portable executable, and the
+Linux AppImage. The README in the source repository documents installation details, the Npcap
+requirement for raw network diagnostics on Windows, and the data-directory locations.</p>
+<h3>Modbus specifications</h3>
+<p>The protocol itself is defined by free specifications maintained by the Modbus Organization
+(modbus.org): the <b>Modbus Application Protocol Specification</b> (function codes, exception
+codes, the size limits in Appendix J) and the <b>Modbus over Serial Line Specification</b>
+(RS-485 electrical layer, frame timing, biasing and termination). For Modbus TCP, the same
+organization publishes the mapping over TCP/IP; the MBAP header layout used by every gateway is
+described there. For register maps of a specific device there is no central authority: the
+device vendor's manual is the only source, which is why ModbusLens puts the Profiles system at
+the centre of its workflow.</p>
+<h3>Related topics</h3>
+<p>Installing ModbusLens | Profiles and Register Maps | Appendix B: Function Code Reference | Appendix F: Serial Port and RS-485 Reference</p>
+</article>
+<article class="doc-section" id="appendix-l-alphabetical-index">
+<h2>Appendix L: Alphabetical Index</h2>
+<p>Topics in alphabetical order. Each entry links to the chapter that treats it in depth; where
+several chapters matter, all are listed.</p>
+<table>
+<tr><th>Topic</th><th>Chapters</th></tr>
+<tr><td>Address Table</td><td><a href="#address-table">Address Table</a> | <a href="#quick-start">Quick Start</a></td></tr>
+<tr><td>Addressing (0-based vs 1-based)</td><td><a href="#addressing-basics">Addressing Basics</a> | <a href="#addressing-in-depth">Addressing In Depth</a> | <a href="#appendix-d-address-reference">Appendix D</a></td></tr>
+<tr><td>App installation</td><td><a href="#installing-modbuslens">Installing ModbusLens</a></td></tr>
+<tr><td>ASCII (Modbus ASCII)</td><td><a href="#modbus-flavours">The Three Flavours</a></td></tr>
+<tr><td>Bit View</td><td><a href="#tags-monitoring">Tags Monitoring</a></td></tr>
+<tr><td>Byte order (endianness)</td><td><a href="#data-types-and-byte-order">Data Types and Byte Order</a> | <a href="#appendix-e-data-formats">Appendix E</a></td></tr>
+<tr><td>Coils</td><td><a href="#modbus-data-model">The Four Data Tables</a> | <a href="#function-codes">Function Codes</a></td></tr>
+<tr><td>Connections</td><td><a href="#connecting-to-a-device">Connecting to a Device</a> | <a href="#how-to-guides-connections">How-To Guides: Connections</a></td></tr>
+<tr><td>CSV export and import</td><td><a href="#how-to-guides-tags-and-scaling">How-To Guides: Tags and Scaling</a> | <a href="#appendix-i-file-formats">Appendix I</a></td></tr>
+<tr><td>Data Decoder</td><td><a href="#data-decoder">Data Decoder</a> | <a href="#data-types-and-byte-order">Data Types and Byte Order</a></td></tr>
+<tr><td>Data types (formats)</td><td><a href="#data-types-and-byte-order">Data Types and Byte Order</a> | <a href="#appendix-e-data-formats">Appendix E</a></td></tr>
+<tr><td>Device profiles</td><td><a href="#device-profiles">Device Profiles</a> | <a href="#how-to-guides-profiles-and-register-maps">How-To Guides: Profiles</a></td></tr>
+<tr><td>Diagnostic functions</td><td><a href="#diagnostic-functions">Diagnostic Functions</a></td></tr>
+<tr><td>Error messages</td><td><a href="#appendix-g-message-catalog">Appendix G: Message Catalog</a> | <a href="#troubleshooting">Troubleshooting</a></td></tr>
+<tr><td>Exception codes</td><td><a href="#appendix-c-exception-codes">Appendix C</a> | <a href="#function-codes">Function Codes</a></td></tr>
+<tr><td>Files and folders</td><td><a href="#files-and-folders">Files and Folders</a> | <a href="#appendix-i-file-formats">Appendix I</a></td></tr>
+<tr><td>Float values</td><td><a href="#data-types-and-byte-order">Data Types and Byte Order</a> | <a href="#appendix-e-data-formats">Appendix E</a></td></tr>
+<tr><td>Function codes</td><td><a href="#function-codes">Function Codes</a> | <a href="#appendix-b-function-code-reference">Appendix B</a></td></tr>
+<tr><td>Gateway (serial to TCP)</td><td><a href="#server-mode">Server Mode</a> | <a href="#how-to-guides-server-and-simulation">How-To Guides: Server</a></td></tr>
+<tr><td>Hex values</td><td><a href="#data-types-and-byte-order">Data Types and Byte Order</a> | <a href="#raw-data">Raw Data</a></td></tr>
+<tr><td>Holding registers</td><td><a href="#modbus-data-model">The Four Data Tables</a></td></tr>
+<tr><td>Input registers</td><td><a href="#modbus-data-model">The Four Data Tables</a></td></tr>
+<tr><td>Installing</td><td><a href="#installing-modbuslens">Installing ModbusLens</a> | <a href="#appendix-k-resources">Appendix K</a></td></tr>
+<tr><td>Keyboard shortcuts</td><td><a href="#keyboard-shortcuts">Keyboard Shortcuts</a> | <a href="#appendix-h-keyboard-shortcuts">Appendix H</a></td></tr>
+<tr><td>Logging to CSV</td><td><a href="#how-to-guides-trending-and-recording">How-To Guides: Trending</a> | <a href="#appendix-i-file-formats">Appendix I</a></td></tr>
+<tr><td>Master / slave</td><td><a href="#masters-and-slaves">Masters, Slaves, Clients and Servers</a></td></tr>
+<tr><td>MBAP header</td><td><a href="#modbus-tcp-specifics">Modbus TCP Specifics</a></td></tr>
+<tr><td>Modbus TCP</td><td><a href="#modbus-tcp-specifics">Modbus TCP Specifics</a> | <a href="#modbus-flavours">The Three Flavours</a></td></tr>
+<tr><td>Multiple devices</td><td><a href="#overview">Overview</a> | <a href="#how-to-guides-connections">How-To Guides: Connections</a></td></tr>
+<tr><td>Multiple windows</td><td><a href="#multiple-windows">Multiple Windows</a></td></tr>
+<tr><td>Polling and intervals</td><td><a href="#timing-and-polling">Timing: How Fast Can I Poll?</a> | <a href="#tags-monitoring">Tags Monitoring</a> | <a href="#appendix-j-limits">Appendix J</a></td></tr>
+<tr><td>Port 502</td><td><a href="#modbus-tcp-specifics">Modbus TCP Specifics</a> | <a href="#appendix-j-limits">Appendix J</a></td></tr>
+<tr><td>Profiles (register maps)</td><td><a href="#device-profiles">Device Profiles</a></td></tr>
+<tr><td>Raw frames</td><td><a href="#raw-data">Raw Data</a> | <a href="#modbus-flavours">The Three Flavours</a></td></tr>
+<tr><td>Read / write tags</td><td><a href="#writing-safely">Writing Safely</a> | <a href="#how-to-guides-reading-and-writing">How-To Guides: Reading and Writing</a></td></tr>
+<tr><td>Register maps</td><td><a href="#device-profiles">Device Profiles</a> | <a href="#appendix-d-address-reference">Appendix D</a></td></tr>
+<tr><td>RS-485</td><td><a href="#rs485-wiring">RS-485 Wiring and Serial Settings</a> | <a href="#appendix-f-serial-port-and-rs-485-reference">Appendix F</a></td></tr>
+<tr><td>RTU framing</td><td><a href="#modbus-flavours">The Three Flavours</a> | <a href="#appendix-f-serial-port-and-rs-485-reference">Appendix F</a></td></tr>
+<tr><td>Scaling</td><td><a href="#scaling-values">Scaling and Engineering Units</a> | <a href="#how-to-guides-tags-and-scaling">How-To Guides: Tags</a></td></tr>
+<tr><td>Scanner (network)</td><td><a href="#scanner">Scanner</a></td></tr>
+<tr><td>Scripting</td><td><a href="#scripting">Scripting</a> | <a href="#how-to-guides-scripting">How-To Guides: Scripting</a></td></tr>
+<tr><td>Serial connection</td><td><a href="#rs485-wiring">RS-485 Wiring and Serial Settings</a> | <a href="#how-to-guides-connections">How-To Guides: Connections</a></td></tr>
+<tr><td>Serial discovery</td><td><a href="#serial-discovery">Serial Discovery</a></td></tr>
+<tr><td>Server (Modbus simulator)</td><td><a href="#server-mode">Server Mode</a> | <a href="#tutorial-5-simulate-a-device-for-your-plc-or-scada">Tutorial 5</a></td></tr>
+<tr><td>Session files</td><td><a href="#appendix-i-file-formats">Appendix I</a> | <a href="#files-and-folders">Files and Folders</a></td></tr>
+<tr><td>Simulator (built-in)</td><td><a href="#tutorial-1-first-read-with-the-built-in-simulator">Tutorial 1</a> | <a href="#server-mode">Server Mode</a></td></tr>
+<tr><td>Tags</td><td><a href="#tags-monitoring">Tags Monitoring</a> | <a href="#address-table">Address Table</a></td></tr>
+<tr><td>Trend (graphing)</td><td><a href="#trend">Trend</a> | <a href="#how-to-guides-trending-and-recording">How-To Guides: Trending</a></td></tr>
+<tr><td>Troubleshooting</td><td><a href="#troubleshooting">Troubleshooting</a> | <a href="#common-problems">Common Problems</a> | <a href="#appendix-g-message-catalog">Appendix G</a></td></tr>
+<tr><td>Unit IDs</td><td><a href="#unit-ids">Unit IDs</a> | <a href="#serial-discovery">Serial Discovery</a></td></tr>
+<tr><td>Uninstalling</td><td><a href="#installing-modbuslens">Installing ModbusLens</a></td></tr>
+<tr><td>What's new</td><td><a href="#what-s-new-in-this-version">What's New in This Version</a></td></tr>
+<tr><td>Writes (safe practice)</td><td><a href="#writing-safely">Writing Safely</a> | <a href="#tutorial-3-write-safely">Tutorial 3</a> | <a href="#tips-and-safety">Tips &amp; Safety</a></td></tr>
+</table>
+<p align="center"><i>Table 48 - Alphabetical index of topics and where they are covered.</i></p>
+<h3>Related topics</h3>
+<p><a href="#how-to-read-this-manual">How to Read This Manual</a> | <a href="#faq">FAQ</a></p>
 </article>
 </div>
 </div>
