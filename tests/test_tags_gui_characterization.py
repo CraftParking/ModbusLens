@@ -84,6 +84,7 @@ class TagsTableCharacterization(unittest.TestCase):
             d.clear()
         self.win._bit_child_last_raw.clear()
         self.win._highlighted_tag_rows.clear()
+        self.win.tag_store.clear()
         self.win.tag_group_names.clear()
         self.win.collapsed_groups.clear()
         for t in tags:
