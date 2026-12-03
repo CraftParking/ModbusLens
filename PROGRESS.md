@@ -164,3 +164,38 @@ Repo: CraftParking/ModbusLens. Brief: `docs/handoff-tags-table.md` (also in this
 ## Call sites ported / remaining (cellWidget grep count)
 - Baseline: `grep -rn "cellWidget(" gui/ | grep -v __pycache__ | wc -l` -> see PR; main_window.py
   ~50, monitoring_manager.py ~22, device_manager.py ~6, widgets/diagnostics a few. Ported: 0.
+
+## Stage-3 progress (feature 2 done: main_window + managers on the model/view)
+- main_window.py: construction swapped (TagTableModel + TagTableView); all ~30 old
+  per-widget signal handlers replaced by the hook methods listed in the contract above;
+  _rebuild_tag_table_grouped now lays out header rows via model.insert_row(("header", key))
+  + setSpan (no GroupHeaderWidget); scale restore is tag_scaling[pos] + refresh_row.
+- monitoring_manager.py: add_monitoring_row matches over the store then set_live_cell
+  (editor_active guard on col 7; write column only when non-empty or cached value and the
+  cell is empty -- old semantics kept); _set_calc_error_tooltip -> model.set_read_tooltip;
+  _relocate_tag matches over model.tag_rows(); _get_monitoring_tags_legacy_widget_walk and
+  _apply_alarm_style deleted.
+- device_manager.py: _row_device/_tag_display_value read the store; _refresh_tag_device_ui
+  refreshes the model instead of re-filling row combos; the two device-removal "keep"
+  branches update tag_store device fields; _on_monitoring_tag_device_changed and
+  _fill_device_combo deleted (replaced by _tag_device_selected in main_window).
+- tags_table_view.py: flags() honors _tag_config_locked (monitoring locks config columns
+  0-6 on tag rows and bit-name col 0, exactly the old _set_tag_editor_enabled scope);
+  view keeps rowCount/columnCount/setCurrentCell compat shims.
+- Deleted dead code: TagTableWidget, CheckboxCell, GroupHeaderWidget,
+  _create_monitoring_tag_widget (main_window); unused wheel_guard import dropped.
+- tests/test_tags_gui_characterization.py: helpers _names_in_row_order/_table_row_of_tag
+  now read through the model (widgets no longer exist); _reset wipes via reset_layout();
+  test_scaling_alarm_survive_regroup reassigns the group via tag_store.update() (the store
+  is the group authority since Stage 2 -- the old mgr.tag_groups poke was a row-keyed side
+  map). No assertion changed.
+- Verification: compileall clean; 77/77 tests OK (tag_store 30 + characterization 8 +
+  model 39); gui_write_test.py output identical to baseline (skip/invalid wording, no
+  popups, "Successfully wrote 2 tag(s)"); readbacks Meter A=1234, Meter B=4321 (no
+  cross-device leak); table_bench N=100: import 9.45s -> 0.13s, RAM +252.6MB -> +0.2MB
+  (2.5 KB/tag), live QWidgets 13,228 -> 0.
+
+## Stage-2 debt update
+- _move_tag_row still remove+re-add (new stable id) -- unchanged, see Decisions.
+- _monitoring_tags_from_store no longer calls _capture_tag_row per row via the widget
+  path; the store is read directly (legacy walk deleted entirely in feature 2).

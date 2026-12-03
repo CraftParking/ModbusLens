@@ -154,16 +154,6 @@ class MonitoringManager:
             return True
         return False
 
-    def _apply_alarm_style(self, widget, in_alarm):
-        if widget is None:
-            return
-        if in_alarm:
-            widget.setStyleSheet(
-                "background-color: #FFCDD2; color: #B71C1C; font-weight: bold; "
-                "border: 1px solid #E57373; padding: 5px;"
-            )
-        else:
-            widget.setStyleSheet(self.parent._get_input_style())
 
     def get_monitoring_tags(self):
         """Get all configured monitoring tags from the tag table.
@@ -173,61 +163,6 @@ class MonitoringManager:
         _capture_tag_row. Output shape (including 'row' = the TABLE row) is unchanged."""
         return self.parent._monitoring_tags_from_store()
 
-    def _get_monitoring_tags_legacy_widget_walk(self):
-        """The previous widget-walk implementation, kept for reference during the
-        model/view migration (Stage 2). Not called anywhere."""
-        tags = []
-        for row in range(self.parent.monitoring_tag_table.rowCount()):
-            name_widget = self.parent.monitoring_tag_table.cellWidget(row, 0)
-            mode_widget = self.parent.monitoring_tag_table.cellWidget(row, 2)
-            type_widget = self.parent.monitoring_tag_table.cellWidget(row, 3)
-            address_widget = self.parent.monitoring_tag_table.cellWidget(row, 4)
-            count_widget = self.parent.monitoring_tag_table.cellWidget(row, 5)
-            format_widget = self.parent.monitoring_tag_table.cellWidget(row, 6)
-            read_value_widget = self.parent.monitoring_tag_table.cellWidget(row, 7)
-            raw_hex_widget = self.parent.monitoring_tag_table.cellWidget(row, 8)
-            write_value_widget = self.parent.monitoring_tag_table.cellWidget(row, 9)
-            comment_widget = self.parent.monitoring_tag_table.cellWidget(row, 10)
-            enabled_widget = self.parent.monitoring_tag_table.cellWidget(row, 14)
-
-            if not all((name_widget, mode_widget, type_widget, address_widget, count_widget, format_widget, read_value_widget, raw_hex_widget, write_value_widget, comment_widget)):
-                continue
-
-            name = name_widget.text().strip()
-            mode = mode_widget.currentText()
-            tag_type = type_widget.currentText()
-            address = address_widget.value()
-            count = count_widget.value()
-            value_format = format_widget.currentText() if hasattr(format_widget, "currentText") else "U16"
-            comment = comment_widget.text().strip()
-            
-            # Skip rows without names - this prevents duplicate tags
-            if not name:
-                continue
-            
-            # Skip default placeholder names like Tag_1, Tag_2, etc.
-            if name.startswith("Tag_") and name.split("_")[-1].isdigit():
-                continue
-            
-            tags.append({
-                "row": row,
-                "name": name,
-                "mode": mode,
-                "type": tag_type,
-                "address": address,
-                "count": count,
-                "format": value_format,
-                "comment": comment,
-                "enabled": enabled_widget.checkbox.isChecked() if enabled_widget else True,
-                "group": self.tag_groups.get(row, ""),
-                # The tag's device: its Unit ID, and the client of the device's link (None
-                # while that device isn't connected -- polling skips it, writes refuse).
-                "device": self.parent._row_device(row),
-                "expression": self.parent._row_expression(row) if mode == "Calc" else "",
-                "unit": self.parent._tag_device_unit(self.parent._row_device(row)),
-                "client": self.parent._device_client(self.parent._row_device(row)),
-            })
-        return tags
 
     def add_monitoring_row(self, tag_name, mode, data_type, address, read_value, write_value, comment, timestamp, raw_hex="", in_alarm=False, engineering_value="", device=""):
         """Add or update a tag row in the integrated Tags table. `device` is part of a
@@ -245,59 +180,44 @@ class MonitoringManager:
         initial_write_value = write_value if write_value else cached_write_value
 
         # Update the integrated Tags table directly
-        target_table = self.parent.monitoring_tag_table
+        model = self.parent._tag_model
 
-        # Find the row for this tag
+        # Find the row for this tag: match over the store records (device is part of
+        # a tag's identity), then map the store position to its display row.
         target_row = None
-        for row in range(target_table.rowCount()):
-            if row in self.group_header_rows:
-                continue  # its column-0 widget is a GroupHeaderWidget, not a name QLineEdit
-            name_widget = target_table.cellWidget(row, 0)
-            if name_widget and name_widget.text().strip() == tag_name:
-                type_widget = target_table.cellWidget(row, 3)
-                address_widget = target_table.cellWidget(row, 4)
-                if (type_widget and type_widget.currentText() == data_type and
-                    address_widget and address_widget.value() == address and
-                    self.parent._row_device(row) == device):
-                    target_row = row
-                    break
+        for pos in range(len(self.parent.tag_store)):
+            rec = self.parent.tag_store.record_at(pos)
+            if (rec.tag_name.strip() == tag_name and rec.tag_type == data_type
+                    and rec.address == address
+                    and self.parent._row_device(model.row_of_pos(pos)) == device):
+                target_row = model.row_of_pos(pos)
+                break
 
         if target_row is None:
             return  # Tag not found in table
 
-        if read_value:
-            read_value_widget = target_table.cellWidget(target_row, 7)
-            # Don't stomp on a value the user is actively typing/selecting in this field --
-            # every poll tick used to unconditionally overwrite it, so any manual edit got
-            # wiped out within one poll interval (as little as 200ms) before the user could
-            # do anything with it. Resumes live updates the moment focus leaves the field.
-            if read_value_widget and not read_value_widget.hasFocus():
-                read_value_widget.setText(read_value)
-                self._apply_alarm_style(read_value_widget, in_alarm)
+        if read_value and not model.editor_active(target_row, 7):
+            # Don't stomp on a value the user is actively typing in this field --
+            # every poll tick used to unconditionally overwrite it, so any manual
+            # edit got wiped out within one poll interval (as little as 200ms) before
+            # the user could do anything with it. Resumes live updates the moment the
+            # cell editor closes.
+            model.set_live_cell(target_row, 7, read_value)
+            model.set_alarm(target_row, in_alarm)
 
         if raw_hex:
-            raw_hex_widget = target_table.cellWidget(target_row, 8)
-            if raw_hex_widget:
-                raw_hex_widget.setText(raw_hex)
+            model.set_live_cell(target_row, 8, raw_hex)
 
-        eng_value_widget = target_table.cellWidget(target_row, 12)
-        if eng_value_widget:
-            eng_value_widget.setText(engineering_value)
+        model.set_live_cell(target_row, 12, engineering_value)
 
         # Only touch the write column if we have something meaningful to show,
         # so polling doesn't stomp on a value the user is currently typing.
         if write_value:
-            write_value_widget = target_table.cellWidget(target_row, 9)
-            if write_value_widget:
-                write_value_widget.setText(write_value)
-        elif initial_write_value:
-            write_value_widget = target_table.cellWidget(target_row, 9)
-            if write_value_widget and not write_value_widget.text():
-                write_value_widget.setText(initial_write_value)
+            model.set_live_cell(target_row, 9, write_value)
+        elif initial_write_value and not model.record(target_row).write_value:
+            model.set_live_cell(target_row, 9, initial_write_value)
 
-        timestamp_widget = target_table.cellWidget(target_row, 11)
-        if timestamp_widget:
-            timestamp_widget.setText(timestamp)
+        model.set_live_cell(target_row, 11, timestamp)
 
     # --- Calculated tags --------------------------------------------------------------
     def _remember_number(self, tag, value, engineering_value):
@@ -350,9 +270,8 @@ class MonitoringManager:
             self._log_row(tag, log_timestamp, text, "")
 
     def _set_calc_error_tooltip(self, tag, error):
-        widget = self.parent.monitoring_tag_table.cellWidget(tag["row"], 7)
-        if widget is not None:
-            widget.setToolTip(f"Calculation error: {error}" if error else "")
+        self.parent._tag_model.set_read_tooltip(
+            tag["row"], f"Calculation error: {error}" if error else None)
 
     def check_alarm_number(self, tag, number):
         """Alarm check for a value that's already a number (calculated tags)."""
@@ -509,21 +428,20 @@ class MonitoringManager:
         tags (with their row index) when it starts; an import, regroup or remove while it's
         in flight shifts rows, and the stale index would pick up another tag's scaling,
         alarm or Bit View cache."""
-        table = self.parent.monitoring_tag_table
+        model = self.parent._tag_model
 
         def matches(row):
-            if row in self.group_header_rows or row in self.tag_bit_rows:
+            if model.kind(row) != "tag":
                 return False
-            name_widget, type_widget, address_widget = (table.cellWidget(row, c) for c in (0, 3, 4))
-            return (name_widget is not None and type_widget is not None and address_widget is not None
-                    and name_widget.text().strip() == tag["name"]
-                    and type_widget.currentText() == tag["type"]
-                    and address_widget.value() == tag["address"]
+            rec = model.record(row)
+            return (rec.tag_name.strip() == tag["name"]
+                    and rec.tag_type == tag["type"]
+                    and rec.address == tag["address"]
                     and self.parent._row_device(row) == tag.get("device", ""))
 
         row = tag["row"]
-        if not (0 <= row < table.rowCount() and matches(row)):
-            row = next((r for r in range(table.rowCount()) if matches(r)), None)
+        if not (0 <= row < model.rowCount() and matches(row)):
+            row = next((r for r in model.tag_rows() if matches(r)), None)
             if row is None:
                 return None
         return tag if row == tag["row"] else {**tag, "row": row}

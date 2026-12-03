@@ -429,7 +429,9 @@ class TagTableModel(QAbstractTableModel):
 
         if role == Qt.ItemDataRole.CheckStateRole and column in CHECK_COLUMNS:
             if column == 13:
-                return Qt.CheckState.Checked if rec.scaling is not None else Qt.CheckState.Unchecked
+                if row in self._mw.monitoring_manager.tag_scaling:
+                    return Qt.CheckState.Checked
+                return Qt.CheckState.Unchecked
             return Qt.CheckState.Checked if rec.enabled else Qt.CheckState.Unchecked
 
         if role == Qt.ItemDataRole.ToolTipRole:
@@ -482,8 +484,13 @@ class TagTableModel(QAbstractTableModel):
 
         flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 
+        # Monitoring locks the tag *configuration* columns (0-6) without disabling the
+        # table itself -- Write Value edits stay available, same as the old
+        # _set_tag_editor_enabled widget pass. Headers stay clickable (collapse/expand).
+        locked = bool(getattr(self._mw, "_tag_config_locked", False))
+
         if entry and entry[0] == "bit":
-            if column == 0:
+            if column == 0 and not locked:
                 return flags | Qt.ItemFlag.ItemIsEditable
             if column == 9:
                 parent = self._mw.tag_store.record_at(self._row_pos[entry[1]])
@@ -504,6 +511,8 @@ class TagTableModel(QAbstractTableModel):
         if is_calc and column in CALC_DISABLED_COLUMNS:
             return flags
         if column not in TAG_EDITABLE_COLUMNS:
+            return flags
+        if locked and column < 7:
             return flags
         return flags | Qt.ItemFlag.ItemIsEditable
 
@@ -843,6 +852,17 @@ class TagTableView(QTableView):
 
     def editor_index(self):
         return self._delegate._editor_index
+
+    def rowCount(self):
+        """Compat with the call sites that used QTableWidget.rowCount(): the model
+        owns the row count; the view just forwards."""
+        return self.model().rowCount()
+
+    def columnCount(self):
+        return self.model().columnCount()
+
+    def setCurrentCell(self, row, column):
+        self.setCurrentIndex(self.model().index(row, column))
 
     def _on_editor_closed(self, editor, hint):
         self._delegate._editor_index = None

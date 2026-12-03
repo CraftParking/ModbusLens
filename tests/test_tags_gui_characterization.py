@@ -55,29 +55,21 @@ class TagsTableCharacterization(unittest.TestCase):
         return self.win.monitoring_tag_table
 
     def _names_in_row_order(self):
-        out = []
-        mgr = self.win.monitoring_manager
-        for row in range(self._table().rowCount()):
-            if row in mgr.group_header_rows or row in mgr.tag_bit_rows:
-                continue
-            w = self._table().cellWidget(row, 0)
-            out.append(w.text() if hasattr(w, "text") else None)
-        return out
+        model = self.win._tag_model
+        return [model.record(row).tag_name for row in model.tag_rows()]
 
     def _table_row_of_tag(self, name):
-        mgr = self.win.monitoring_manager
-        for row in range(self._table().rowCount()):
-            if row in mgr.group_header_rows or row in mgr.tag_bit_rows:
-                continue
-            w = self._table().cellWidget(row, 0)
-            if hasattr(w, "text") and w.text() == name:
+        model = self.win._tag_model
+        for row in model.tag_rows():
+            if model.record(row).tag_name == name:
                 return row
         return -1
 
     def _reset(self, tags=()):
         if self.win.monitoring_active:
             self.win.monitoring_active = False
-        self._table().setRowCount(0)
+        self._table().clearSpans()
+        self.win._tag_model.reset_layout()
         mgr = self.win.monitoring_manager
         for d in (mgr.tag_alarms, mgr.tag_scaling, mgr.tag_groups, mgr.group_header_rows,
                   mgr.tag_bits, mgr.tag_bit_rows, mgr.expanded_bit_tags):
@@ -188,6 +180,9 @@ class TagsTableCharacterization(unittest.TestCase):
         mgr.tag_scaling[0] = {"enabled": True, "mode": "multiply", "factor": 0.5, "value_type": "Real"}
         mgr.tag_alarms[0] = {"kind": "gt", "value": 100}
         mgr.tag_bits[1] = {"1": "Ready"}
+        # Group reassignment goes through the store now (it is the group authority);
+        # mgr.tag_groups stays in sync as the row-keyed view of it.
+        self.win.tag_store.update(0, group="G2")
         self.win.monitoring_manager.tag_groups[0] = "G2"
         self.win._rebuild_tag_table_grouped()
         # S1 (now G2) lands after G's block; its config must follow to the new row.
