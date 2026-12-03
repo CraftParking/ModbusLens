@@ -604,6 +604,56 @@ fixing.</li>
 </ul>
 """),
 
+    ("Writing Safely", """
+<h2>Writing Safely</h2>
+<p>Reading Modbus values is free of consequences. <b>Writing changes what a machine does.</b> A
+coil can start a motor, open a valve, silence an alarm or reset a controller; a holding register
+can be a setpoint, a configuration value or a counter the process depends on. The protocol has
+no undo, no confirmation dialog and no access control - the safety comes from the person holding
+the mouse.</p>
+
+<h3>Before your first write to any device</h3>
+<ol>
+<li><b>Read the register first.</b> Confirm the address holds what the datasheet says it holds,
+at the value you expect, before you change it.</li>
+<li><b>Know what is connected.</b> On a test bench, a write is information. On a production
+line, the same write is an event. If you are not sure what the device controls, don't write
+yet.</li>
+<li><b>Write one value, not a block.</b> Single writes (FC 05/06) can only affect one address.
+Reserve block writes (FC 15/16) for when you know the whole block's meaning - a typo in a block
+write can stomp a dozen unrelated settings at once.</li>
+<li><b>Write during a safe moment.</b> Not while the process is transitioning, not while
+another engineer is commissioning on the same line, not right before handover.</li>
+<li><b>Note what you changed.</b> Old value, new value, time. ModbusLens's log and the Raw Data
+tab give you the record; your notes give you the context.</li>
+</ol>
+
+<h3>Repeated-write and wear traps</h3>
+<ul>
+<li><b>Some devices save every register write to non-volatile memory.</b> A monitoring loop
+that writes a register once per second can wear out the device's flash and flood its bus.
+Writes are for control, not for signalling - if you find yourself polling a "last command"
+register or writing constants to keep something alive, look for the device's intended
+mechanism instead.</li>
+<li><b>Watch the value after writing.</b> Some devices accept the write and then revert it when
+their own logic recomputes - the value came back because the device disagrees, not because the
+write failed. See <b>Troubleshooting</b>.</li>
+<li><b>Don't write through a gateway blindly.</b> Exception 11 means the gateway found no
+slave; a write to the wrong Unit ID behind a gateway goes to a device you didn't mean. See
+<b>Modbus TCP Specifics</b>.</li>
+</ul>
+
+<h3>How ModbusLens helps</h3>
+<p>Writes in ModbusLens are always explicit actions you initiate - from the Address Table, the
+Tags tab, or a Script command. The Tags path is careful by design: it pauses monitoring while
+the write is in flight (a safety interlock, so a poll can't interleave with your write), skips
+the write if the device already matches, and verifies by reading the value back - the log shows
+"Write verified" or the reason it didn't happen. Every write is also visible as raw frames in
+the <b>Raw Data</b> tab. There is no background process that writes values on its own:
+ModbusLens only writes when you tell it to. See <b>Address Table</b>, <b>Tags Monitoring</b>
+and <b>Scripting</b> for the write workflows.</p>
+"""),
+
     ("Getting Started", """
 <h2>Getting Started</h2>
 <p>ModbusLens is a Modbus TCP and RTU client built for testing, commissioning, and troubleshooting
