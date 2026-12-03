@@ -223,3 +223,10 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 notes.md
+
+# AI/dev reports are never committed
+PROGRESS*.md
+TEST_ITEMS.md
+NOTES*.md
+REPORT*.md
+HANDOFF*.md
