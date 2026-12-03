@@ -572,6 +572,38 @@ shows its state on the Overview card; see <b>Connecting to a Device</b> for the 
 <b>Troubleshooting</b> for the decision table.</p>
 """),
 
+    ("Common Problems: a Decision Table", """
+<h2>Common Problems: a Decision Table</h2>
+<p>Most Modbus faults are one of a dozen familiar shapes. Work top to bottom: find your
+symptom, do the check, then follow the reference into the detailed topic.</p>
+
+<table cellspacing="6">
+<tr><td><b>Symptom</b></td><td><b>Most likely causes, in order</b></td><td><b>Check / fix</b></td></tr>
+<tr><td>TCP: nothing connects</td><td>Wrong IP; different subnet; firewall blocks port 502; connection limit reached; device serves other IPs only</td><td>Ping the device, then a port-502 check; disconnect other clients; see <b>Modbus TCP Specifics</b></td></tr>
+<tr><td>RTU: no reply at all</td><td>Wrong COM port or baud; A/B swapped; wrong Unit ID; device powered down</td><td>Fix framing settings; swap A/B once; run <b>Find Unit IDs...</b>; see <b>RS-485 Wiring</b></td></tr>
+<tr><td>Connects but every read times out</td><td>Wrong Unit ID; device busy; framing mismatch; link half-broken</td><td>Scan Unit IDs; drop the poll interval; check parity/stop bits; reseat wiring</td></tr>
+<tr><td>Exception 01 on every request</td><td>Function not implemented by device; TCP/RTU mix-up; Unit ID points at a gateway, not a slave</td><td>Try FC 03 first; confirm the device type; see <b>Function Codes</b></td></tr>
+<tr><td>Exception 02 (illegal data address)</td><td>Address doesn't exist; count runs past the end of the map; off-by-one past the real table</td><td>Reduce the count to 1; shift the address; consult the register map; see <b>Addressing Basics</b></td></tr>
+<tr><td>Exception 03 (illegal data value)</td><td>Count 0 or over the limit; bad coil payload; value the device rejects on write</td><td>Halve the count; check the write value's range; see <b>Function Codes</b></td></tr>
+<tr><td>Values are garbage but stable</td><td>Wrong byte order; wrong scaling; wrong table (input vs holding); wrong data type</td><td>Open <b>Data Decoder</b>; try CDAB; check the register map; see <b>Data Types and Byte Order</b></td></tr>
+<tr><td>Value looks 100x too big</td><td>Missing decimal scaling (raw 2365 means 23.65)</td><td>Derive the factor from a known value; see <b>Scaling and Engineering Units</b></td></tr>
+<tr><td>RTU: occasional CRC/garbled frames</td><td>Parity/stop-bit mismatch; noise; missing termination; baud too high for the wiring</td><td>Match framing; drop the baud rate; fix termination; see <b>RS-485 Wiring</b></td></tr>
+<tr><td>Works alone, fails on a shared line</td><td>Duplicate Unit IDs; star wiring stubs; missing biasing; another master talking</td><td>Check IDs; rewire as a daisy chain; add termination/bias; see <b>RS-485 Wiring</b></td></tr>
+<tr><td>Device answers for a while, then goes silent</td><td>Polling too fast for the device; request overlapping device's own work; overheating of cheap RS-485 adapters</td><td>Slow the interval; widen the min gap; see <b>Timing</b></td></tr>
+<tr><td>Device marked offline, everything else slows</td><td>Dead device eating the shared line's time with timeouts</td><td>Expected: ModbusLens backs the dead device off automatically; see <b>Overview</b></td></tr>
+<tr><td>Write succeeds but the value reverts</td><td>Device overrides it from its own logic; writing the wrong table; EEPROM write-back race</td><td>Watch the tag over a few seconds; check for a config/save register; see <b>Writing Safely</b></td></tr>
+</table>
+
+<h3>Two habits that shorten every hunt</h3>
+<ul>
+<li><b>Keep Raw Data open.</b> The exact bytes of each request and answer - with exceptions
+decoded - end every argument about what actually happened. See <b>Raw Data</b>.</li>
+<li><b>Change one thing at a time.</b> Address, then count, then framing, then wiring. The
+decision table only works when the symptom you started from is still the symptom you are
+fixing.</li>
+</ul>
+"""),
+
     ("Getting Started", """
 <h2>Getting Started</h2>
 <p>ModbusLens is a Modbus TCP and RTU client built for testing, commissioning, and troubleshooting

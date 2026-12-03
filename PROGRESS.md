@@ -97,3 +97,4 @@ Conventions, Appendices A–L, PDF manual.
 - Phase 1 sec 10: timing-and-polling
 - Phase 1 sec 11: rs485-wiring
 - Phase 1 sec 12: modbus-tcp-specifics
+- Phase 1 sec 13: common-problems
