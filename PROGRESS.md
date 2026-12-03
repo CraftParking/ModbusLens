@@ -38,6 +38,13 @@ interval + min gap, cycle readout, offline tests).
   early-return). Verified: compileall OK, 77/77 tests OK, `gui_write_test.py .` output
   identical (incl. "Ghost" device-not-connected case), sim_server still running.
 
+## Branch bookkeeping
+- PR #20 was squash-merged (ff37643) and the owner pushed 3 follow-up commits (poll-rate
+  shared-cache fix, device strip, profiles UI), so the branch was rebuilt: Task 1 commit
+  cherry-picked onto origin/main as 2f579b2 (the original 10 tags commits are already in
+  main; a full rebase replayed them and conflicted). Re-verified after the move: 81/81
+  tests, gui_write_test identical. Draft PR: #21.
+
 ## Open risks / known gaps
 - Real RS-485 timing / USB adapters can't be tested here; RTU-over-TCP framer is the
   stand-in for serial framing (pymodbus serial port emulation is not available offline).
