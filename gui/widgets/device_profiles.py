@@ -1416,6 +1416,11 @@ class DeviceProfilesPanel(QWidget):
                     + ", ".join(f"{k}={v}" for k, v in conn.items()))
         if info.get("status") == "unverified":
             mw._log("This map is marked unverified in the mbmap library -- check a value on the device before relying on it.")
+        caveats = info.get("caveats") or {}
+        if caveats:
+            mw._log("Imported with raw values (ModbusLens can't decode these yet): "
+                    + ", ".join(f"{n} {kind} register(s)" for kind, n in caveats.items())
+                    + " -- see each tag's Comment.")
         if skipped:
             mw._log(f"{len(skipped)} register(s) not imported: " + "; ".join(skipped[:5]) + (" ..." if len(skipped) > 5 else ""))
 
