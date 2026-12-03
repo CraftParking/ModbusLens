@@ -269,6 +269,9 @@ class DeviceManagerMixin:
         self.stopbits, self.bytesize, self.serial_framer = conn["stopbits"], conn["bytesize"], conn["serial_framer"]
         self.tcp_framer, self.fast_lan_mode, self.interface_ip = conn["tcp_framer"], conn["fast_lan_mode"], conn["interface_ip"]
         self.target_unit_id = device["unit"]
+        # Per-connection polling settings (None = Auto) -- ConnectionSettingsDialog reads
+        # its initial values from these classic attributes, like every other field.
+        self.poll_interval_ms, self.min_gap_ms = conn["poll_interval_ms"], conn["min_gap_ms"]
         client = self._device_client(device["name"])
         self.modbus = DeviceView(client, device["unit"]) if client is not None else None
         self._update_connection_info()
