@@ -174,6 +174,43 @@ class TestDocumentationSync(unittest.TestCase):
             with self.subTest(slug=slug):
                 _parse(body)
 
+    def test_chapter_count_matches_part2_scope(self):
+        # 40 original chapters + How to Read + What's New + Installing +
+        # 5 tutorials + 8 how-to guide chapters + 12 appendices = 68.
+        self.assertEqual(len(self.docs), 68, "chapter set changed unexpectedly")
+        titles = [t for t, _ in self.docs]
+        for required in ("How to Read This Manual", "Installing ModbusLens",
+                         "Tutorial 1: First Read with the Built-In Simulator",
+                         "Appendix A: Glossary", "Appendix L: Alphabetical Index"):
+            self.assertIn(required, titles)
+
+    def test_figure_and_table_captions_are_sequential_and_synchronized(self):
+        for label, pattern in (("Figure", r'<i>Figure (\d+) - '), ("Table", r'<i>Table (\d+) - ')):
+            web_nums = [int(m) for m in re.findall(pattern, self.web)]
+            app_nums = [int(m) for m in re.findall(pattern, self.app_src)]
+            self.assertEqual(web_nums, app_nums, "%s numbering drift between surfaces" % label)
+            self.assertEqual(web_nums, list(range(1, len(web_nums) + 1)),
+                             "%s captions are not numbered 1..N in document order" % label)
+            self.assertGreater(len(web_nums), 30, "too few %s captions" % label)
+
+    def test_appendix_index_links_resolve(self):
+        index_body = next(b for s, t, b in self.articles
+                          if s == "appendix-l-alphabetical-index")
+        ids = set(_parse(self.web).ids)
+        hrefs = _parse(index_body).hrefs
+        self.assertGreaterEqual(len(hrefs), 40, "alphabetical index lost entries")
+        for href in hrefs:
+            self.assertIn(href, ids, "index links to missing chapter #%s" % href)
+
+    def test_no_ai_session_files_are_tracked(self):
+        import subprocess
+        out = subprocess.run(["git", "ls-files"], cwd=_ROOT, capture_output=True,
+                             text=True, check=True).stdout
+        for name in out.splitlines():
+            base = os.path.basename(name)
+            self.assertFalse(re.match(r"^(PROGRESS|TEST_ITEMS|NOTES|REPORT|HANDOFF)", base),
+                             "development-session file tracked: %s" % name)
+
     def test_no_placeholder_text(self):
         for label, text in (("web", self.web), ("app", self.app_src)):
             for bad in ("TODO", "FIXME", "lorem ipsum", "TBD:", "XXX"):
