@@ -10,6 +10,7 @@ Pure Python on purpose (no Qt): the conversion is easy to test on its own, and t
 Profiles panel only has to fetch bytes and hand them over.
 """
 import json
+import math
 
 # The library's own manifest, one entry per map: path, vendor, model, register count...
 MBMAP_REPO = "nobrega8/mbmap-library"
@@ -117,6 +118,8 @@ def _scaling_fields(reg):
         scale, offset = float(scale), float(offset)
     except (TypeError, ValueError):
         return {}
+    if not (math.isfinite(scale) and math.isfinite(offset)):
+        return {}
     if scale == 1 and offset == 0:
         return {}
     if offset == 0:
@@ -139,6 +142,9 @@ def to_profile(doc, one_based=True, source_path=""):
     # Bits of one register (bool + bit) become ONE Bool tag with Bit Names, which is how
     # ModbusLens shows individual bits (Bit View) -- not one tag per bit.
     bit_rows = {}
+    # Registers imported with a value ModbusLens will show raw (it has no bit-field,
+    # scale_factor or byte-swap decoding) -- counted so the log can say so once.
+    caveats = {}
 
     for reg in doc["registers"]:
         if not isinstance(reg, dict):
@@ -193,6 +199,9 @@ def to_profile(doc, one_based=True, source_path=""):
             except (TypeError, ValueError):
                 skipped.append(f"{name}: string without a length")
                 continue
+            if not 1 <= length <= 125:
+                skipped.append(f"{name}: string length {length} out of range (1..125 registers)")
+                continue
             row.update({"Format": "Hex", "Count": length,
                         "Comment": _comment(doc, reg, [f"Text, {length * 2} characters (2 per register)"])})
             rows.append(row)
@@ -203,12 +212,21 @@ def to_profile(doc, one_based=True, source_path=""):
             skipped.append(f"{name}: unsupported type {typ!r}")
             continue
         if reg.get("bits") is not None:
-            extra.append(f"Bit field: bits {reg.get('bit', 0)}..{int(reg.get('bit', 0)) + int(reg['bits']) - 1}")
+            try:
+                low, field_bits = int(reg.get("bit", 0)), int(reg["bits"])
+            except (TypeError, ValueError):
+                skipped.append(f"{name}: invalid bit field")
+                continue
+            extra.append(f"Bit field: bits {low}..{low + field_bits - 1} (shown as the whole register)")
+            caveats["bit field"] = caveats.get("bit field", 0) + 1
+        if reg.get("scale_factor"):
+            caveats["scale_factor"] = caveats.get("scale_factor", 0) + 1
         width = _TYPE_WIDTHS[typ]
         if width > 1 and _word_order(doc, reg) == "little":
             fmt += "_SWAP"
         if _byte_order(doc, reg) == "little":
             extra.append("Bytes swapped inside each register (not decoded by ModbusLens)")
+            caveats["byte-swapped"] = caveats.get("byte-swapped", 0) + 1
         row.update({"Format": fmt, "Count": width, "Comment": _comment(doc, reg, extra)})
         row.update(_scaling_fields(reg))
         rows.append(row)
@@ -237,14 +255,23 @@ def to_profile(doc, one_based=True, source_path=""):
             "connection": {k: doc[k] for k in ("protocol", "unit_id", "port", "baudrate", "parity", "databits", "stopbits")
                            if k in doc},
             "notes": doc.get("notes") or [],
+            "caveats": caveats,
         },
     }
     return profile, skipped
 
 
 def load_profile(data, one_based=True, source_path=""):
-    """Shortcut: raw .mbmap bytes -> (profile, skipped)."""
-    return to_profile(load_document(data), one_based=one_based, source_path=source_path)
+    """Shortcut: raw .mbmap bytes -> (profile, skipped). A file with a malformed value
+    (a non-numeric bit/address_base, ...) raises MbmapError, never a bare ValueError --
+    the Profiles panel only catches MbmapError around this."""
+    doc = load_document(data)
+    try:
+        return to_profile(doc, one_based=one_based, source_path=source_path)
+    except MbmapError:
+        raise
+    except (ValueError, TypeError, KeyError, AttributeError, OverflowError) as e:
+        raise MbmapError(f"malformed map ({type(e).__name__}: {e})") from e
 
 
 def index_entries(data):
