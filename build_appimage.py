@@ -67,8 +67,9 @@ PYINSTALLER_ARGS = [
     '--windowed',
     f'--add-data=assets{os.pathsep}assets',
     # In-app documentation figures (documentation_dialog._diagram_image loads them from
-    # under _MEIPASS); only the diagrams ship, not the whole docs/ website.
+    # under _MEIPASS); only the diagrams and screenshots ship, not the whole docs/ website.
     f'--add-data=docs/assets/diagrams{os.pathsep}docs/assets/diagrams',
+    f'--add-data=docs/assets/screenshots{os.pathsep}docs/assets/screenshots',
     f'--add-data=gui{os.pathsep}gui',
     '--collect-submodules=gui',
     '--hidden-import=pymodbus',

@@ -36,8 +36,9 @@ COMMON_ARGS = [
         f'--add-data=gui{os.pathsep}gui',
         # The in-app documentation dialog renders its SVG figures from here at runtime
         # (documentation_dialog._diagram_image -> app_paths.resource_path, which resolves
-        # under _MEIPASS). Only the diagrams ship, not the whole docs/ website.
+        # under _MEIPASS). Only the diagrams and screenshots ship, not the whole docs/ website.
         f'--add-data=docs/assets/diagrams{os.pathsep}docs/assets/diagrams',
+        f'--add-data=docs/assets/screenshots{os.pathsep}docs/assets/screenshots',
         # Walk every module under gui/ at analysis time (not just the ones explicitly
         # listed below) so PyInstaller actually opens files like log_format.py/theme.py/
         # register_scanner.py and bundles THEIR imports too (e.g. log_format.py's plain
