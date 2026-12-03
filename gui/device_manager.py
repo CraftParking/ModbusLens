@@ -171,13 +171,8 @@ class DeviceManagerMixin:
         return names[:DEFAULT_PINNED]
 
     def _tag_display_value(self, tag):
-        table = self.monitoring_tag_table
-        for column in (12, 7):
-            widget = table.cellWidget(tag["row"], column)
-            text = widget.text().strip() if isinstance(widget, QLineEdit) else ""
-            if text:
-                return text
-        return ""
+        rec = self._tag_model.record(tag["row"])
+        return (rec.engineering_value or "").strip() or (rec.read_value or "").strip()
 
     # --------------------------------------------------------- default device --
     # There's no user-facing "active device": every tool has its own Device selector.
@@ -488,24 +483,40 @@ class DeviceManagerMixin:
 
     # -------------------------------------------------------------- workspace --
     # The first window keeps a workspace file -- the same content as Save Session -- saved
-    # every minute and on close, and restored on the next start, so tags and Trend pages
+    # every minute and on close, and (when "Restore Last Workspace on Startup" is on in the
+    # File menu -- off by default) restored on the next start, so tags and Trend pages
     # survive a restart (or a crash) without a manual Save Session. Like Load Session, a
     # restore never connects anything by itself.
     def _workspace_path(self):
         return app_data_dir() / WORKSPACE_FILE
 
+    @staticmethod
+    def _restore_workspace_enabled():
+        """Off by default: a launch starts empty (no Tags, Trend pages or Address Table
+        range). The workspace is still auto-saved, so switching this on in the File menu
+        brings the last one back on the next start."""
+        from PySide6.QtCore import QSettings
+        return QSettings("ModbusLens", "ModbusLens").value("restore_workspace", False, type=bool)
+
+    @staticmethod
+    def _set_restore_workspace_enabled(enabled):
+        from PySide6.QtCore import QSettings
+        QSettings("ModbusLens", "ModbusLens").setValue("restore_workspace", bool(enabled))
+
     def _init_workspace(self):
         from PySide6.QtCore import QTimer
         if DeviceManagerMixin._devices_file_owner is not self:
             return
-        try:
-            with open(self._workspace_path(), "r", encoding="utf-8") as f:
-                data = json.load(f)
-        except FileNotFoundError:
-            data = None
-        except (OSError, ValueError) as e:
-            self._log(f"Couldn't restore the last workspace: {e}")
-            data = None
+        data = None
+        if self._restore_workspace_enabled():
+            try:
+                with open(self._workspace_path(), "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            except FileNotFoundError:
+                data = None
+            except (OSError, ValueError) as e:
+                self._log(f"Couldn't restore the last workspace: {e}")
+                data = None
         if isinstance(data, dict):
             try:
                 self._apply_session_data(data)
@@ -563,44 +574,25 @@ class DeviceManagerMixin:
 
     # ------------------------------------------------------- Tags device UI --
     def _row_device(self, row):
-        widget = self.monitoring_tag_table.cellWidget(row, TAG_DEVICE_COLUMN)
-        if isinstance(widget, QComboBox):
-            data = widget.currentData()
-            if data and data != ADD_DEVICE_SENTINEL:
-                return data
+        rec = self._tag_model.record(row)
+        if rec.device:
+            return rec.device
         return self.active_device if getattr(self, "active_device", None) else ""
 
     def _default_tag_device(self):
         """Where a new tag goes: the open device tab, else the active device."""
         return self._tag_device_filter or self.active_device
 
-    def _fill_device_combo(self, combo, selected):
-        combo.blockSignals(True)
-        combo.clear()
-        for device in self.tag_devices:
-            combo.addItem(f"{device['name']} (Unit {device['unit']})", device["name"])
-        combo.addItem(ADD_DEVICE_SENTINEL, ADD_DEVICE_SENTINEL)
-        index = combo.findData(selected)
-        if index < 0:
-            index = combo.findData(getattr(self, "active_device", None))
-        combo.setCurrentIndex(max(index, 0))
-        combo.blockSignals(False)
 
     def _refresh_tag_device_ui(self, renamed=None):
-        """Re-sync everything that shows the device list (row combos following a
-        rename, the Device column + device tabs -- shown once there are 2+ devices),
-        then persist the list."""
+        """Re-sync everything that shows the device list (Device column values via a
+        model refresh, plus the device tabs -- shown once there are 2+ devices), then
+        persist the list."""
         renamed = renamed or {}
         names = {d["name"] for d in self.tag_devices}
-        table = self.monitoring_tag_table
-        for row in range(table.rowCount()):
-            widget = table.cellWidget(row, TAG_DEVICE_COLUMN)
-            if isinstance(widget, QComboBox):
-                data = widget.currentData()
-                current = renamed.get(data, data)
-                self._fill_device_combo(widget, current if current in names else self.active_device)
+        self._tag_model.refresh_all()
         multi = len(self.tag_devices) > 1
-        table.setColumnHidden(TAG_DEVICE_COLUMN, not multi)
+        self.monitoring_tag_table.setColumnHidden(TAG_DEVICE_COLUMN, not multi)
         if self._tag_device_filter:
             self._tag_device_filter = renamed.get(self._tag_device_filter, self._tag_device_filter)
             if self._tag_device_filter not in names:
@@ -666,22 +658,7 @@ class DeviceManagerMixin:
         elif chosen == remove_action:
             self._remove_tag_device(name)
 
-    def _on_monitoring_tag_device_changed(self, _index=None):
-        if self._updating_tag_table:
-            return
-        sender = self.sender()
-        row = self._find_monitoring_tag_row(sender, TAG_DEVICE_COLUMN)
-        if row is None:
-            return
-        if sender.currentData() == ADD_DEVICE_SENTINEL:
-            device = self._add_tag_device_interactive()
-            combo = self.monitoring_tag_table.cellWidget(row, TAG_DEVICE_COLUMN)
-            if isinstance(combo, QComboBox):
-                self._fill_device_combo(combo, device["name"] if device else self.active_device)
-        self._ensure_unique_monitoring_tag_address(row)
-        self._apply_tag_row_visibility()
 
-    # ------------------------------------------------------------ device CRUD --
     def _edit_connection_dialog(self, conn, unit):
         """The classic Connection Settings dialog, for one device's connection.
         Returns (connection, unit) or None on Cancel."""
@@ -799,10 +776,11 @@ class DeviceManagerMixin:
         if choice == "delete" and rows:
             self._remove_tag_rows(rows)
         elif choice == "keep":
+            pos_map = self._store_pos_map()
             for row in rows:
-                combo = self.monitoring_tag_table.cellWidget(row, TAG_DEVICE_COLUMN)
-                if isinstance(combo, QComboBox):
-                    self._fill_device_combo(combo, heir)
+                pos = pos_map.get(row)
+                if pos is not None:
+                    self.tag_store.update(pos, device=heir)
         self.tag_devices = [d for d in self.tag_devices if d["name"] != name]
         self.monitoring_manager.device_stats.pop(name, None)
         if self.active_device == name:
@@ -860,10 +838,11 @@ class DeviceManagerMixin:
         if choice == "delete" and rows:
             self._remove_tag_rows(rows)
         elif choice == "keep":
+            pos_map = self._store_pos_map()
             for row in rows:
-                combo = self.monitoring_tag_table.cellWidget(row, TAG_DEVICE_COLUMN)
-                if isinstance(combo, QComboBox):
-                    self._fill_device_combo(combo, heir)
+                pos = pos_map.get(row)
+                if pos is not None:
+                    self.tag_store.update(pos, device=heir)
         for name in names:
             self.monitoring_manager.device_stats.pop(name, None)
         self.tag_devices = [d for d in self.tag_devices if d["name"] not in name_set]

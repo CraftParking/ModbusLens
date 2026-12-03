@@ -36,7 +36,6 @@ from widgets.address_table import AddressTableWidget
 from widgets.device_profiles import DeviceProfilesPanel
 from widgets.tag_devices import ADD_DEVICE_SENTINEL, TAG_DEVICE_COLUMN, TAG_EXPRESSION_COLUMN
 from device_manager import DeviceManagerMixin
-from wheel_guard import install_wheel_guard
 from device_links import normalize_connection
 from widgets.overview_widget import OverviewWidget, DeviceStatusBar
 from widgets.trend_widget import TrendWidget
@@ -52,6 +51,8 @@ from diagnostics.diagnostic_functions import DiagnosticFunctionsDialog
 from diagnostics.data_decoder import DataDecoderDialog
 from monitoring.monitoring_manager import MonitoringManager
 from monitoring.shared_read_cache import SharedReadCache
+from tag_store import TagRecord, TagStore
+from tags_table_view import TagTableModel, TagTableView, default_format_for
 from network.network_diagnostics import NetworkDiagnosticsDialog
 from network.find_devices import FindDevicesDialog
 
@@ -72,164 +73,6 @@ apply_theme = theme.apply_theme  # kept as a module-level name other code may re
 # label shown for a tag with no group assigned (stored internally as "").
 ADD_GROUP_SENTINEL = "+ Add Group..."
 UNGROUPED_LABEL = "(Ungrouped)"
-
-
-class TagTableWidget(QTableWidget):
-    """Tags table with row reordering via dragging the row-number header.
-
-    Every cell here holds a live QWidget (combobox, spinbox, or line edit) covering the entire
-    row, not a plain QTableWidgetItem -- so a mouse press anywhere on a row is consumed by that
-    cell's own widget (text cursor placement, combobox popup, etc.) and never reaches the table's
-    own drag-detection logic. There's no "empty" surface on a row to grab. The row-number gutter
-    (the vertical header) is the one part of the table not covered by a cell widget, so reordering
-    is done by dragging that instead, via QHeaderView's own built-in section-move support.
-    """
-
-    def __init__(self, main_window, parent=None):
-        super().__init__(parent)
-        self.main_window = main_window
-        # Row-height resize (dragging a header boundary) competes with row-reorder (dragging a
-        # header section) for the same mouse gesture in the same gutter -- disable resize so
-        # every drag there means "reorder" with no ambiguity.
-        self.verticalHeader().setSectionResizeMode(QHeaderView.Fixed)
-        self.verticalHeader().setSectionsMovable(True)
-        self.verticalHeader().sectionMoved.connect(self._on_row_header_moved)
-
-        # QHeaderView's own drag animation only moves the header label itself -- it doesn't
-        # show where the row would land in the table body. Draw that line ourselves, tracking
-        # the header's mouse-move events for as long as a drag is in progress.
-        self._drop_indicator = QFrame(self.viewport())
-        self._drop_indicator.setStyleSheet(f"background-color: {main_window._colors()['accent']};")
-        self._drop_indicator.setFixedHeight(2)
-        self._drop_indicator.hide()
-        self.verticalHeader().installEventFilter(self)
-
-        # A plain click (not a drag) on a row's header number toggles that row's inline Bit
-        # View expansion, if it qualifies. Qt's own sectionClicked already does the
-        # click-vs-drag disambiguation correctly even with sectionsMovable(True) (it only
-        # fires when the section wasn't actually moved) -- a hand-rolled press/release/
-        # move heuristic here was unreliable on real hardware (see notes.md).
-        self.verticalHeader().sectionClicked.connect(self._on_row_header_section_clicked)
-
-        # Delete key removes the selected row(s), mirroring "Remove Selected Tag". Every
-        # cell here is a live QLineEdit/QComboBox/QSpinBox/QCheckBox (see class docstring), so
-        # this needs WidgetWithChildrenShortcut to fire no matter which cell widget currently
-        # holds focus -- QLineEdit/QSpinBox already claim a plain Delete for their own
-        # in-place editing (via ShortcutOverride), so this only actually fires when focus is on
-        # a combo/checkbox cell or the table itself, never mid-edit of a name/comment field.
-        self._delete_shortcut = QShortcut(QKeySequence(Qt.Key_Delete), self)
-        self._delete_shortcut.setContext(Qt.WidgetWithChildrenShortcut)
-        self._delete_shortcut.activated.connect(main_window._remove_monitoring_tag)
-
-        # Ctrl+C copies the selected row(s) the same way the context menu's "Copy Row(s)"
-        # does. QLineEdit already claims Ctrl+C for its own text selection via
-        # ShortcutOverride, so like Delete above, this only fires from a combo/checkbox/
-        # spinbox cell or the table itself -- never steals a mid-edit text copy.
-        self._copy_shortcut = QShortcut(QKeySequence.Copy, self)
-        self._copy_shortcut.setContext(Qt.WidgetWithChildrenShortcut)
-        self._copy_shortcut.activated.connect(
-            lambda: main_window._copy_tag_rows(main_window._get_selected_tag_rows())
-        )
-
-    def eventFilter(self, watched, event):
-        if watched is self.verticalHeader():
-            if event.type() == QEvent.Type.MouseMove and event.buttons() & Qt.MouseButton.LeftButton:
-                self._update_drop_indicator(event.position().toPoint().y())
-            elif event.type() in (QEvent.Type.MouseButtonRelease, QEvent.Type.Leave):
-                self._drop_indicator.hide()
-        return super().eventFilter(watched, event)
-
-    def _on_row_header_section_clicked(self, logical_index):
-        self.main_window._on_tag_row_header_clicked(logical_index)
-
-    def _update_drop_indicator(self, header_y):
-        """Show a line at the row boundary the header drag is currently hovering over --
-        header_y and the table body share the same vertical row layout, just different columns."""
-        row_count = self.rowCount()
-        if row_count == 0:
-            self._drop_indicator.hide()
-            return
-
-        row = self.rowAt(header_y)
-        if row == -1:
-            last_row = row_count - 1
-            y = self.rowViewportPosition(last_row) + self.rowHeight(last_row)
-        else:
-            row_top = self.rowViewportPosition(row)
-            row_bottom = row_top + self.rowHeight(row)
-            y = row_bottom if (header_y - row_top) > (row_bottom - row_top) / 2 else row_top
-
-        self._drop_indicator.setGeometry(0, max(0, y - 1), self.viewport().width(), 2)
-        self._drop_indicator.show()
-        self._drop_indicator.raise_()
-
-    def _on_row_header_moved(self, logical_index, old_visual_index, new_visual_index):
-        self._drop_indicator.hide()
-        header = self.verticalHeader()
-        # The header just reordered itself visually -- snap it back to sequential order and
-        # instead physically relocate the row's own widgets, so the header's numbers (1, 2, 3...)
-        # never desync from which row they're actually labeling.
-        header.blockSignals(True)
-        try:
-            header.moveSection(new_visual_index, old_visual_index)
-        finally:
-            header.blockSignals(False)
-        self.main_window._move_tag_row(old_visual_index, new_visual_index)
-
-
-class CheckboxCell(QWidget):
-    """setCellWidget()'d in place of a bare QCheckBox -- a bare checkbox is stretched to
-    fill the whole cell by Qt and paints its indicator flush against the left edge, which
-    reads oddly once nothing else is competing for space in the cell. Centers it instead.
-    Exposes the checkbox as `.checkbox` for every place that reads/sets/connects it, since
-    cellWidget() now returns this wrapper, not the checkbox itself."""
-
-    def __init__(self, checkbox, parent=None):
-        super().__init__(parent)
-        self.checkbox = checkbox
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(checkbox)
-        # The (widget, alignment) overload -- centers the checkbox *within* this layout.
-        # layout.setAlignment(Qt.AlignCenter), the single-arg overload, aligns this whole
-        # layout within its own parent layout instead, which does nothing here since
-        # CheckboxCell (a setCellWidget()) has no parent layout of its own.
-        layout.setAlignment(checkbox, Qt.AlignCenter)
-
-
-class GroupHeaderWidget(QWidget):
-    """A Tags-table row's group header, spanning every column via setSpan(). Shows a
-    collapse/expand arrow plus the group name and its current tag count; clicking anywhere
-    on it toggles collapsed state. Purely a rendering/interaction widget -- it holds no
-    tag data itself, and _rebuild_tag_table_grouped() is the only place that creates one."""
-
-    clicked = Signal(str)  # group_name
-
-    def __init__(self, group_name, tag_count, collapsed, colors, parent=None):
-        super().__init__(parent)
-        self.group_name = group_name
-        self.setCursor(Qt.PointingHandCursor)
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(8, 2, 8, 2)
-        self.label = QLabel()
-        self.label.setStyleSheet(f"font-weight: 600; color: {colors.get('text', '#000')};")
-        layout.addWidget(self.label)
-        layout.addStretch()
-        self.set_state(group_name, tag_count, collapsed)
-
-    def set_state(self, group_name, tag_count, collapsed):
-        """`group_name` is the canonical key ("" for Ungrouped) -- displayed as
-        UNGROUPED_LABEL, but kept as "" on self.group_name so the click signal and every
-        lookup against tag_groups/collapsed_groups/group_header_rows stays consistent."""
-        self.group_name = group_name
-        arrow = "▶" if collapsed else "▼"  # ▶ / ▼
-        plural = "" if tag_count == 1 else "s"
-        display_name = group_name or UNGROUPED_LABEL
-        self.label.setText(f"{arrow}  {display_name}  ({tag_count} tag{plural})")
-
-    def mousePressEvent(self, event):
-        super().mousePressEvent(event)
-        self.clicked.emit(self.group_name)
 
 
 class ModbusGUI(DeviceManagerMixin, QMainWindow):
@@ -291,6 +134,11 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         # every cycle -- see shared_read_cache.SharedReadCache.
         self._shared_read_cache = SharedReadCache()
 
+        # The Tags table's data, independent of the cell widgets (see tag_store.py).
+        # The widgets render it and collect edits into it; everything that READS tag
+        # data goes through it.
+        self.tag_store = TagStore()
+
         # Initialize extracted components
         self.advanced_diagnostics = AdvancedDiagnostics()
         self.diagnostics_dialogs = DiagnosticsDialogs(self)
@@ -341,7 +189,9 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         # Redraws every expanded inline Bit View row's Read Value from tag_last_raw --
         # same 300ms cadence and independence from monitoring_active as BitViewDialog's own
         # timer, just shared across every expanded row instead of one timer per dialog.
-        self._bit_child_last_raw = {}  # parent row -> last raw seen, to skip no-op redraws
+        self._bit_child_last_raw = {}
+        self._tag_bulk_loading = False   # true while an import or grouped rebuild re-adds rows in bulk
+        self._tag_bulk_last_visible = None  # parent row -> last raw seen, to skip no-op redraws
         self._bit_child_refresh_timer = QTimer(self)
         self._bit_child_refresh_timer.timeout.connect(self._refresh_bit_child_rows)
         self._bit_child_refresh_timer.start(300)
@@ -387,6 +237,11 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         file_menu.addAction("New Session", self._new_session)
         file_menu.addAction("Save Session", self._save_session)
         file_menu.addAction("Load Session", self._load_session)
+        file_menu.addSeparator()
+        restore_action = file_menu.addAction("Restore Last Workspace on Startup")
+        restore_action.setCheckable(True)
+        restore_action.setChecked(self._restore_workspace_enabled())
+        restore_action.toggled.connect(self._set_restore_workspace_enabled)
         file_menu.addSeparator()
         file_menu.addAction("Exit", self.close)
 
@@ -737,19 +592,12 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         tag_layout.setSpacing(10)
         tag_layout.setContentsMargins(15, 25, 15, 15)  # Extra top margin for title
 
-        self.monitoring_tag_table = TagTableWidget(self)
-        self.monitoring_tag_table.setColumnCount(17)
-        self.monitoring_tag_table.setHorizontalHeaderLabels(["Tag Name", "Group", "Mode", "Type", "Address", "Count", "Format", "Read Value", "Raw (Hex)", "Write Value", "Comment", "Timestamp", "Engineering Value", "Scale", "Enabled", "Device", "Expression"])
+        self._tag_model = TagTableModel(self)
+        self.monitoring_tag_table = TagTableView(self._tag_model, self)
         self._update_tag_address_header()
         self.monitoring_tag_table.horizontalHeader().setStretchLastSection(True)
         self.monitoring_tag_table.setColumnWidth(12, 130)
         self._update_tag_name_column_width()
-        self.monitoring_tag_table.setSelectionBehavior(QTableWidget.SelectRows)
-        # Every cell here is a setCellWidget() covering the row, so the only click surface
-        # Qt's own selection model ever sees is the row-number header (see TagTableWidget's
-        # docstring). Without an explicit mode here, QAbstractItemView defaults to
-        # SingleSelection -- a plain click there always worked, but Ctrl/Shift-click never
-        # extended it to more than one row. ExtendedSelection is what actually enables that.
         self.monitoring_tag_table.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.monitoring_tag_table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.monitoring_tag_table.customContextMenuRequested.connect(self._show_tag_context_menu)
@@ -778,7 +626,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.monitoring_tag_table.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
         self.monitoring_tag_table.setHorizontalScrollMode(QAbstractItemView.ScrollPerPixel) 
         self.monitoring_tag_table.setStyleSheet(self._get_table_style())
-        self.monitoring_tag_table.itemSelectionChanged.connect(self._on_tag_table_selection_changed)
+        self.monitoring_tag_table.selectionModel().selectionChanged.connect(self._on_tag_table_selection_changed)
         # One tab per device -- a filter over the single Tags table, not separate tables
         # (scaling/bit names/groups are all keyed by table row). Hidden until a device exists.
         self.tag_device_tabs = QTabBar()
@@ -845,7 +693,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         tag_layout.addLayout(tag_buttons_layout)
         layout.addWidget(tag_group)
 
-        self.monitoring_tag_table.itemSelectionChanged.connect(self._update_tag_buttons_state)
+        self.monitoring_tag_table.selectionModel().selectionChanged.connect(self._update_tag_buttons_state)
         self.add_tag_btn.clicked.connect(self._on_add_tag_clicked)
         self.remove_tag_btn.clicked.connect(self._remove_monitoring_tag)
         self.remove_all_tags_btn.clicked.connect(self._remove_all_monitoring_tags)
@@ -903,8 +751,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 color: {c["selection_inactive_text"]};
             }}
             QLineEdit[tagRowSelected="true"], QComboBox[tagRowSelected="true"],
-            QSpinBox[tagRowSelected="true"], QCheckBox[tagRowSelected="true"],
-            CheckboxCell[tagRowSelected="true"] {{
+            QSpinBox[tagRowSelected="true"], QCheckBox[tagRowSelected="true"] {{
                 background-color: {c["selection_bg"]};
                 color: {c["selection_text"]};
             }}
@@ -1082,64 +929,6 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             }}
         """
 
-    def _create_monitoring_tag_widget(self, widget_type, value=None):
-        w = None
-        if widget_type == "lineedit":
-            w = QLineEdit()
-            w.setText(value or "")
-            w.setStyleSheet(self._get_input_style())
-        elif widget_type == "mode_combo":
-            w = QComboBox()
-            w.addItems(["Read", "Write", "Calc"])
-            w.setItemData(2, "Calculated tag: an expression over other tags' values, e.g. P1 + P2 + P3", Qt.ToolTipRole)
-            if value:
-                w.setCurrentText(value)
-        elif widget_type == "type_combo":
-            w = QComboBox()
-            w.addItems(["Coil", "Discrete Input", "Holding Register", "Input Register"])
-            if value:
-                w.setCurrentText(value)
-        elif widget_type == "group_combo":
-            w = QComboBox()
-            w.addItem(UNGROUPED_LABEL, "")
-            for name in self.tag_group_names:
-                w.addItem(name, name)
-            w.addItem(ADD_GROUP_SENTINEL, ADD_GROUP_SENTINEL)
-            index = w.findData(value or "")
-            w.setCurrentIndex(index if index >= 0 else 0)
-        elif widget_type == "device_combo":
-            w = QComboBox()
-            self._fill_device_combo(w, value or "")
-        elif widget_type == "format_combo":
-            w = QComboBox()
-            w.addItems([
-                "Bool", "U16", "S16",
-                "U32", "S32", "F32", "U32_SWAP", "S32_SWAP", "F32_SWAP",
-                "U64", "S64", "F64", "U64_SWAP", "S64_SWAP", "F64_SWAP",
-                "Hex",
-            ])
-            w.setCurrentText(value or "U16")
-        elif widget_type == "spinbox":
-            w = QSpinBox()
-            one_based = getattr(self, "tag_address_one_based", True)
-            minimum = 1 if one_based else 0
-            maximum = 65536 if one_based else 65535
-            w.setRange(minimum, maximum)
-            w.setValue(value if value is not None else minimum)
-            w.setStyleSheet(self._get_input_style())
-
-        if w is not None:
-            # Let a right-click bubble up to the table's own context menu (Configure
-            # Alarm etc.) instead of the cell widget swallowing it for Cut/Copy/Paste.
-            w.setContextMenuPolicy(Qt.NoContextMenu)
-            if isinstance(w, QComboBox):
-                theme.apply_dropdown_delegate(w, self._theme_mode)
-            if isinstance(w, (QComboBox, QSpinBox)):
-                # Scrolling the table must never change a cell (a Device flipping to
-                # another meter, an Address creeping up) -- the wheel scrolls instead.
-                install_wheel_guard(w)
-        return w
- 
     def _on_add_tag_clicked(self):
         """Add Tag button -- a thin wrapper around _add_monitoring_tag (which is also
         called internally by _move_tag_row/_rebuild_tag_table_grouped/session-import,
@@ -1155,184 +944,210 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         # An explicit insert_row is used when rebuilding a row that's being dragged to a new
         # position (see _move_tag_row) -- otherwise fall back to the normal Add Tag behavior.
         if insert_row is None:
-            selected_rows = self._get_selected_tag_rows()
+            if getattr(self, "_tag_bulk_loading", False):
+                insert_row = self._tag_model.rowCount()
+            selected_rows = None if insert_row is not None else self._get_selected_tag_rows()
             if selected_rows:
                 # Insert below the last selected row
                 insert_row = max(selected_rows) + 1
-            else:
+            elif insert_row is None:
                 # Append to end if no row selected
-                insert_row = self.monitoring_tag_table.rowCount()
+                insert_row = self._tag_model.rowCount()
 
-        self.monitoring_tag_table.insertRow(insert_row)
+        self._tag_model.insert_row(insert_row, None)
         self.monitoring_manager.handle_row_inserted(insert_row)
 
         if value_format is None:
             value_format = "Bool" if tag_type in ("Coil", "Discrete Input") else "U16"
-
-        name_widget = self._create_monitoring_tag_widget("lineedit", tag_name)
-        self.monitoring_tag_table.setCellWidget(insert_row, 0, name_widget)
-
-        group_widget = self._create_monitoring_tag_widget("group_combo", group)
-        self.monitoring_tag_table.setCellWidget(insert_row, 1, group_widget)
-        self.monitoring_manager.tag_groups[insert_row] = group
-        group_widget.currentTextChanged.connect(self._on_monitoring_tag_group_changed)
-
-        mode_widget = self._create_monitoring_tag_widget("mode_combo", mode)
-        self.monitoring_tag_table.setCellWidget(insert_row, 2, mode_widget)
-        expression_widget = self._create_monitoring_tag_widget("lineedit", expression)
-        expression_widget.setPlaceholderText("e.g. P1 + P2 + P3")
-        expression_widget.setToolTip(
-            "Calculated tag expression: numbers, + - * / and ( ), and other tags' names.\n"
-            "A plain name is a tag on this tag's device; [DEVICE NAME].TAG is another device's tag.\n"
-            "Evaluated after every Tags poll cycle -- no extra bus traffic.")
-        self.monitoring_tag_table.setCellWidget(insert_row, TAG_EXPRESSION_COLUMN, expression_widget)
-        expression_widget.editingFinished.connect(self._on_monitoring_tag_expression_edited)
-        type_widget = self._create_monitoring_tag_widget("type_combo", tag_type)
-        self.monitoring_tag_table.setCellWidget(insert_row, 3, type_widget)
-
-        address_widget = self._create_monitoring_tag_widget("spinbox", address)
-        self.monitoring_tag_table.setCellWidget(insert_row, 4, address_widget)
-
-        count_widget = self._create_monitoring_tag_widget("spinbox", count)
-        count_widget.setRange(1, 125)
-        self.monitoring_tag_table.setCellWidget(insert_row, 5, count_widget)
-
-        format_widget = self._create_monitoring_tag_widget("format_combo", value_format)
-        self.monitoring_tag_table.setCellWidget(insert_row, 6, format_widget)
-        self.monitoring_tag_table.setCellWidget(insert_row, 7, self._create_monitoring_tag_widget("lineedit", read_value))  # Read Value
-        raw_hex_widget = self._create_monitoring_tag_widget("lineedit", raw_hex)
-        raw_hex_widget.setReadOnly(True)
-        self.monitoring_tag_table.setCellWidget(insert_row, 8, raw_hex_widget)  # Raw (Hex)
-        write_value_widget = self._create_monitoring_tag_widget("lineedit", write_value)
-        self.monitoring_tag_table.setCellWidget(insert_row, 9, write_value_widget)  # Write Value
-        write_value_widget.returnPressed.connect(self._on_write_value_enter)
-        self.monitoring_tag_table.setCellWidget(insert_row, 10, self._create_monitoring_tag_widget("lineedit", comment))  # Comment
-        self.monitoring_tag_table.setCellWidget(insert_row, 11, self._create_monitoring_tag_widget("lineedit", timestamp))  # Timestamp
-
-        eng_value_widget = self._create_monitoring_tag_widget("lineedit", engineering_value)
-        eng_value_widget.setReadOnly(True)
-        self.monitoring_tag_table.setCellWidget(insert_row, 12, eng_value_widget)  # Engineering Value
-
-        scale_widget = QCheckBox()
-        scale_widget.setToolTip("Enable engineering-unit scaling for this tag")
-        self.monitoring_tag_table.setCellWidget(insert_row, 13, CheckboxCell(scale_widget))  # Scale
-        scale_widget.toggled.connect(self._on_scale_checkbox_toggled)
-
-        enabled_widget = QCheckBox()
-        enabled_widget.setChecked(enabled)
-        enabled_widget.setToolTip(
-            "When unchecked, this tag is skipped by continuous polling (Tags monitoring's read "
-            "cycle and the write-mode value refresh) without deleting the row. Manual actions "
-            "(Write Selected, one-shot write via Enter) still work regardless of this."
-        )
-        self.monitoring_tag_table.setCellWidget(insert_row, 14, CheckboxCell(enabled_widget))  # Enabled
-
         if not device:
             # A new tag added while a device's tab is open belongs to that device.
             device = self._default_tag_device()
-        device_widget = self._create_monitoring_tag_widget("device_combo", device)
-        self.monitoring_tag_table.setCellWidget(insert_row, TAG_DEVICE_COLUMN, device_widget)
-        device_widget.currentIndexChanged.connect(self._on_monitoring_tag_device_changed)
 
-        # Keep "count" valid for 32-bit formats (U32/S32/F32 require even register count).
-        if hasattr(format_widget, "currentTextChanged"):
-            format_widget.currentTextChanged.connect(self._on_monitoring_tag_format_changed)
-        if hasattr(count_widget, "valueChanged"):
-            count_widget.valueChanged.connect(self._on_monitoring_tag_count_changed)
-        if hasattr(address_widget, "editingFinished"):
-            address_widget.editingFinished.connect(self._on_monitoring_tag_address_edited)
-        if hasattr(type_widget, "currentTextChanged"):
-            type_widget.currentTextChanged.connect(self._on_monitoring_tag_address_or_type_changed)
-        if hasattr(name_widget, "editingFinished"):
-            name_widget.editingFinished.connect(self._on_monitoring_tag_name_edited)
-        name_widget.textChanged.connect(self._update_tag_name_column_width)
-        mode_widget.currentTextChanged.connect(self._on_monitoring_tag_mode_changed)
-        self._apply_tag_mode_ui(insert_row)
+        # The store position matching the display row: number of tag rows above it.
+        pos = sum(1 for r in range(insert_row) if self._tag_model.kind(r) == "tag")
+        record = TagRecord(tag_name=tag_name, group=group, mode=mode, tag_type=tag_type,
+                           address=address, count=count, value_format=value_format,
+                           read_value=read_value, raw_hex=raw_hex, write_value=write_value,
+                           comment=comment, timestamp=timestamp,
+                           engineering_value=engineering_value, enabled=enabled,
+                           device=device, expression=expression)
+        self.tag_store.add(record, insert_row=pos)
+        self.monitoring_manager.tag_groups[insert_row] = group
 
+        # A fresh non-Calc row can't change the Expression column's visibility (that
+        # depends only on whether ANY Calc row exists) -- only a Calc row needs the mode
+        # UI (pinning + unhide). The Calc->Read transition goes through
+        # _tag_mode_selected, which still runs the full rescan.
+        if self._row_mode(insert_row) == "Calc":
+            self._apply_tag_mode_ui(insert_row)
         self._coerce_monitoring_tag_count(insert_row)
         self._ensure_unique_monitoring_tag_address(insert_row)
-        self._update_tag_name_column_width()
 
         # A row for another device than the open device tab (an Add Device from Profile
         # while a different tab is open) or in a collapsed group starts hidden -- callers
         # that don't regroup afterward would otherwise show it in the wrong tab.
         filter_device = self._tag_device_filter
-        hidden = (filter_device is not None and self._row_device(insert_row) != filter_device)             or (group or "") in self.collapsed_groups
+        hidden = (filter_device is not None and self._row_device(insert_row) != filter_device) \
+            or (group or "") in self.collapsed_groups
         self.monitoring_tag_table.setRowHidden(insert_row, hidden)
 
         # Auto-select the newly inserted row -- unless it's hidden: a selected row the user
-        # can't see would be what Remove Tag/Write Selected act on next.
-        if hidden:
+        # can't see would be what Remove Tag/Write Selected act on next. During a bulk
+        # load (import / grouped rebuild) the per-row selection and header refreshes are
+        # O(N) each; _tag_bulk_finish() replays only their end state once, after the loop.
+        if getattr(self, "_tag_bulk_loading", False):
+            self._tag_bulk_last_visible = insert_row if not hidden else None
+        elif hidden:
             self.monitoring_tag_table.clearSelection()
         else:
             self.monitoring_tag_table.selectRow(insert_row)
             self.monitoring_tag_table.setCurrentCell(insert_row, 0)
+            # A row insertion shifts every later row's arrow-N vertical-header label --
+            # refresh here, the one place every single-row insertion funnels through.
+            self._refresh_bit_row_header_labels()
 
-        # Row numbers embedded in any qualifying row's "▶/▼ N" vertical-header label go
-        # stale the moment a row is inserted above them (Qt shifts the header *item* down
-        # with its row, but not the row-number text baked into it) -- refresh here, the one
-        # place every row insertion (Add Tag, drag-reorder, group rebuild, CSV/Session/
-        # Profile import) already funnels through.
-        self._refresh_bit_row_header_labels()
+    def _note_tag_name_changed(self, old_name, new_name):
+        """Incremental Tag Name column width after one name edit: growing is O(1);
+        shrinking only needs the exact recompute when the edited name might have been
+        the unique widest one (its width equaled the current column). Same final width
+        as _update_tag_name_column_width, without the per-keystroke O(N) measure."""
+        min_width, padding = 90, 24
+        metrics = self.monitoring_tag_table.fontMetrics()
+        table = self.monitoring_tag_table
+        current = table.columnWidth(0)
+        new_w = metrics.horizontalAdvance(new_name or "") + padding
+        if new_w > current:
+            table.setColumnWidth(0, new_w)
+        elif current > min_width and \
+                metrics.horizontalAdvance(old_name or "") + padding >= current:
+            self._update_tag_name_column_width()
 
     def _update_tag_name_column_width(self):
         """Tag Name (column 0) auto-sizes to whichever current tag name is widest, so a
         long name is never truncated and a table of short names doesn't waste horizontal
-        space. Every cell here is a QLineEdit (setCellWidget), not a QTableWidgetItem --
-        QLineEdit.sizeHint() is roughly fixed regardless of its actual text, so
-        resizeColumnToContents(0)/ResizeToContents wouldn't track the real text width;
-        measuring each row's text via font metrics directly is what actually does."""
+        space. The model renders text directly (no QLineEdit sizeHint floor), so measuring
+        each tag's name via font metrics against the store is what actually does it."""
         min_width, padding = 90, 24
         metrics = self.monitoring_tag_table.fontMetrics()
         widest = min_width
-        for row in range(self.monitoring_tag_table.rowCount()):
-            widget = self.monitoring_tag_table.cellWidget(row, 0)
-            if isinstance(widget, QLineEdit):
-                widest = max(widest, metrics.horizontalAdvance(widget.text()) + padding)
+        for pos in range(len(self.tag_store)):
+            widest = max(widest, metrics.horizontalAdvance(self.tag_store.record_at(pos).tag_name or "") + padding)
         self.monitoring_tag_table.setColumnWidth(0, widest)
 
-    def _capture_tag_row(self, row):
+    def _tag_table_rows(self):
+        """Table row indices of actual tag rows, in order -- excludes group header rows
+        and inline bit-child rows. Store position i == the i-th entry of this list."""
+        mgr = self.monitoring_manager
+        return [r for r in range(self.monitoring_tag_table.rowCount())
+                if r not in mgr.group_header_rows and r not in mgr.tag_bit_rows]
+
+    def _store_pos_map(self):
+        """{table row: store position} for every tag row, in one pass."""
+        return {row: pos for pos, row in enumerate(self._tag_table_rows())}
+
+    def _rebuild_store_from_widgets(self):
+        """Safety net: rebuild the whole store from the live widgets, preserving tag
+        order. Only needed if a structural change bypassed the incremental updates."""
+        rows = self._tag_table_rows()
+        pos_map = {row: pos for pos, row in enumerate(rows)}
+        records = [TagRecord(**self._capture_tag_row(row, pos_map=pos_map)) for row in rows]
+        self.tag_store.restore(records)
+
+    def _monitoring_tags_from_store(self):
+        """The poll/write tag dicts, built from the store instead of by walking cell
+        widgets (monitoring_manager.get_monitoring_tags delegates here). Output shape is
+        identical to the old widget-walk version, including 'row' being the TABLE row."""
+        rows = self._tag_table_rows()
+        pos_map = {row: pos for pos, row in enumerate(rows)}
+        for row in rows:
+            self._capture_tag_row(row, pos_map=pos_map)
+        tags = []
+        for pos, rec in enumerate(self.tag_store):
+            name = (rec.tag_name or "").strip()
+            if not name:
+                continue
+            # Skip default placeholder names like Tag_1, Tag_2, etc.
+            if name.startswith("Tag_") and name.split("_")[-1].isdigit():
+                continue
+            device = rec.device or ""
+            tags.append({
+                "row": rows[pos],
+                "name": name,
+                "mode": rec.mode,
+                "type": rec.tag_type,
+                "address": rec.address,
+                "count": rec.count,
+                "format": rec.value_format or "U16",
+                "comment": rec.comment,
+                "enabled": rec.enabled,
+                "group": rec.group,
+                "device": device,
+                "expression": rec.expression if rec.mode == "Calc" else "",
+                "unit": self._tag_device_unit(device),
+                "client": self._device_client(device),
+            })
+        return tags
+
+    # --- TagTableModel edit hooks ------------------------------------------------
+    # The model's setData()/check toggles call these row-based hooks; they replace the
+    # old per-widget signal handlers (which located their row by walking cellWidget()).
+
+    def _tag_device_entries(self):
+        """(label, data) pairs for the Device column's combo editor -- the same items
+        _fill_device_combo used to build."""
+        entries = [(f"{d['name']} (Unit {d['unit']})", d["name"]) for d in self.tag_devices]
+        entries.append((ADD_DEVICE_SENTINEL, ADD_DEVICE_SENTINEL))
+        return entries
+
+    def _tag_count_editor_bounds(self, row):
+        """(minimum, maximum, single step) for a row's Count editor: multi-word formats
+        step by their word width and cap at 124 (a multiple of both 2 and 4)."""
+        rec = self._tag_model.record(row)
+        value_format = (rec.value_format or "U16").strip().upper()
+        width = format_word_width(value_format) if rec.tag_type in ("Holding Register", "Input Register") else 1
+        if width > 1:
+            return (1, 124, width)
+        return (1, 125, 1)
+
+    def _tag_enabled_toggled(self, row, checked):
+        """No further action: polling reads rec.enabled from the store directly."""
+        return
+
+    def _tag_device_selected(self, row, value):
+        """A Device was picked in a tag's Device editor (or the Add Device sentinel)."""
+        if self._updating_tag_table:
+            return
+        if value == ADD_DEVICE_SENTINEL:
+            device = self._add_tag_device_interactive()
+            chosen = device["name"] if device else self.active_device
+            self.tag_store.update(self._tag_model.pos_of_row(row), device=chosen or None)
+            self._tag_model.refresh_cell(row, TAG_DEVICE_COLUMN)
+        self._ensure_unique_monitoring_tag_address(row)
+        self._apply_tag_row_visibility()
+
+    def _capture_tag_row(self, row, pos_map=None):
         """Snapshot every column of a Tags row so it can be torn down and rebuilt at a new
-        row index -- used for drag-and-drop reordering, since the cell contents are live
-        QWidgets, not plain QTableWidgetItems Qt's built-in row move can relocate on its own."""
-        def widget_at(column):
-            return self.monitoring_tag_table.cellWidget(row, column)
-
-        name_widget, mode_widget, type_widget = widget_at(0), widget_at(2), widget_at(3)
-        address_widget, count_widget, format_widget = widget_at(4), widget_at(5), widget_at(6)
-        read_value_widget, raw_hex_widget = widget_at(7), widget_at(8)
-        write_value_widget, comment_widget, timestamp_widget = widget_at(9), widget_at(10), widget_at(11)
-        eng_value_widget = widget_at(12)
-        enabled_widget = widget_at(14)
-
+        row index -- used for drag-and-drop reordering and the grouped rebuild. The store
+        IS the data now, so this is a plain record copy; `pos_map` is kept for the bulk
+        callers' signatures (the old read-through widget sync is gone -- edits land in the
+        store directly via the model's setData)."""
+        rec = self._tag_model.record(row)
         return {
-            "tag_name": name_widget.text() if name_widget else "",
-            "group": self.monitoring_manager.tag_groups.get(row, ""),
-            "mode": mode_widget.currentText() if mode_widget else "Read",
-            "tag_type": type_widget.currentText() if type_widget else "Coil",
-            "address": address_widget.value() if address_widget else 1,
-            "count": count_widget.value() if count_widget else 1,
-            "value_format": format_widget.currentText() if format_widget else "U16",
-            "read_value": read_value_widget.text() if read_value_widget else "",
-            "raw_hex": raw_hex_widget.text() if raw_hex_widget else "",
-            "write_value": write_value_widget.text() if write_value_widget else "",
-            "comment": comment_widget.text() if comment_widget else "",
-            "timestamp": timestamp_widget.text() if timestamp_widget else "",
-            "engineering_value": eng_value_widget.text() if eng_value_widget else "",
-            "enabled": enabled_widget.checkbox.isChecked() if enabled_widget else True,
-            "device": self._row_device(row),
-            "expression": self._row_expression(row),
+            "tag_name": rec.tag_name, "group": rec.group, "mode": rec.mode,
+            "tag_type": rec.tag_type, "address": rec.address, "count": rec.count,
+            "value_format": rec.value_format, "read_value": rec.read_value,
+            "raw_hex": rec.raw_hex, "write_value": rec.write_value, "comment": rec.comment,
+            "timestamp": rec.timestamp, "engineering_value": rec.engineering_value,
+            "enabled": rec.enabled, "device": rec.device, "expression": rec.expression,
         }
 
     def _move_tag_row(self, source_row, target_row):
         """Move a Tags row to a new position by rebuilding it there, preserving its live
-        values and alarm configuration. Called from TagTableWidget's row-header drag handler.
+        values and alarm configuration. Called from TagTableView's row-header drag handler.
 
         source_row/target_row use the same semantics as QHeaderView.sectionMoved's
         oldVisualIndex/newVisualIndex: target_row is where the row ends up in the *final*
-        list, i.e. plain list.pop(source_row); list.insert(target_row, item) semantics --
-        which is exactly what QTableWidget.insertRow(target_row) does too. No off-by-one
-        adjustment is needed here; target_row is used as-is.
+        list, i.e. plain list.pop(source_row); list.insert(target_row, item) semantics.
         """
         if self.tag_group_names:
             # Row order is derived entirely from Group membership while grouping is in
@@ -1350,19 +1165,23 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             self._log("Drag-reorder is disabled while bit rows are expanded -- collapse them first.")
             return
 
-        row_count = self.monitoring_tag_table.rowCount()
+        row_count = self._tag_model.rowCount()
         if source_row == target_row or not (0 <= source_row < row_count) or not (0 <= target_row < row_count):
             return
 
         self._close_all_bit_view_dialogs()
-        data = self._capture_tag_row(source_row)
+        pos_map = self._store_pos_map()
+        data = self._capture_tag_row(source_row, pos_map=pos_map)
         alarm = self.monitoring_manager.tag_alarms.get(source_row)
         scaling = self.monitoring_manager.tag_scaling.get(source_row)
         bit_names = self.monitoring_manager.tag_bits.get(source_row)
 
-        self.monitoring_tag_table.removeRow(source_row)
+        self._tag_model.remove_row(source_row)
         self.monitoring_manager.handle_row_removed(source_row)
-        # Every row's widgets get rebuilt fresh below, so any tracked highlight-by-index
+        pos_src = pos_map.get(source_row)
+        if pos_src is not None:
+            self.tag_store.remove_rows([pos_src])
+        # Every row's display state is re-derived below, so any tracked highlight-by-index
         # from before the move is meaningless now -- drop it (see _remove_monitoring_tag).
         self._highlighted_tag_rows.clear()
 
@@ -1373,13 +1192,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
         if scaling:
             self.monitoring_manager.tag_scaling[target_row] = scaling
-            scale_widget = self.monitoring_tag_table.cellWidget(target_row, 13)
-            if scale_widget:
-                try:
-                    self._updating_tag_table = True
-                    scale_widget.checkbox.setChecked(True)
-                finally:
-                    self._updating_tag_table = False
+            self._tag_model.refresh_row(target_row)
 
         if bit_names:
             self.monitoring_manager.tag_bits[target_row] = bit_names
@@ -1430,7 +1243,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         for name in self.tag_group_names:
             clusters.append((name, [c for c in captured if c[0]["group"] == name]))
 
-        table.setRowCount(0)
+        table.clearSpans()
+        self._tag_model.reset_layout()
         self.monitoring_manager.tag_alarms.clear()
         self.monitoring_manager.tag_scaling.clear()
         self.monitoring_manager.tag_groups.clear()
@@ -1440,22 +1254,35 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.monitoring_manager.expanded_bit_tags.clear()
         self._bit_child_last_raw.clear()
         self._highlighted_tag_rows.clear()
+        # The per-tag re-adds below go through _add_monitoring_tag, which repopulates
+        # the store in the new clustered order -- so it starts empty here.
+        self.tag_store.clear()
 
-        colors = self._colors()
+        was_bulk = self._tag_bulk_loading
+        self._tag_bulk_loading = True
+        try:
+            self._rebuild_tag_table_grouped_rows(clusters)
+        finally:
+            self._tag_bulk_loading = was_bulk
+        self._tag_bulk_finish()
+
+        self._apply_tag_row_visibility()
+
+        # A drag would just get visually undone by the next regroup -- see _move_tag_row.
+        self._apply_tag_row_drag_movable()
+
+    def _rebuild_tag_table_grouped_rows(self, clusters):
+        """The re-add half of _rebuild_tag_table_grouped (runs with _tag_bulk_loading set)."""
         for group_key, entries in clusters:
             if not entries:
                 continue
-            header_row = table.rowCount()
-            table.insertRow(header_row)
-            table.setSpan(header_row, 0, 1, table.columnCount())
-            collapsed = group_key in self.collapsed_groups
-            header_widget = GroupHeaderWidget(group_key, len(entries), collapsed, colors)
-            header_widget.clicked.connect(self._toggle_tag_group_collapsed)
-            table.setCellWidget(header_row, 0, header_widget)
+            header_row = self._tag_model.rowCount()
+            self._tag_model.insert_row(header_row, ("header", group_key))
+            self.monitoring_tag_table.setSpan(header_row, 0, 1, self._tag_model.columnCount())
             self.monitoring_manager.group_header_rows[header_row] = group_key
 
             for data, alarm, scaling, bit_names, was_expanded in entries:
-                insert_row = table.rowCount()
+                insert_row = self._tag_model.rowCount()
                 self._add_monitoring_tag(insert_row=insert_row, **data)
                 if alarm:
                     self.monitoring_manager.tag_alarms[insert_row] = alarm
@@ -1463,21 +1290,9 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                     self.monitoring_manager.tag_bits[insert_row] = bit_names
                 if scaling:
                     self.monitoring_manager.tag_scaling[insert_row] = scaling
-                    scale_widget = table.cellWidget(insert_row, 13)
-                    if scale_widget:
-                        try:
-                            self._updating_tag_table = True
-                            scale_widget.checkbox.setChecked(True)
-                        finally:
-                            self._updating_tag_table = False
+                    self._tag_model.refresh_row(insert_row)
                 if was_expanded:
                     self._insert_bit_child_rows(insert_row)
-
-        self._apply_tag_row_visibility()
-
-        # A drag would just get visually undone by the next regroup -- see _move_tag_row.
-        self._apply_tag_row_drag_movable()
-        self._refresh_bit_row_header_labels()
 
     def _set_group_rows_hidden(self, group_key, hidden):
         """Kept for callers that collapse/expand one group: visibility now has two
@@ -1519,8 +1334,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
     def _toggle_tag_group_collapsed(self, group_key):
         """A group header was clicked -- flip its collapsed state. Cheap: just a
-        setRowHidden pass over that one group's rows plus its own arrow glyph, no full
-        rebuild needed since no row indices change."""
+        setRowHidden pass over that one group's rows plus its own header-row refresh,
+        no full rebuild needed since no row indices change."""
         collapsed = group_key not in self.collapsed_groups
         if collapsed:
             self.collapsed_groups.add(group_key)
@@ -1529,12 +1344,9 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
         self._set_group_rows_hidden(group_key, collapsed)
 
-        tag_count = sum(1 for g in self.monitoring_manager.tag_groups.values() if g == group_key)
         for row, header_group in self.monitoring_manager.group_header_rows.items():
             if header_group == group_key:
-                header_widget = self.monitoring_tag_table.cellWidget(row, 0)
-                if isinstance(header_widget, GroupHeaderWidget):
-                    header_widget.set_state(group_key, tag_count, collapsed)
+                self._tag_model.refresh_row(row)
                 break
 
     def _on_tag_address_mode_changed(self, checked):
@@ -1545,14 +1357,11 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
         try:
             self._updating_tag_table = True
-            for row in range(self.monitoring_tag_table.rowCount()):
-                address_widget = self.monitoring_tag_table.cellWidget(row, 4)
-                if not address_widget or not hasattr(address_widget, "setRange"):
-                    continue
-                current = address_widget.value()
-                address_widget.setRange(minimum, maximum)
-                if current < minimum:
-                    address_widget.setValue(minimum)
+            for row in self._tag_model.tag_rows():
+                rec = self._tag_model.record(row)
+                if rec.address < minimum:
+                    self.tag_store.update(self._tag_model.pos_of_row(row), address=minimum)
+                    self._tag_model.refresh_cell(row, 4)
         finally:
             self._updating_tag_table = False
 
@@ -1562,13 +1371,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
     def _update_tag_address_header(self):
         """Label the Address column with the active addressing mode, so it's visible right
         where a user is typing an address instead of only on the far-off toolbar checkbox."""
-        mode = "1-based" if self.tag_address_one_based else "0-based"
-        header_item = QTableWidgetItem(f"Address ({mode})")
-        header_item.setToolTip(
-            "1-based: address 1 is sent as protocol offset 0.\n"
-            "0-based: address 0 is sent as protocol offset 0."
-        )
-        self.monitoring_tag_table.setHorizontalHeaderItem(4, header_item)
+        self._tag_model.headerDataChanged.emit(Qt.Orientation.Horizontal, 4, 4)
 
     def _tag_user_address_to_offset(self, tag):
         """Convert a tag's user-facing address to the 0-based Modbus protocol offset."""
@@ -1580,59 +1383,41 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             raise ValueError(f"address {user_address} converts to protocol offset {offset} above 65535")
         return offset
 
-    def _find_monitoring_tag_row(self, widget, column):
-        for row in range(self.monitoring_tag_table.rowCount()):
-            cell = self.monitoring_tag_table.cellWidget(row, column)
-            # Scale/Enabled cells are a CheckboxCell wrapper, not the checkbox itself
-            # (see CheckboxCell) -- compare against the checkbox it wraps instead.
-            if getattr(cell, "checkbox", cell) is widget:
-                return row
-        return None
 
-    def _on_monitoring_tag_format_changed(self, _value=None):
+    def _tag_format_selected(self, row, value):
+        """A Format was committed: re-coerce the count for the new word width, and collapse
+        an expanded row whose bits no longer make sense rather than showing stale bit rows
+        for a format that isn't Bool anymore."""
         if self._updating_tag_table:
             return
-        sender = self.sender()
-        row = self._find_monitoring_tag_row(sender, 6)
-        if row is None:
-            return
         self._coerce_monitoring_tag_count(row)
-        # Format no longer Bool (or Type changed away from a register elsewhere) -- an
-        # expanded row whose bits no longer make sense collapses rather than showing stale
-        # bit rows for a format that isn't Bool anymore.
         if row in self.monitoring_manager.expanded_bit_tags and not self._tag_row_qualifies_for_bit_expansion(row):
             self._remove_bit_child_rows(row)
         self._refresh_bit_row_header_labels()
 
-    def _on_monitoring_tag_count_changed(self, _value=None):
+    def _tag_count_committed(self, row, value):
         if self._updating_tag_table:
-            return
-        sender = self.sender()
-        row = self._find_monitoring_tag_row(sender, 5)
-        if row is None:
             return
         self._coerce_monitoring_tag_count(row)
 
-    def _on_monitoring_tag_name_edited(self, _value=None):
-        if self._updating_tag_table:
-            return
-        sender = self.sender()
-        row = self._find_monitoring_tag_row(sender, 0)
-        if row is None:
-            return
-        name = sender.text()
+    def _tag_name_edited(self, row, name):
+        """A Tag Name was committed. Returns False (and reverts) when the name is invalid;
+        the strict identifier grammar only matters for a tag a Script actually references
+        by bare name -- see _tag_name_used_in_script."""
         if not self._tag_name_used_in_script(name):
-            # The strict identifier grammar only matters for a tag a Script actually
-            # references by bare name -- see _tag_name_used_in_script.
-            return
+            return True
         error = validate_tag_name(name)
         if error:
             QMessageBox.warning(self, "Invalid Tag Name", error)
             try:
                 self._updating_tag_table = True
-                sender.clear()
+                self.tag_store.update(self._tag_model.pos_of_row(row), tag_name="")
+                self._tag_model.refresh_cell(row, 0)
+                self._update_tag_name_column_width()
             finally:
                 self._updating_tag_table = False
+            return False
+        return True
 
     def _tag_name_used_in_script(self, name):
         """validate_tag_name's strict [A-Za-z_][A-Za-z0-9_]* rule exists because tag names
@@ -1650,27 +1435,15 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             return False
         return re.search(r"\b" + re.escape(name) + r"\b", self.script_widget.editor.toPlainText()) is not None
 
-    def _on_monitoring_tag_address_edited(self, _value=None):
-        # Bound to editingFinished (not valueChanged) so the duplicate-address
-        # check runs once the user commits a value, instead of after every
-        # keystroke -- otherwise typing "100" gets mutated mid-entry whenever
-        # a shorter prefix (e.g. "1") collides with another row's address.
-        if self._updating_tag_table:
-            return
-        sender = self.sender()
-        row = self._find_monitoring_tag_row(sender, 4)
-        if row is None:
-            return
+    def _tag_address_committed(self, row, value):
+        """An Address was committed (on editor confirm, not per keystroke) -- run the
+        duplicate-address check once the user commits a value."""
         self._ensure_unique_monitoring_tag_address(row)
 
-    def _on_monitoring_tag_address_or_type_changed(self, _value=None):
+    def _tag_type_selected(self, row, value):
+        """A Type was committed: re-coerce count, re-check the address, and collapse an
+        expanded row whose bits no longer make sense."""
         if self._updating_tag_table:
-            return
-        sender = self.sender()
-        row = self._find_monitoring_tag_row(sender, 4)
-        if row is None:
-            row = self._find_monitoring_tag_row(sender, 3)
-        if row is None:
             return
         self._coerce_monitoring_tag_count(row)
         self._ensure_unique_monitoring_tag_address(row)
@@ -1678,198 +1451,130 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             self._remove_bit_child_rows(row)
         self._refresh_bit_row_header_labels()
 
-    def _on_monitoring_tag_group_changed(self, _value=None):
-        if self._updating_tag_table:
-            return
-        sender = self.sender()
-        row = self._find_monitoring_tag_row(sender, 1)
-        if row is None:
-            return
-        value = sender.currentData()
+    def _tag_group_selected(self, row, value):
+        """A Group was picked in a tag's Group editor."""
         if value == ADD_GROUP_SENTINEL:
-            self._add_new_tag_group(sender, row)
+            self._add_new_tag_group(row)
             return
         self.monitoring_manager.tag_groups[row] = value or ""
+        self.tag_store.update(self._tag_model.pos_of_row(row), group=value or "")
+        self._tag_model.refresh_cell(row, 1)
         if self.tag_group_names:
             self._rebuild_tag_table_grouped()
 
-    def _add_new_tag_group(self, combo, row):
-        """"+ Add Group..." was picked in a tag's Group dropdown -- ask for a name, register
-        it everywhere, and assign it to the tag that triggered this. Reverts the combo back
-        to its previous selection on Cancel or an invalid/reserved name, instead of leaving
-        it sitting on the literal "+ Add Group..." placeholder entry."""
-        previous_value = self.monitoring_manager.tag_groups.get(row, "")
+    def _add_new_tag_group(self, row):
+        """"+ Add Group..." was picked in a tag's Group editor -- ask for a name, register
+        it everywhere, and assign it to the tag that triggered this. On Cancel or an
+        invalid/reserved name the model just re-renders the cell from the store, which
+        still holds the tag's previous group."""
         name, ok = QInputDialog.getText(self, "Add Group", "Group name:")
         name = (name or "").strip()
         if not ok or not name:
-            self._set_group_combo_value(combo, previous_value)
+            self._tag_model.refresh_cell(row, 1)
             return
         if name in (ADD_GROUP_SENTINEL, UNGROUPED_LABEL):
             QMessageBox.warning(self, "Invalid Group Name", f'"{name}" is a reserved name -- pick another.')
-            self._set_group_combo_value(combo, previous_value)
+            self._tag_model.refresh_cell(row, 1)
             return
 
         if name not in self.tag_group_names:
             self.tag_group_names.append(name)
-            self._refresh_all_group_combos()
         self.monitoring_manager.tag_groups[row] = name
-        self._set_group_combo_value(combo, name)
+        self.tag_store.update(self._tag_model.pos_of_row(row), group=name)
         self._rebuild_tag_table_grouped()
 
-    def _set_group_combo_value(self, combo, value):
-        """Select `value` (a real group name, or "" for Ungrouped) in a Group combo without
-        re-triggering _on_monitoring_tag_group_changed."""
-        try:
-            self._updating_tag_table = True
-            index = combo.findData(value or "")
-            combo.setCurrentIndex(index if index >= 0 else 0)
-        finally:
-            self._updating_tag_table = False
 
-    def _refresh_all_group_combos(self):
-        """After a new group name is registered, add it to every currently-rendered tag's
-        Group dropdown. Header rows have no cellWidget at column 1, so this naturally skips
-        them without needing to check group_header_rows explicitly."""
-        for row in range(self.monitoring_tag_table.rowCount()):
-            combo = self.monitoring_tag_table.cellWidget(row, 1)
-            if not isinstance(combo, QComboBox):
-                continue
-            current = combo.currentData()
-            try:
-                combo.blockSignals(True)
-                combo.clear()
-                combo.addItem(UNGROUPED_LABEL, "")
-                for name in self.tag_group_names:
-                    combo.addItem(name, name)
-                combo.addItem(ADD_GROUP_SENTINEL, ADD_GROUP_SENTINEL)
-                index = combo.findData(current or "")
-                combo.setCurrentIndex(index if index >= 0 else 0)
-            finally:
-                combo.blockSignals(False)
 
     def _coerce_monitoring_tag_count(self, row):
-        type_widget = self.monitoring_tag_table.cellWidget(row, 3)
-        count_widget = self.monitoring_tag_table.cellWidget(row, 5)
-        format_widget = self.monitoring_tag_table.cellWidget(row, 6)
-        if not (type_widget and count_widget and format_widget):
-            return
-
-        tag_type = type_widget.currentText() if hasattr(type_widget, "currentText") else ""
-        value_format = (format_widget.currentText() if hasattr(format_widget, "currentText") else "U16").strip().upper()
-
-        width = format_word_width(value_format) if tag_type in ("Holding Register", "Input Register") else 1
+        """Keep `count` valid for the tag's type/format: register formats wider than one
+        word force a multiple of the word width (max 124, a multiple of both 2 and 4);
+        everything else stays 1..125."""
+        rec = self._tag_model.record(row)
+        value_format = (rec.value_format or "U16").strip().upper()
+        width = format_word_width(value_format) if rec.tag_type in ("Holding Register", "Input Register") else 1
+        pos = self._tag_model.pos_of_row(row)
         try:
             self._updating_tag_table = True
             if width > 1:
-                count_widget.setSingleStep(width)
-                count_widget.setMaximum(124)  # a multiple of both 2 and 4, the widths in play
-                if count_widget.value() < width:
-                    count_widget.setValue(width)
-                elif count_widget.value() % width != 0:
-                    count_widget.setValue(count_widget.value() + (width - count_widget.value() % width))
-            else:
-                count_widget.setSingleStep(1)
-                count_widget.setMaximum(125)
+                if rec.count < width:
+                    self.tag_store.update(pos, count=width)
+                elif rec.count % width != 0:
+                    self.tag_store.update(pos, count=rec.count + (width - rec.count % width))
+            elif rec.count > 125:
+                self.tag_store.update(pos, count=125)
         finally:
             self._updating_tag_table = False
 
-    # --- Calculated tags (Mode "Calc") ---------------------------------------------
-    CALC_DISABLED_COLUMNS = (3, 4, 5, 6, 9)  # Type, Address, Count, Format, Write Value
-
     def _row_mode(self, row):
-        widget = self.monitoring_tag_table.cellWidget(row, 2)
-        return widget.currentText() if isinstance(widget, QComboBox) else ""
+        if self._tag_model.is_header_row(row) or self._tag_model.is_bit_row(row):
+            return ""
+        return self._tag_model.record(row).mode
 
     def _row_expression(self, row):
-        widget = self.monitoring_tag_table.cellWidget(row, TAG_EXPRESSION_COLUMN)
-        return widget.text().strip() if isinstance(widget, QLineEdit) else ""
+        if self._tag_model.is_header_row(row) or self._tag_model.is_bit_row(row):
+            return ""
+        return (self._tag_model.record(row).expression or "").strip()
 
     def _apply_tag_mode_ui(self, row):
         """Calc rows: Type/Address/Count/Format/Write Value/Scale don't apply (nothing is
-        read from the wire) and the Expression cell does; other rows the other way round."""
-        table = self.monitoring_tag_table
-        is_calc = self._row_mode(row) == "Calc"
-        for column in self.CALC_DISABLED_COLUMNS:
-            widget = table.cellWidget(row, column)
-            if widget is not None:
-                widget.setEnabled(not is_calc)
-        scale_cell = table.cellWidget(row, 13)
-        if scale_cell is not None:
-            scale_cell.setEnabled(not is_calc)
-        expression = table.cellWidget(row, TAG_EXPRESSION_COLUMN)
-        if expression is not None:
-            expression.setEnabled(is_calc)
-        if is_calc:
-            # A fixed numeric shape so alarms/Trend treat the value as a number.
-            type_widget, format_widget, count_widget = (table.cellWidget(row, c) for c in (3, 6, 5))
-            self._updating_tag_table = True
+        read from the wire) and the Expression cell does; other rows the other way round.
+        The model's flags()/roles derive the greyed-out look from the record's mode; here
+        we only pin a Calc row's numeric shape (a fixed register/F32/count-2 form so
+        alarms/Trend treat the value as a number)."""
+        if self._row_mode(row) == "Calc":
+            pos = self._tag_model.pos_of_row(row)
             try:
-                if type_widget is not None:
-                    type_widget.setCurrentText("Holding Register")
-                if format_widget is not None:
-                    format_widget.setCurrentText("F32")
-                if count_widget is not None:
-                    count_widget.setValue(2)
+                self._updating_tag_table = True
+                self.tag_store.update(pos, tag_type="Holding Register", value_format="F32", count=2)
             finally:
                 self._updating_tag_table = False
-        self._refresh_expression_column()
+            self._tag_model.refresh_row(row)
+            self.monitoring_tag_table.setColumnHidden(TAG_EXPRESSION_COLUMN, False)
+        else:
+            self._refresh_expression_column()
 
     def _refresh_expression_column(self):
         table = self.monitoring_tag_table
         any_calc = any(self._row_mode(r) == "Calc" for r in range(table.rowCount()))
         table.setColumnHidden(TAG_EXPRESSION_COLUMN, not any_calc)
 
-    def _on_monitoring_tag_mode_changed(self, _text=None):
+    def _tag_mode_selected(self, row, value):
         if self._updating_tag_table:
             return
-        row = self._find_monitoring_tag_row(self.sender(), 2)
-        if row is not None:
-            self._apply_tag_mode_ui(row)
+        self._apply_tag_mode_ui(row)
 
-    def _on_monitoring_tag_expression_edited(self):
-        widget = self.sender()
-        row = self._find_monitoring_tag_row(widget, TAG_EXPRESSION_COLUMN)
-        if row is None or self._row_mode(row) != "Calc":
+    def _tag_expression_edited(self, row, value):
+        """An Expression was committed on a Calc row: compile-check it and surface the
+        result as the cell's tooltip (plus a red border on error)."""
+        if self._row_mode(row) != "Calc":
             return
         from monitoring.calc_tags import CalcError, compile_expression
         try:
-            compile_expression(widget.text())
-            widget.setToolTip("Calculated tag expression -- evaluated after every Tags poll cycle.")
-            widget.setStyleSheet(self._get_input_style())
+            compile_expression(value)
+            self._tag_model.set_expression_tooltip(
+                row, "Calculated tag expression -- evaluated after every Tags poll cycle.")
         except CalcError as e:
-            widget.setToolTip(f"Expression error: {e}")
-            widget.setStyleSheet(self._get_input_style() + " QLineEdit { border: 1px solid #C62828; }")
+            self._tag_model.set_expression_tooltip(row, f"Expression error: {e}", is_error=True)
             self._log(f"Calculated tag expression error: {e}")
 
     def _ensure_unique_monitoring_tag_address(self, row):
         if self._row_mode(row) == "Calc":
             return  # a calculated tag has no address on the wire
-        type_widget = self.monitoring_tag_table.cellWidget(row, 3)
-        address_widget = self.monitoring_tag_table.cellWidget(row, 4)
-        count_widget = self.monitoring_tag_table.cellWidget(row, 5)
-        if not (type_widget and address_widget and count_widget):
-            return
-
-        tag_type = type_widget.currentText() if hasattr(type_widget, "currentText") else ""
-        address = int(address_widget.value()) if hasattr(address_widget, "value") else None
-        if address is None:
-            return
+        rec = self._tag_model.record(row)
+        tag_type = rec.tag_type
+        address = int(rec.address)
 
         # Per device: two meters on one line legitimately share the same register map.
         device = self._row_device(row)
         used = set()
-        for other_row in range(self.monitoring_tag_table.rowCount()):
-            if other_row == row:
+        my_pos = self._tag_model.pos_of_row(row)
+        active = self.active_device if getattr(self, "active_device", None) else ""
+        for pos, other in enumerate(self.tag_store):
+            if pos == my_pos or other.tag_type != tag_type or other.mode == "Calc":
                 continue
-            other_type = self.monitoring_tag_table.cellWidget(other_row, 3)
-            other_addr = self.monitoring_tag_table.cellWidget(other_row, 4)
-            if not (other_type and other_addr):
+            if (other.device or active) != device:
                 continue
-            if other_type.currentText() != tag_type or self._row_device(other_row) != device:
-                continue
-            if self._row_mode(other_row) == "Calc":
-                continue
-            used.add(int(other_addr.value()))
+            used.add(int(other.address))
 
         if address not in used:
             return
@@ -1885,9 +1590,10 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
         try:
             self._updating_tag_table = True
-            address_widget.setValue(next_addr)
+            self.tag_store.update(self._tag_model.pos_of_row(row), address=next_addr)
         finally:
             self._updating_tag_table = False
+        self._tag_model.refresh_cell(row, 4)
 
         self._log(f"Duplicate {tag_type} address {address} detected; moved to next free address {next_addr}.")
 
@@ -1915,11 +1621,14 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             selected_rows.update(
                 r for r, info in self.monitoring_manager.tag_bit_rows.items() if info["parent_row"] == row
             )
+        pos_map = self._store_pos_map()
+        store_positions = [pos_map[r] for r in selected_rows if r in pos_map]
         selected_rows = sorted(selected_rows, reverse=True)
         for row in selected_rows:
-            self.monitoring_tag_table.removeRow(row)
+            self._tag_model.remove_row(row)
             self.monitoring_manager.handle_row_removed(row)
-        # Removed rows' widgets are gone with them; nothing left to un-highlight, but
+        self.tag_store.remove_rows(store_positions)
+        # Removed rows' display state is gone with them; nothing left to un-highlight, but
         # the tracked set still holds now-meaningless indices -- drop them so a future
         # diff doesn't skip highlighting a row that reused a stale index.
         self._highlighted_tag_rows.clear()
@@ -1931,7 +1640,6 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         if self.tag_group_names:
             self._rebuild_tag_table_grouped()
         self._update_tag_name_column_width()
-        self._refresh_bit_row_header_labels()
 
     def _show_tag_context_menu(self, pos):
         table = self.monitoring_tag_table
@@ -1945,8 +1653,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             table.selectRow(row)
             selected_rows = [row]
 
-        type_widget = table.cellWidget(row, 3)
-        is_register = type_widget and type_widget.currentText() in ("Holding Register", "Input Register")
+        is_register = self._tag_model.record(row).tag_type in ("Holding Register", "Input Register")
         can_expand_bits = self._tag_row_qualifies_for_bit_expansion(row)
 
         menu = QMenu(self)
@@ -1977,19 +1684,42 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
     def _copy_tag_rows(self, rows):
         """Copy every column of the given Tags-table rows, tab-separated, one line per row --
-        reads the live cell widgets directly (not the underlying tag data) so it reflects
+        reads the store (the single copy of the tag data the model renders), so it reflects
         exactly what's on screen, including read-only Read Value/Raw Hex/Engineering Value."""
         if not rows:
             return
-        table = self.monitoring_tag_table
         lines = []
         for row in sorted(rows):
-            cells = [self._tag_cell_text(table.cellWidget(row, col)) for col in range(table.columnCount())]
-            lines.append("\t".join(cells))
-        QApplication.clipboard().setText("\n".join(lines))
+            if self._tag_model.is_header_row(row) or self._tag_model.is_bit_row(row):
+                continue
+            rec = self._tag_model.record(row)
+            device = rec.device or (self.active_device or "")
+            lines.append("\t".join([
+                rec.tag_name or "",
+                rec.group or UNGROUPED_LABEL,
+                rec.mode or "",
+                rec.tag_type or "",
+                str(int(rec.address)),
+                str(int(rec.count)),
+                rec.value_format or default_format_for(rec.tag_type),
+                rec.read_value or "",
+                rec.raw_hex or "",
+                rec.write_value or "",
+                rec.comment or "",
+                rec.timestamp or "",
+                rec.engineering_value or "",
+                "Yes" if row in self.monitoring_manager.tag_scaling else "No",
+                "Yes" if rec.enabled else "No",
+                f"{device} (Unit {self._tag_device_unit(device)})" if device else "",
+                rec.expression or "",
+            ]))
+        if lines:
+            QApplication.clipboard().setText("\n".join(lines))
 
     @staticmethod
+    @staticmethod
     def _tag_cell_text(widget):
+        """Legacy widget-text reader, kept only for callers outside the Tags table."""
         widget = getattr(widget, "checkbox", widget)
         if isinstance(widget, QComboBox):
             return widget.currentText()
@@ -2008,9 +1738,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         Enabled checkbox skipping a row without deleting it."""
         header = self.monitoring_tag_table.horizontalHeader()
         menu = QMenu(self)
-        for col in range(self.monitoring_tag_table.columnCount()):
-            header_item = self.monitoring_tag_table.horizontalHeaderItem(col)
-            label = header_item.text() if header_item else f"Column {col}"
+        for col in range(self._tag_model.columnCount()):
+            label = self._tag_model.headerData(col, Qt.Orientation.Horizontal) or f"Column {col}"
             action = menu.addAction(label)
             action.setCheckable(True)
             action.setChecked(not self.monitoring_tag_table.isColumnHidden(col))
@@ -2076,13 +1805,12 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         never true for a group header or an existing bit-child row."""
         if row in self.monitoring_manager.group_header_rows or row in self.monitoring_manager.tag_bit_rows:
             return False
-        type_widget = self.monitoring_tag_table.cellWidget(row, 3)
-        format_widget = self.monitoring_tag_table.cellWidget(row, 6)
-        if not type_widget or not format_widget or not hasattr(type_widget, "currentText"):
+        if self._tag_model.is_header_row(row) or self._tag_model.is_bit_row(row):
             return False
+        rec = self._tag_model.record(row)
         return (
-            type_widget.currentText() in ("Holding Register", "Input Register")
-            and format_widget.currentText() == "Bool"
+            rec.tag_type in ("Holding Register", "Input Register")
+            and (rec.value_format or default_format_for(rec.tag_type)) == "Bool"
         )
 
     def _on_tag_row_header_clicked(self, row):
@@ -2102,48 +1830,19 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             self._insert_bit_child_rows(parent_row)
 
     def _insert_bit_child_rows(self, parent_row):
-        """Insert 16 live bit rows directly under `parent_row` (Bool format is always one
+        """Insert 16 inline bit rows directly under `parent_row` (Bool format is always one
         16-bit register -- format_word_width ignores Count for Bool). Each child row only
-        gets cell widgets in the Tag Name/Read Value/Write Value/Timestamp columns -- every
-        other column (crucially Mode col 2 and Type col 3) is left with no widget at all, so
-        MonitoringManager.get_monitoring_tags()'s `all(...)` guard automatically skips these
-        rows for polling, CSV export, Session save, and Device Profile export, and they never
-        get a Group cell or a tag_groups entry -- no separate exclusion logic needed anywhere
-        else for that."""
-        table = self.monitoring_tag_table
-        type_widget = table.cellWidget(parent_row, 3)
-        format_widget = table.cellWidget(parent_row, 6)
-        if not type_widget or not format_widget:
-            return
-
-        writable = type_widget.currentText() == "Holding Register"
-        bit_names = self.monitoring_manager.tag_bits.get(parent_row, {})
+        carries Tag Name/Read Value/Write Value/Timestamp cells; the model's flags() leave
+        every other column inert and get_monitoring_tags() excludes tag_bit_rows, so these
+        rows never join polling, CSV export, Session save, or Device Profile export, and
+        they never get a tag_groups entry -- no separate exclusion logic needed anywhere."""
+        rec = self._tag_model.record(parent_row)
+        writable = rec.tag_type == "Holding Register"
 
         for bit in range(16):
             child_row = parent_row + 1 + bit
-            table.insertRow(child_row)
+            self._tag_model.insert_row(child_row, ("bit", parent_row, bit))
             self.monitoring_manager.handle_row_inserted(child_row)
-
-            name_widget = self._create_monitoring_tag_widget("lineedit", bit_names.get(str(bit), ""))
-            name_widget.setPlaceholderText(f"Bit {bit}")
-            name_widget.setToolTip("e.g. Running, Ready, Fault, At Speed, Auto/Manual...")
-            table.setCellWidget(child_row, 0, name_widget)
-            name_widget.editingFinished.connect(self._on_bit_name_edited)
-
-            read_value_widget = self._create_monitoring_tag_widget("lineedit", "-")
-            read_value_widget.setReadOnly(True)
-            table.setCellWidget(child_row, 7, read_value_widget)
-
-            if writable:
-                write_value_widget = self._create_monitoring_tag_widget("lineedit", "")
-                write_value_widget.setToolTip("Type 1/0 (or true/false) and press Enter to write just this bit")
-                write_value_widget.returnPressed.connect(self._on_bit_write_value_enter)
-                table.setCellWidget(child_row, 9, write_value_widget)
-
-            timestamp_widget = self._create_monitoring_tag_widget("lineedit", "")
-            timestamp_widget.setReadOnly(True)
-            table.setCellWidget(child_row, 11, timestamp_widget)
-
             self.monitoring_manager.tag_bit_rows[child_row] = {"parent_row": parent_row, "bit_index": bit}
 
         self.monitoring_manager.expanded_bit_tags.add(parent_row)
@@ -2161,52 +1860,26 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             reverse=True,
         )
         for row in child_rows:
-            self.monitoring_tag_table.removeRow(row)
+            self._tag_model.remove_row(row)
             self.monitoring_manager.handle_row_removed(row)
         self.monitoring_manager.expanded_bit_tags.discard(parent_row)
         self._bit_child_last_raw.pop(parent_row, None)
         self._refresh_bit_row_header_labels()
         self._apply_tag_row_drag_movable()
 
-    def _find_bit_child_row_info(self, widget, column):
-        """Resolve (parent_row, bit_index) for the bit-child row whose cell widget in
-        `column` is `widget` -- mirrors _find_monitoring_tag_row, scoped to tag_bit_rows
-        instead of scanning every row."""
-        for row, info in self.monitoring_manager.tag_bit_rows.items():
-            if self.monitoring_tag_table.cellWidget(row, column) is widget:
-                return info["parent_row"], info["bit_index"]
-        return None
 
-    def _on_bit_name_edited(self):
-        if self._updating_tag_table:
-            return
-        found = self._find_bit_child_row_info(self.sender(), 0)
-        if found is None:
-            return
-        parent_row, bit_index = found
-        name = self.sender().text().strip()
-        names = self.monitoring_manager.tag_bits.setdefault(parent_row, {})
-        if name:
-            names[str(bit_index)] = name
-        else:
-            names.pop(str(bit_index), None)
-            if not names:
-                self.monitoring_manager.tag_bits.pop(parent_row, None)
+    def _bit_name_edited(self, row, name):
+        """A bit-child row's name was committed. tag_bits[parent][str(bit)] was already
+        updated by the model (it owns the display state); nothing further to do."""
+        return
 
     def _refresh_bit_row_header_labels(self):
-        """Vertical-header text for every row: a plain row number, except a ▶/▼ arrow
+        """Vertical-header text for every row: a plain row number, except a \u25b6/\u25bc arrow
         prefix for a row currently eligible/showing inline bit rows, and a plain indent
         glyph (no number, not independently addressable) for a bit-child row -- mirrors
-        GroupHeaderWidget's own ▶/▼ convention."""
-        table = self.monitoring_tag_table
-        for row in range(table.rowCount()):
-            if row in self.monitoring_manager.tag_bit_rows:
-                table.setVerticalHeaderItem(row, QTableWidgetItem("↳"))
-            elif self._tag_row_qualifies_for_bit_expansion(row):
-                arrow = "▼" if row in self.monitoring_manager.expanded_bit_tags else "▶"
-                table.setVerticalHeaderItem(row, QTableWidgetItem(f"{arrow} {row + 1}"))
-            else:
-                table.setVerticalHeaderItem(row, QTableWidgetItem(str(row + 1)))
+        the group headers' \u25b6/\u25bc convention. The model computes the labels; this
+        re-emits the header change after any state feeding them moved."""
+        self._tag_model.refresh_vertical_headers()
 
     def _refresh_bit_child_rows(self, only_parent_row=None):
         """Redraw every expanded row's bit-child Read Value cells from tag_last_raw --
@@ -2216,9 +1889,6 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         parent_rows = [only_parent_row] if only_parent_row is not None else list(
             self.monitoring_manager.expanded_bit_tags
         )
-        table = self.monitoring_tag_table
-        on_color = QColor("#2E7D32")
-
         for parent_row in parent_rows:
             if parent_row not in self.monitoring_manager.expanded_bit_tags:
                 continue
@@ -2229,8 +1899,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 continue
             self._bit_child_last_raw[parent_row] = raw_registers
 
-            format_widget = table.cellWidget(parent_row, 6)
-            value_format = format_widget.currentText() if format_widget else "Bool"
+            rec = self._tag_model.record(parent_row)
+            value_format = rec.value_format or "Bool"
             raw_uint, _ = raw_bit_pattern(raw_registers, value_format)
             timestamp = time.strftime("%H:%M:%S")
 
@@ -2239,27 +1909,19 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                     continue
                 bit = info["bit_index"]
                 is_set = bool((raw_uint >> bit) & 1)
-                read_value_widget = table.cellWidget(child_row, 7)
-                if read_value_widget:
-                    read_value_widget.setText("True" if is_set else "False")
-                    if is_set:
-                        read_value_widget.setStyleSheet(f"background-color: {on_color.name(QColor.HexArgb)};")
-                    else:
-                        read_value_widget.setStyleSheet(self._get_input_style())
-                timestamp_widget = table.cellWidget(child_row, 11)
-                if timestamp_widget:
-                    timestamp_widget.setText(timestamp)
+                self._tag_model.set_live_cell(child_row, 7, "True" if is_set else "False", bit_set=is_set)
+                self._tag_model.set_live_cell(child_row, 11, timestamp)
 
-    def _on_bit_write_value_enter(self):
+    def _bit_write_enter(self, row, text):
+        """Enter in a bit-child row's Write Value cell writes just that bit."""
         if self._updating_tag_table:
             return
-        found = self._find_bit_child_row_info(self.sender(), 9)
-        if found is None:
+        info = self._tag_model.bit_info(row)
+        if info is None:
             return
-        parent_row, bit_index = found
-        self._write_tag_bit(parent_row, bit_index)
+        self._write_tag_bit(info["parent_row"], info["bit_index"], text)
 
-    def _write_tag_bit(self, parent_row, bit_index):
+    def _write_tag_bit(self, parent_row, bit_index, text):
         """Read-modify-write a single bit of `parent_row`'s register -- the "Single-bit
         write" roadmap item (notes.md external feature-idea list). Mirrors _write_tag_rows/
         _write_tag's confirm -> pause-monitoring -> validate -> reserve -> write -> verify ->
@@ -2276,24 +1938,14 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             QMessageBox.warning(self, "Read-Only", "Input Registers are read-only; this bit can't be written.")
             return
 
-        child_row = next(
-            (r for r, info in self.monitoring_manager.tag_bit_rows.items()
-             if info["parent_row"] == parent_row and info["bit_index"] == bit_index),
-            None,
-        )
-        if child_row is None:
-            return
-        write_value_widget = self.monitoring_tag_table.cellWidget(child_row, 9)
-        if not write_value_widget:
-            return
-
-        text = write_value_widget.text().strip().lower()
+        raw_text = (text or "").strip()
+        text = raw_text.lower()
         if text in self._BIT_TRUE_TEXTS:
             desired = True
         elif text in self._BIT_FALSE_TEXTS:
             desired = False
         else:
-            self._log(f"Invalid bit write value for {tag['name']} bit {bit_index}: {write_value_widget.text()!r}")
+            self._log(f"Invalid bit write value for {tag['name']} bit {bit_index}: {raw_text!r}")
             return
 
         bit_name = self.monitoring_manager.tag_bits.get(parent_row, {}).get(str(bit_index), "")
@@ -2361,31 +2013,23 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 self.monitoring_timer.start(self.tag_monitoring_interval.value())
                 self._log("Safety interlock: Tags monitoring resumed after write request")
 
-    def _on_scale_checkbox_toggled(self, checked):
+    def _tag_scale_toggled(self, row, checked):
+        """The Scale checkbox was toggled: unchecked clears the scaling config (and the
+        Engineering Value); checked opens ScalingConfigDialog and reverts the checkbox on
+        cancel -- the model re-renders the check state from tag_scaling, so a plain
+        refresh_cell is the revert."""
         if self._updating_tag_table:
             return
-        sender = self.sender()
-        row = self._find_monitoring_tag_row(sender, 13)
-        if row is None:
-            return
-
         if not checked:
             self.monitoring_manager.tag_scaling.pop(row, None)
-            eng_widget = self.monitoring_tag_table.cellWidget(row, 12)
-            if eng_widget:
-                eng_widget.clear()
+            self._tag_model.set_live_cell(row, 12, "")
             return
 
         existing = self.monitoring_manager.tag_scaling.get(row)
         dialog = ScalingConfigDialog(existing, self)
         if dialog.exec() == QDialog.Accepted:
             self.monitoring_manager.tag_scaling[row] = dialog.values()
-        else:
-            try:
-                self._updating_tag_table = True
-                sender.setChecked(False)
-            finally:
-                self._updating_tag_table = False
+        self._tag_model.refresh_cell(row, 13)
 
     def _remove_all_monitoring_tags(self):
         """Remove all tags -- or, with a device tab open, all of that device's tags."""
@@ -2414,7 +2058,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         )
         if reply == QMessageBox.Yes:
             self._close_all_bit_view_dialogs()
-            self.monitoring_tag_table.setRowCount(0)
+            self.monitoring_tag_table.clearSpans()
+            self._tag_model.reset_layout()
             self.monitoring_manager.tag_alarms.clear()
             # Also clear tag_scaling/tag_groups/group_header_rows/tag_bits -- Remove All
             # wipes every row, so nothing should be left pointing at now-nonexistent ones.
@@ -2432,6 +2077,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             self.monitoring_manager.expanded_bit_tags.clear()
             self._bit_child_last_raw.clear()
             self._highlighted_tag_rows.clear()
+            self.tag_store.clear()
             self._update_tag_buttons_state()
             self._update_tag_name_column_width()
             self._log("All tags removed")
@@ -2459,43 +2105,14 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         return selected - set(self.monitoring_manager.group_header_rows) - set(self.monitoring_manager.tag_bit_rows)
 
     def _on_tag_table_selection_changed(self):
-        """Every Tags-table cell is a setCellWidget() (QComboBox/QSpinBox/QLineEdit),
-        which paints its own opaque background over Qt's normal ::item:selected
-        highlight -- so without this, selecting a row gave zero visual feedback.
-        Diff against the last-painted set instead of repainting every row every time,
-        since this fires continuously during a drag-select."""
-        new_selected = self._get_selected_tag_rows()
-        for row in self._highlighted_tag_rows - new_selected:
-            self._set_tag_row_highlight(row, False)
-        for row in new_selected - self._highlighted_tag_rows:
-            self._set_tag_row_highlight(row, True)
-        self._highlighted_tag_rows = new_selected
+        """The old per-widget highlight dance is gone: QTableView paints the whole selected
+        row itself -- there are no opaque cell widgets left to paint over the highlight.
+        The tracked set is kept only for the code that clears it on structural changes."""
+        self._highlighted_tag_rows = self._get_selected_tag_rows()
 
     def _set_tag_row_highlight(self, row, highlighted):
-        """QLineEdit/QSpinBox cells carry their own local stylesheet
-        (_get_input_style(), set directly on the widget) -- a local stylesheet wins
-        over a same-specificity rule cascaded down from an ancestor's stylesheet, so
-        the tagRowSelected property selector in _get_table_style() has no effect on
-        them. Override those two types' own stylesheet directly instead; QComboBox/
-        QCheckBox have no local stylesheet, so the property selector still works
-        fine for them."""
-        if not (0 <= row < self.monitoring_tag_table.rowCount()):
-            return
-        c = self._c
-        input_highlight = (
-            f"QSpinBox, QLineEdit {{ background-color: {c['selection_bg']}; color: {c['selection_text']}; }}"
-            if highlighted else ""
-        )
-        for col in range(self.monitoring_tag_table.columnCount()):
-            widget = self.monitoring_tag_table.cellWidget(row, col)
-            if widget is None:
-                continue
-            if isinstance(widget, (QLineEdit, QSpinBox)):
-                widget.setStyleSheet(self._get_input_style() + input_highlight)
-            else:
-                widget.setProperty("tagRowSelected", highlighted)
-                widget.style().unpolish(widget)
-                widget.style().polish(widget)
+        """No-op since the model/view swap: row selection is painted by the view itself."""
+        return
 
     def _connect_signals(self):
         """Connect all UI signals to their handlers."""
@@ -2658,13 +2275,29 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             return None
         return names if isinstance(names, dict) and names else None
 
+    def _tag_bulk_finish(self):
+        """Replay the end state of a bulk load once. The old per-row flow left the last
+        visible added row selected (a hidden add cleared the selection), the Name column
+        width reflected every added name, and the vertical-header labels were refreshed
+        per row -- same final state, O(N) once instead of per row."""
+        last = getattr(self, "_tag_bulk_last_visible", None)
+        if self._tag_model.rowCount():
+            if last is not None and not self.monitoring_tag_table.isRowHidden(last):
+                self.monitoring_tag_table.selectRow(last)
+                self.monitoring_tag_table.setCurrentCell(last, 0)
+            else:
+                self.monitoring_tag_table.clearSelection()
+        self._update_tag_name_column_width()
+        self._refresh_bit_row_header_labels()
+
     def _apply_imported_tag_rows(self, rows):
         """Clears the Tags table and repopulates it from `rows` (the same per-tag dict
         shape _build_tag_export_rows produces) -- shared by CSV import and Load Session,
         so a row from either source is handled by the exact same tolerant, older-export
         -friendly logic. Returns the number of tags actually imported."""
         self._close_all_bit_view_dialogs()
-        self.monitoring_tag_table.setRowCount(0)
+        self.monitoring_tag_table.clearSpans()
+        self._tag_model.reset_layout()
         self.monitoring_manager.tag_scaling.clear()
         self.monitoring_manager.tag_groups.clear()
         self.monitoring_manager.group_header_rows.clear()
@@ -2672,6 +2305,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.monitoring_manager.tag_bit_rows.clear()
         self.monitoring_manager.expanded_bit_tags.clear()
         self._bit_child_last_raw.clear()
+        self.tag_store.clear()
 
         # Old exports have no Device/Unit ID columns -- every tag then simply stays on
         # the connection's own unit, exactly like before devices existed.
@@ -2684,78 +2318,79 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         known_devices = {d["name"] for d in self.tag_devices}
 
         imported_count = 0
-        for row in rows:
-            try:
-                new_row = self.monitoring_tag_table.rowCount()
-                device = (row.get('Device') or '').strip()
-                # Older exports have no "Enabled"/"Group" column -- absent means every tag
-                # was implicitly enabled/ungrouped, since neither concept existed yet.
-                enabled = str(row.get('Enabled', 'True')).strip().lower() in ('true', '1', 'yes')
-                group = row.get('Group', '').strip()
-                if group and group not in self.tag_group_names:
-                    self.tag_group_names.append(group)
-                self._add_monitoring_tag(
-                    tag_name=row.get('Tag Name', '').strip(),
-                    mode=row.get('Mode', 'Read').strip(),
-                    tag_type=row.get('Type', 'Coil').strip(),
-                    address=int(row.get('Address', 0)),
-                    count=int(row.get('Count', 1)),
-                    value_format=row.get('Format', 'U16').strip(),
-                    comment=row.get('Comment', '').strip(),
-                    enabled=enabled,
-                    group=group,
-                    expression=(row.get('Expression') or '').strip(),
-                    # Not "" -- that means "the open device tab" for a new tag, which would
-                    # put a whole Device-less (older) import on whatever tab was open.
-                    device=device if device in known_devices else self.active_device,
-                )
-                imported_count += 1
-            except (ValueError, KeyError) as e:
-                self._log(f"Skipping invalid row: {e}")
-                continue
-
-            bit_names = self._parse_bit_names(row.get('Bit Names', ''))
-            if bit_names:
-                self.monitoring_manager.tag_bits[new_row] = bit_names
-
-            # Older exports have no scaling columns -- absent means "not scaled",
-            # not an error.
-            scale_enabled = str(row.get('Scale Enabled', '')).strip().lower() in ('true', '1', 'yes')
-            if not scale_enabled:
-                continue
-            # Older exports have no "Scale Mode" column -- linear was the only
-            # mode that existed when they were written.
-            scale_mode = (row.get('Scale Mode', '') or 'linear').strip().lower()
-            try:
-                if scale_mode == 'multiply':
-                    scaling = {
-                        'enabled': True,
-                        'mode': 'multiply',
-                        'factor': float(row.get('Factor', 1) or 1),
-                        'value_type': row.get('Value Type', '').strip() or 'Real',
-                    }
-                else:
-                    scaling = {
-                        'enabled': True,
-                        'mode': 'linear',
-                        'raw_min': float(row.get('Raw Min', 0) or 0),
-                        'raw_max': float(row.get('Raw Max', 0) or 0),
-                        'scaled_min': float(row.get('Scaled Min', 0) or 0),
-                        'scaled_max': float(row.get('Scaled Max', 0) or 0),
-                        'value_type': row.get('Value Type', '').strip() or 'Real',
-                    }
-            except (ValueError, TypeError) as e:
-                self._log(f"Skipping invalid scaling config on imported row: {e}")
-                continue
-            self.monitoring_manager.tag_scaling[new_row] = scaling
-            scale_widget = self.monitoring_tag_table.cellWidget(new_row, 13)
-            if scale_widget:
+        self._tag_bulk_loading = True
+        self._tag_bulk_last_visible = None
+        try:
+            for row in rows:
                 try:
-                    self._updating_tag_table = True
-                    scale_widget.checkbox.setChecked(True)
-                finally:
-                    self._updating_tag_table = False
+                    new_row = self.monitoring_tag_table.rowCount()
+                    device = (row.get('Device') or '').strip()
+                    # Older exports have no "Enabled"/"Group" column -- absent means every tag
+                    # was implicitly enabled/ungrouped, since neither concept existed yet.
+                    enabled = str(row.get('Enabled', 'True')).strip().lower() in ('true', '1', 'yes')
+                    group = row.get('Group', '').strip()
+                    if group and group not in self.tag_group_names:
+                        self.tag_group_names.append(group)
+                        # A group that arrives from a load starts collapsed; the user expands it.
+                        self.collapsed_groups.add(group)
+                    self._add_monitoring_tag(
+                        tag_name=row.get('Tag Name', '').strip(),
+                        mode=row.get('Mode', 'Read').strip(),
+                        tag_type=row.get('Type', 'Coil').strip(),
+                        address=int(row.get('Address', 0)),
+                        count=int(row.get('Count', 1)),
+                        value_format=row.get('Format', 'U16').strip(),
+                        comment=row.get('Comment', '').strip(),
+                        enabled=enabled,
+                        group=group,
+                        expression=(row.get('Expression') or '').strip(),
+                        # Not "" -- that means "the open device tab" for a new tag, which would
+                        # put a whole Device-less (older) import on whatever tab was open.
+                        device=device if device in known_devices else self.active_device,
+                    )
+                    imported_count += 1
+                except (ValueError, KeyError) as e:
+                    self._log(f"Skipping invalid row: {e}")
+                    continue
 
+                bit_names = self._parse_bit_names(row.get('Bit Names', ''))
+                if bit_names:
+                    self.monitoring_manager.tag_bits[new_row] = bit_names
+
+                # Older exports have no scaling columns -- absent means "not scaled",
+                # not an error.
+                scale_enabled = str(row.get('Scale Enabled', '')).strip().lower() in ('true', '1', 'yes')
+                if not scale_enabled:
+                    continue
+                # Older exports have no "Scale Mode" column -- linear was the only
+                # mode that existed when they were written.
+                scale_mode = (row.get('Scale Mode', '') or 'linear').strip().lower()
+                try:
+                    if scale_mode == 'multiply':
+                        scaling = {
+                            'enabled': True,
+                            'mode': 'multiply',
+                            'factor': float(row.get('Factor', 1) or 1),
+                            'value_type': row.get('Value Type', '').strip() or 'Real',
+                        }
+                    else:
+                        scaling = {
+                            'enabled': True,
+                            'mode': 'linear',
+                            'raw_min': float(row.get('Raw Min', 0) or 0),
+                            'raw_max': float(row.get('Raw Max', 0) or 0),
+                            'scaled_min': float(row.get('Scaled Min', 0) or 0),
+                            'scaled_max': float(row.get('Scaled Max', 0) or 0),
+                            'value_type': row.get('Value Type', '').strip() or 'Real',
+                        }
+                except (ValueError, TypeError) as e:
+                    self._log(f"Skipping invalid scaling config on imported row: {e}")
+                    continue
+                self.monitoring_manager.tag_scaling[new_row] = scaling
+
+        finally:
+            self._tag_bulk_loading = False
+        self._tag_bulk_finish()
         # Import order doesn't reflect group clustering -- lay it out properly in one
         # pass now that every tag/group is in place, instead of per-row during the loop.
         if self.tag_group_names:
@@ -2800,74 +2435,75 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
         imported_count = 0
         skipped_count = 0
-        for row in rows:
-            name = row.get('Tag Name', '').strip()
-            if name and (name, target_device) in existing_names:
-                skipped_count += 1
-                continue
+        self._tag_bulk_loading = True
+        self._tag_bulk_last_visible = None
+        try:
+            for row in rows:
+                name = row.get('Tag Name', '').strip()
+                if name and (name, target_device) in existing_names:
+                    skipped_count += 1
+                    continue
 
-            new_row = self.monitoring_tag_table.rowCount()
-            try:
-                group = row.get('Group', '').strip()
-                if group and group not in self.tag_group_names:
-                    self.tag_group_names.append(group)
-                self._add_monitoring_tag(
-                    tag_name=name,
-                    mode=row.get('Mode', 'Read').strip(),
-                    tag_type=row.get('Type', 'Coil').strip(),
-                    address=int(row.get('Address', 0)),
-                    count=int(row.get('Count', 1)),
-                    value_format=row.get('Format', 'U16').strip(),
-                    comment=row.get('Comment', '').strip(),
-                    enabled=str(row.get('Enabled', 'True')).strip().lower() in ('true', '1', 'yes'),
-                    group=group,
-                    expression=(row.get('Expression') or '').strip(),
-                    device=target_device,
-                )
-                existing_names.add((name, target_device))
-                imported_count += 1
-            except (ValueError, KeyError) as e:
-                self._log(f"Skipping invalid row: {e}")
-                continue
-
-            bit_names = self._parse_bit_names(row.get('Bit Names', ''))
-            if bit_names:
-                self.monitoring_manager.tag_bits[new_row] = bit_names
-
-            scale_enabled = str(row.get('Scale Enabled', '')).strip().lower() in ('true', '1', 'yes')
-            if not scale_enabled:
-                continue
-            scale_mode = (row.get('Scale Mode', '') or 'linear').strip().lower()
-            try:
-                if scale_mode == 'multiply':
-                    scaling = {
-                        'enabled': True,
-                        'mode': 'multiply',
-                        'factor': float(row.get('Factor', 1) or 1),
-                        'value_type': row.get('Value Type', '').strip() or 'Real',
-                    }
-                else:
-                    scaling = {
-                        'enabled': True,
-                        'mode': 'linear',
-                        'raw_min': float(row.get('Raw Min', 0) or 0),
-                        'raw_max': float(row.get('Raw Max', 0) or 0),
-                        'scaled_min': float(row.get('Scaled Min', 0) or 0),
-                        'scaled_max': float(row.get('Scaled Max', 0) or 0),
-                        'value_type': row.get('Value Type', '').strip() or 'Real',
-                    }
-            except (ValueError, TypeError) as e:
-                self._log(f"Skipping invalid scaling config on imported row: {e}")
-                continue
-            self.monitoring_manager.tag_scaling[new_row] = scaling
-            scale_widget = self.monitoring_tag_table.cellWidget(new_row, 13)
-            if scale_widget:
+                new_row = self.monitoring_tag_table.rowCount()
                 try:
-                    self._updating_tag_table = True
-                    scale_widget.checkbox.setChecked(True)
-                finally:
-                    self._updating_tag_table = False
+                    group = row.get('Group', '').strip()
+                    if group and group not in self.tag_group_names:
+                        self.tag_group_names.append(group)
+                        # A group that arrives from a load starts collapsed; the user expands it.
+                        self.collapsed_groups.add(group)
+                    self._add_monitoring_tag(
+                        tag_name=name,
+                        mode=row.get('Mode', 'Read').strip(),
+                        tag_type=row.get('Type', 'Coil').strip(),
+                        address=int(row.get('Address', 0)),
+                        count=int(row.get('Count', 1)),
+                        value_format=row.get('Format', 'U16').strip(),
+                        comment=row.get('Comment', '').strip(),
+                        enabled=str(row.get('Enabled', 'True')).strip().lower() in ('true', '1', 'yes'),
+                        group=group,
+                        expression=(row.get('Expression') or '').strip(),
+                        device=target_device,
+                    )
+                    existing_names.add((name, target_device))
+                    imported_count += 1
+                except (ValueError, KeyError) as e:
+                    self._log(f"Skipping invalid row: {e}")
+                    continue
 
+                bit_names = self._parse_bit_names(row.get('Bit Names', ''))
+                if bit_names:
+                    self.monitoring_manager.tag_bits[new_row] = bit_names
+
+                scale_enabled = str(row.get('Scale Enabled', '')).strip().lower() in ('true', '1', 'yes')
+                if not scale_enabled:
+                    continue
+                scale_mode = (row.get('Scale Mode', '') or 'linear').strip().lower()
+                try:
+                    if scale_mode == 'multiply':
+                        scaling = {
+                            'enabled': True,
+                            'mode': 'multiply',
+                            'factor': float(row.get('Factor', 1) or 1),
+                            'value_type': row.get('Value Type', '').strip() or 'Real',
+                        }
+                    else:
+                        scaling = {
+                            'enabled': True,
+                            'mode': 'linear',
+                            'raw_min': float(row.get('Raw Min', 0) or 0),
+                            'raw_max': float(row.get('Raw Max', 0) or 0),
+                            'scaled_min': float(row.get('Scaled Min', 0) or 0),
+                            'scaled_max': float(row.get('Scaled Max', 0) or 0),
+                            'value_type': row.get('Value Type', '').strip() or 'Real',
+                        }
+                except (ValueError, TypeError) as e:
+                    self._log(f"Skipping invalid scaling config on imported row: {e}")
+                    continue
+                self.monitoring_manager.tag_scaling[new_row] = scaling
+
+        finally:
+            self._tag_bulk_loading = False
+        self._tag_bulk_finish()
         if self.tag_group_names:
             self._rebuild_tag_table_grouped()
 
@@ -3054,15 +2690,11 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         except Exception as e:
             self._log(f"Error in tab change: {e}")
 
-    def _on_write_value_enter(self):
+    def _tag_write_enter(self, row):
         """Enter in a Write Value cell writes just that tag -- mirrors the Modbus Poll
         workflow of typing a value and hitting Enter, without needing to select the row
         and click Write Selected first."""
         if self._updating_tag_table:
-            return
-        sender = self.sender()
-        row = self._find_monitoring_tag_row(sender, 9)
-        if row is None:
             return
         self.monitoring_tag_table.selectRow(row)
         self.monitoring_tag_table.setCurrentCell(row, 9)
@@ -3106,14 +2738,12 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         row set the caller collected."""
         tags_to_write = []
         for row in rows:
-            mode_widget = self.monitoring_tag_table.cellWidget(row, 2)
-            write_value_widget = self.monitoring_tag_table.cellWidget(row, 9)
-
-            if not mode_widget or not write_value_widget:
+            if self._tag_model.is_header_row(row) or self._tag_model.is_bit_row(row):
                 continue
+            rec = self._tag_model.record(row)
 
-            mode = mode_widget.currentText()
-            write_value = write_value_widget.text().strip()
+            mode = rec.mode
+            write_value = (rec.write_value or "").strip()
 
             if mode != "Write":
                 self._log(f"Skipped row {row + 1}: tag is in Read mode")
@@ -3123,36 +2753,25 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 self._log(f"Skipped row {row + 1}: no write value specified")
                 continue
 
-            # Get tag details
-            name_widget = self.monitoring_tag_table.cellWidget(row, 0)
-            type_widget = self.monitoring_tag_table.cellWidget(row, 3)
-            address_widget = self.monitoring_tag_table.cellWidget(row, 4)
-            count_widget = self.monitoring_tag_table.cellWidget(row, 5)
-            format_widget = self.monitoring_tag_table.cellWidget(row, 6)
-            comment_widget = self.monitoring_tag_table.cellWidget(row, 10)
-
-            if not all([name_widget, type_widget, address_widget, count_widget, format_widget, comment_widget]):
-                continue
-                
             # Same device/unit/client attachment get_monitoring_tags() gives every tag --
             # _write_tag -> _tag_client routes through the tag's own device's link and
             # refuses any tag that carries neither a client nor a device name.
             device = self._row_device(row)
             tag = {
-                "name": name_widget.text().strip(),
+                "name": (rec.tag_name or "").strip(),
                 "mode": mode,
-                "type": type_widget.currentText(),
-                "address": address_widget.value(),
-                "count": count_widget.value(),
-                "format": format_widget.currentText(),
-                "comment": comment_widget.text().strip(),
+                "type": rec.tag_type,
+                "address": int(rec.address),
+                "count": int(rec.count),
+                "format": rec.value_format or default_format_for(rec.tag_type),
+                "comment": (rec.comment or "").strip(),
                 "write_value": write_value,
                 "row": row,
                 "device": device,
                 "unit": self._tag_device_unit(device),
                 "client": self._device_client(device),
             }
-            
+
             tags_to_write.append(tag)
 
         if not tags_to_write:
@@ -3200,16 +2819,10 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                     if success:
                         wrote_count += 1
                         timestamp = time.strftime("%H:%M:%S")
-                        # Update the Write Value column in the integrated table
-                        write_value_widget = self.monitoring_tag_table.cellWidget(tag["row"], 9)
-                        if write_value_widget:
-                            write_value_widget.setText(str(written_value))
+                        # Update the Write Value / Timestamp columns in the table
+                        self._tag_model.set_live_cell(tag["row"], 9, str(written_value))
+                        self._tag_model.set_live_cell(tag["row"], 11, timestamp)
 
-                        # Update timestamp
-                        timestamp_widget = self.monitoring_tag_table.cellWidget(tag["row"], 11)
-                        if timestamp_widget:
-                            timestamp_widget.setText(timestamp)
-                            
                         self._log(f"{write_status}: {tag['name']} at {tag['address']} = {written_value}")
                     else:
                         self._log(f"{write_status}: {tag['name']}")
@@ -3730,18 +3343,11 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
     def _set_tag_editor_enabled(self, enabled):
         """Lock the tag *configuration* columns while monitoring is active, without disabling
-        the table itself -- disabling the whole QTableWidget also blocked column resize and
-        Write Value edits, even though writing while monitoring is a supported feature."""
-        for row in range(self.monitoring_tag_table.rowCount()):
-            if row in self.monitoring_manager.group_header_rows:
-                # A group header's collapse/expand click isn't a configuration edit --
-                # setEnabled(False) would also stop Qt delivering it mouse events at all,
-                # locking every group open/closed for the whole monitoring session.
-                continue
-            for column in range(7):  # Tag Name, Group, Mode, Type, Address, Count, Format
-                widget = self.monitoring_tag_table.cellWidget(row, column)
-                if widget is not None:
-                    widget.setEnabled(enabled)
+        the table itself -- the model's flags() drop editability for the configuration
+        columns while self._tag_config_locked is set; column resize and Write Value edits
+        keep working, exactly like before."""
+        self._tag_config_locked = not enabled
+        self._tag_model.refresh_all()
         self.add_tag_btn.setEnabled(enabled)
         self.remove_tag_btn.setEnabled(enabled and bool(self._get_selected_tag_rows()))
         if hasattr(self, 'tag_offset_checkbox'):
