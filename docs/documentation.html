@@ -442,8 +442,8 @@ shows up as "0.0 and a big number" is a word-swap symptom, not a broken device.<
 <li><b>64-bit integers and double floats</b> span four registers, with the same four word
 orders plus more permutations.</li>
 <li><b>Text</b> is usually two characters per register. Which character comes first inside the
-register is again a vendor choice, which is why "ABCD" sometimes arrives as "BADK"-looking
-pairs.</li>
+register is again a vendor choice, which is why text sometimes arrives with each
+pair of characters swapped.</li>
 <li><b>Booleans inside registers</b> are common: bit 0 might mean "running", bit 3 "fault". You
 need the register map's bit list, and a hex view.</li>
 </ul>
