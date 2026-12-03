@@ -223,3 +223,10 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 notes.md
+
+# Working notes from development sessions (never part of the product)
+PROGRESS*.md
+TEST_ITEMS.md
+NOTES*.md
+REPORT*.md
+HANDOFF*.md
