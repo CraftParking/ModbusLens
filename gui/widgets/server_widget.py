@@ -654,6 +654,13 @@ class ServerWidget(QWidget):
         if "error" in error_holder or not self.server_thread.is_alive():
             detail = error_holder.get("error", "the listener exited immediately")
             QMessageBox.warning(self, "Server Failed", f"Could not start server on {host}:{port}: {detail}")
+            if self.gateway_mode and self.downstream_client is not None:
+                # The downstream serial connection was already opened above; a failed
+                # TCP listener must close it again, or the COM port stays held open by
+                # a client nothing references (Stop is still disabled, so _stop_server
+                # can't clean it up) and every retry fails to reopen the port.
+                self.downstream_client.disconnect()
+                self.downstream_client = None
             self.sim_context = None
             self.server_thread = None
             return
