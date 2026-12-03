@@ -2355,6 +2355,10 @@ to." <b>Read Code</b> selects Basic, Regular, Extended, or a single specific obj
 <p>Every function here goes through the chosen device's connection like everything else in
 ModbusLens - the device has to be connected ("... isn't connected -- connect it first"), and a
 run briefly uses its link like any other read/write.</p>
+
+<h3>Related topics</h3>
+<p><b>Raw Data</b> shows the actual request/response frames these functions produce, and
+<b>Troubleshooting</b> covers what to check when a run reports an error instead of a count.</p>
 """),
 
     ("Data Decoder", """
@@ -2383,6 +2387,11 @@ the order you typed them, independent of this dropdown, since reordering bytes d
 sense for text or packed-decimal data the way it does for a number.</p>
 <p>It doesn't block the main window (like Find Devices and Serial Discovery) - it's meant to sit
 alongside the Raw Data tab or an external datasheet while you work.</p>
+
+<h3>Related topics</h3>
+<p><b>Addressing In Depth</b> explains word order and why the same bytes read as different
+numbers; <b>Data Types and Byte Order</b> covers the theory behind each type; and <b>Raw
+Data</b> lets you watch the actual bytes arrive while you experiment here.</p>
 """),
 
     ("Multiple Windows", """
@@ -2398,6 +2407,11 @@ keeps its device list between runs; use Save Session to keep another window's de
 <li>Only one Server tab can be actively running at a time, across all open windows (see the
 Server Mode topic for why).</li>
 </ul>
+
+<h3>Related topics</h3>
+<p>See <b>Tips &amp; Safety</b> for why running writes from two windows into the same device at
+once is worth avoiding, and <b>Files and Folders</b> for what each window shares on disk
+(profiles, CSV exports, and the saved workspace are common; device lists are per-window).</p>
 """),
 
     ("Troubleshooting", """
