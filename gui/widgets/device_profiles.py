@@ -14,13 +14,15 @@ phase -- format and hosting aren't decided yet, so that tab is still a
 placeholder here.
 """
 import hashlib
+import html
 import json
 import re
 import time
 import urllib.error
 import urllib.request
 
-from PySide6.QtCore import Qt, QThread, Signal, QEvent
+from PySide6.QtCore import Qt, QThread, Signal, QEvent, QUrl
+from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton,
     QFrame, QScrollArea, QGroupBox, QMessageBox,
@@ -344,6 +346,18 @@ class ProfileCard(QFrame):
         self.double_clicked.emit()
 
 
+_ZWSP = chr(0x200B)  # zero-width space: lets a long, space-less string wrap
+
+
+def _breakable(text, chars="", step=0):
+    """`text` with invisible break points after each char in `chars` (or every `step`
+    characters), so a long URL or hash wraps instead of forcing a horizontal scrollbar. Display only:
+    copy the original string."""
+    if step:
+        return _ZWSP.join(text[i:i + step] for i in range(0, len(text), step))
+    return "".join(ch + _ZWSP if ch in chars else ch for ch in text)
+
+
 class VendorTile(QFrame):
     """A small rectangular tile for the library's first level: the manufacturer's name
     and how many maps it has, "Siemens (10)". Clicking it opens that manufacturer's maps."""
@@ -419,7 +433,7 @@ class _GroupSelectCheckBox(QCheckBox):
 class CreateProfileDialog(QDialog):
     """Create/Edit Profile: a left-hand page navigator (Profile Info / Tags /
     Datasheet) that switches the dialog's right-hand content, instead of one flat
-    form. Datasheet is still a placeholder until its actual content is defined.
+    form. Datasheet lists the documents an mbmap map was built from.
 
     `available_tags` is the live Tags tab's current rows (same shape
     `_build_tag_export_rows()` produces) -- the Tags page lets the user check which
@@ -529,7 +543,7 @@ class CreateProfileDialog(QDialog):
         self.stack = QStackedWidget()
         self.stack.addWidget(self._build_info_page())
         self.stack.addWidget(self._build_tags_page())
-        self.stack.addWidget(self._build_placeholder_page("Datasheet"))
+        self.stack.addWidget(self._build_datasheet_page())
         body.addWidget(self.stack, 1)
         outer.addLayout(body, 1)
 
@@ -818,6 +832,133 @@ class CreateProfileDialog(QDialog):
     def _set_all_tags_checked(self, checked):
         for checkbox, _tag in self._tag_checkboxes:
             checkbox.setChecked(checked)
+
+    def _profile_sources(self):
+        """The source documents recorded with this profile (an mbmap map lists the
+        datasheets it was built from); empty for hand-made profiles."""
+        mbmap_info = (self.preset or {}).get("mbmap")
+        sources = mbmap_info.get("sources") if isinstance(mbmap_info, dict) else None
+        return [s for s in (sources or []) if isinstance(s, dict)]
+
+    @staticmethod
+    def _open_source_url(url):
+        # Only ever hand http(s) links to the system browser, whatever the file says.
+        if str(url).lower().startswith(("http://", "https://")):
+            QDesktopServices.openUrl(QUrl(url))
+
+    def _build_datasheet_page(self):
+        c = self.colors
+        page = QWidget()
+        outer = QVBoxLayout(page)
+        outer.setContentsMargins(0, 0, 0, 0)
+        sources = self._profile_sources()
+        if not sources:
+            label = QLabel("No datasheet is recorded for this profile.\n\n"
+                           "Maps from the mbmap library list the documents they were built from here.")
+            label.setAlignment(Qt.AlignCenter)
+            label.setWordWrap(True)
+            label.setStyleSheet(f"color: {c.get('text_secondary', '#666')};")
+            outer.addWidget(label)
+            return page
+
+        heading = QLabel(f"Documents this map was built from ({len(sources)})")
+        heading.setStyleSheet(f"color: {c.get('text', '#000')}; font-size: 14px; font-weight: 600;")
+        outer.addWidget(heading)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        holder = QWidget()
+        column = QVBoxLayout(holder)
+        column.setContentsMargins(0, 0, 8, 0)
+        column.setSpacing(10)
+        for source in sources:
+            column.addWidget(self._build_source_card(source))
+        column.addStretch()
+        scroll.setWidget(holder)
+        outer.addWidget(scroll, 1)
+        return page
+
+    def _make_link_label(self, text, url, style):
+        """A label whose text is a real clickable link to `url` (hand cursor, underline,
+        click opens the browser). Only http(s) urls reach here, and _open_source_url checks
+        again. The text may be selected and copied as well."""
+        label = QLabel(f'<a href="{html.escape(url, quote=True)}" style="color: inherit;">'
+                       f'{html.escape(text)}</a>')
+        label.setTextFormat(Qt.RichText)
+        label.setTextInteractionFlags(Qt.TextBrowserInteraction)
+        label.setOpenExternalLinks(False)
+        label.setWordWrap(True)
+        label.setToolTip(url)
+        label.setStyleSheet(style)
+        label.linkActivated.connect(self._open_source_url)
+        return label
+
+    def _build_source_card(self, source):
+        c = self.colors
+        card = QFrame()
+        card.setStyleSheet(
+            f"QFrame#sourceCard {{ background-color: {c.get('surface', '#fff')}; "
+            f"border: 1px solid {c.get('border', '#ccc')}; border-radius: 6px; }}")
+        card.setObjectName("sourceCard")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(14, 12, 14, 12)
+        layout.setSpacing(6)
+
+        title_text = source.get("title") or source.get("url", "")
+        if source.get("url"):
+            # The title is the obvious thing to click: it opens the document too.
+            title = self._make_link_label(title_text, source["url"],
+                                          f"color: {c.get('accent', '#f5a623')}; font-size: 13px; font-weight: 600; border: none;")
+        else:
+            title = QLabel(title_text)
+            title.setWordWrap(True)
+            title.setStyleSheet(f"color: {c.get('text', '#000')}; font-size: 13px; font-weight: 600; border: none;")
+        layout.addWidget(title)
+
+        facts = []
+        if source.get("version"):
+            facts.append(f"Version {source['version']}")
+        if source.get("date"):
+            facts.append(f"dated {source['date']}")
+        if source.get("accessed"):
+            facts.append(f"read {source['accessed']}")
+        if facts:
+            line = QLabel(" \u00b7 ".join(facts))
+            line.setStyleSheet(f"color: {c.get('text_secondary', '#666')}; border: none;")
+            layout.addWidget(line)
+        if source.get("note"):
+            note = QLabel(source["note"])
+            note.setWordWrap(True)
+            note.setStyleSheet(f"color: {c.get('text', '#000')}; border: none;")
+            layout.addWidget(note)
+
+        url = source.get("url")
+        if url:
+            # A URL has no spaces, so give the label places it may break (zero-width spaces
+            # after / ? & = - _ .); the Copy button still copies the real, unchanged link.
+            link = self._make_link_label(_breakable(url, "/?&=_.-"), url,
+                                         f"color: {c.get('accent', '#f5a623')}; border: none;")
+            layout.addWidget(link)
+            buttons = QHBoxLayout()
+            open_btn = QPushButton("Open datasheet")
+            open_btn.setStyleSheet(self.button_style)
+            open_btn.setToolTip("Open this document in your web browser")
+            open_btn.clicked.connect(lambda _=False, u=url: self._open_source_url(u))
+            buttons.addWidget(open_btn)
+            copy_btn = QPushButton("Copy link")
+            copy_btn.setStyleSheet(self.button_style)
+            copy_btn.clicked.connect(lambda _=False, u=url: QGuiApplication.clipboard().setText(u))
+            buttons.addWidget(copy_btn)
+            buttons.addStretch()
+            layout.addLayout(buttons)
+        if source.get("sha256"):
+            sha = QLabel("SHA-256 of the file used: " + _breakable(source["sha256"], step=16))
+            sha.setWordWrap(True)
+            sha.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            sha.setStyleSheet(f"color: {c.get('text_secondary', '#666')}; font-size: 10px; border: none;")
+            layout.addWidget(sha)
+        return card
 
     def _build_placeholder_page(self, page_name):
         page = QWidget()

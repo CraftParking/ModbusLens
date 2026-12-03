@@ -129,6 +129,34 @@ def _scaling_fields(reg):
             "Scaled Min": _number_text(offset), "Scaled Max": _number_text(scale + offset), "Value Type": "Real"}
 
 
+_SOURCE_TEXT_FIELDS = ("title", "version", "date", "note", "accessed", "sha256")
+MAX_SOURCES = 20
+
+
+def clean_sources(doc):
+    """The documents a map was built from (its `sources` list), reduced to plain strings.
+    Only http(s) links are kept as links -- the value ends up behind an Open button, so
+    anything else (file:, javascript:, ...) is dropped -- and a source with neither a title
+    nor a link is skipped."""
+    out = []
+    sources = doc.get("sources")
+    if not isinstance(sources, list):
+        return out
+    for item in sources:
+        if not isinstance(item, dict):
+            continue
+        entry = {key: str(item[key]).strip() for key in _SOURCE_TEXT_FIELDS
+                 if item.get(key) is not None and str(item[key]).strip()}
+        url = str(item.get("url") or "").strip()
+        if url.lower().startswith(("http://", "https://")):
+            entry["url"] = url
+        if entry.get("title") or entry.get("url"):
+            out.append(entry)
+        if len(out) >= MAX_SOURCES:
+            break
+    return out
+
+
 def to_profile(doc, one_based=True, source_path=""):
     """Convert a parsed .mbmap document into a ModbusLens profile dict.
 
@@ -256,6 +284,7 @@ def to_profile(doc, one_based=True, source_path=""):
                            if k in doc},
             "notes": doc.get("notes") or [],
             "caveats": caveats,
+            "sources": clean_sources(doc),
         },
     }
     return profile, skipped
