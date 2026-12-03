@@ -127,7 +127,9 @@ class OldDevicesFileTest(unittest.TestCase):
         with open(path, "w", encoding="utf-8") as f:
             json.dump(old_devices, f)
         cls._devices_path = path
-        from gui.device_manager import DeviceManagerMixin
+        # main_window imports the bare module name `device_manager`; `gui.device_manager` would be a
+        # second copy of the module with its own class attribute, so resetting that one does nothing.
+        from device_manager import DeviceManagerMixin
         DeviceManagerMixin._devices_file_owner = None
         cls.app = _make_app()
         from gui.main_window import ModbusGUI

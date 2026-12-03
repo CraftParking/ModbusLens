@@ -24,7 +24,13 @@ class ConnectionDialogTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
         theme.apply_theme(cls.app, theme.resolve_mode(theme.load_saved_mode(), cls.app))
         from gui.main_window import ModbusGUI
-        cls.win = ModbusGUI()
+        # This window must never own devices.json (it would save its test devices there and
+        # leak them into other test classes); the app's own switch decides that in __init__.
+        os.environ["MODBUSLENS_NO_DEVICE_FILE"] = "1"
+        try:
+            cls.win = ModbusGUI()
+        finally:
+            os.environ.pop("MODBUSLENS_NO_DEVICE_FILE", None)
 
     @classmethod
     def tearDownClass(cls):
