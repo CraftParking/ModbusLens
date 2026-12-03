@@ -127,3 +127,4 @@ Conventions, Appendices A–L, PDF manual.
   serial-discovery, diagnostic-functions, data-decoder, multiple-windows, troubleshooting,
   tips-and-safety). Existing text verified accurate during audit; this is a presentation pass.
 - Then Phase 4 (drift test + website furniture), Phase 5 (verification + screenshots + PDF).
+- Phase 3 presentation pass: getting-started (updated closing pointers to Quick Start / Modbus Basics / FAQ / Settings Reference / Keyboard Shortcuts), address-table (+ Common mistakes: wrong function, writing past the map, 0-/1-based mode; + Related), raw-data (+ Related: Data Decoder, Addressing In Depth, Troubleshooting). check_docs OK, 102/102 tests, gui_write_test rc=0.

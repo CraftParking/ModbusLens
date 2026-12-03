@@ -1078,8 +1078,14 @@ Tags and Trend pens carry their own device.</li>
 <p>See the <b>Menus &amp; Toolbars</b> topic on the left for a full, step-by-step list of every
 menu and option and exactly where to find it.</p>
 
-<p>See the topics on the left for details on each part of the app, and check
-<b>Troubleshooting</b> if something isn't behaving the way you expect.</p>
+
+<h3>Where to go from here</h3>
+<p>From here, <b>Quick Start: Your First Conversation</b> walks through a first connection in a
+few minutes; the <b>Modbus Basics</b> topics at the top of the list explain how the protocol
+itself works if you have never used Modbus before; and each remaining topic on the left covers
+one part of the app in detail. If something isn't behaving the way you expect, check
+<b>Troubleshooting</b> and the <b>FAQ</b>; <b>Settings Reference</b> lists every option with its
+range and default, and <b>Keyboard Shortcuts</b> collects the key combinations in one place.</p>
 </article>
 
 <article class="doc-section" id="menus-and-toolbars">
@@ -1384,6 +1390,27 @@ each with a timestamp and color-coded so the right lines stand out: writes in bl
 events in green, errors in red, everything else in the default color. This is the first place
 to look when a write doesn't seem to take effect. The same coloring applies to System Logs and
 the Script console. <b>Ctrl+scroll wheel</b> over the log zooms its text size in and out.</p>
+
+<h3>Common mistakes</h3>
+<ul>
+<li><b>Picking the wrong function for the register type.</b> Writing coil values (0/1) to
+holding-register rows, or a single write where the device only accepts a multiple-write (or the
+reverse), is the most common cause of an "Illegal function" exception. Match the row's function
+to what the device's map actually documents.</li>
+<li><b>Writing past the device's real map.</b> The table only knows the addresses you typed; a
+write block that extends beyond the registers the device implements returns an "Illegal data
+address" exception, or worse, is silently accepted into unused space on some devices. Keep
+blocks inside the ranges from the datasheet or profile.</li>
+<li><b>Forgetting which addressing mode is selected.</b> The 0-/1-based checkbox shifts every
+row by one. If writes land one address off, this setting is the first thing to check - see
+<b>Troubleshooting</b> ("Values look exactly one address off") and <b>Addressing In Depth</b>
+for how the two conventions relate.</li>
+</ul>
+<h3>Related topics</h3>
+<p><b>Addressing In Depth</b> explains the address layers behind the numbers you type here;
+<b>Tags Monitoring</b> is the continuous-polling counterpart for watching values over time;
+<b>Writing Safely</b> covers how ModbusLens confirms and logs every write before you rely on
+one.</p>
 </article>
 
 <article class="doc-section" id="overview">
@@ -1802,6 +1829,12 @@ selection) either the TX or RX field table for <b>Copy Row(s)</b> - tab-separate
 into a spreadsheet. The raw hex line along the bottom can be click-dragged to select and copied
 directly (Ctrl+C or right-click) like any selectable text, for pasting straight into a hex viewer
 or a bug report.</p>
+
+<h3>Related topics</h3>
+<p><b>Data Decoder</b> reinterprets raw register values as different types and byte orders;
+<b>Addressing In Depth</b> explains which registers a frame is actually reading; and
+<b>Troubleshooting</b> covers what it means when the frames show exceptions or timeouts instead
+of data.</p>
 </article>
 
 <article class="doc-section" id="trend">
