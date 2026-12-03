@@ -1213,8 +1213,16 @@ class DeviceProfilesPanel(QWidget):
 
         name = str(saved.get("name") or entry.get("name") or "profile")
         path = unique_profile_path(name)
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(saved, f, indent=2)
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(saved, f, indent=2)
+        except OSError as e:
+            # Same handling as _save_current_as_profile/_edit_selected/_delete_selected:
+            # an unwritable Documents folder (full disk, permissions, a cloud-synced
+            # path) must show an error, not vanish into an unhandled slot exception
+            # with the Download button never confirming either way.
+            QMessageBox.critical(self, "Download Failed", f"Could not write profile file: {e}")
+            return
 
         self.refresh_local_profiles()
         mw = self.parent_window
