@@ -110,3 +110,4 @@ Conventions, Appendices A–L, PDF manual.
 - Phase 3: connecting-to-a-device updated (polling pace per connection: poll interval + min gap + Auto)
 - Phase 3: NEW quick-start chapter (self-contained Server-tab tutorial)
 - Phase 3: NEW keyboard-shortcuts chapter (end position, code-verified); inserter end-anchored after last data-doc-nav link
+- Phase 3: NEW files-and-folders chapter (backslash fix: forward-slash Windows paths keep the in-app string valid)

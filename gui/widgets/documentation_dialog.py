@@ -2575,6 +2575,63 @@ tab's value view, <b>double-click</b> a value cell to edit it; pressing <b>Enter
 <p>See <b>Tags Monitoring</b> for the workflows behind the Tags keys, <b>Raw Data</b> for what
 copying captures, and <b>Tips &amp; Safety</b> for why writes always ask before they send.</p>
 """),
+
+    ("Files and Folders", """
+<h2>Files and Folders</h2>
+<p>Everything ModbusLens keeps on disk lives in one of two places - a per-user <b>app-data
+folder</b> for state the app manages itself, and a <b>Profiles folder</b> under your Documents
+for files you may want to find, back up or copy by hand. Everything else (sessions, CSV files)
+is written only where you choose in a save dialog. ModbusLens never writes anywhere else, needs
+no admin rights, and can be reset by deleting the folders below.</p>
+
+<h3>The app-data folder</h3>
+<table cellspacing="6">
+<tr><td><b>OS</b></td><td><b>Location</b></td></tr>
+<tr><td>Windows</td><td><code>%APPDATA%/ModbusLens</code> (usually <code>C:/Users/&lt;you&gt;/AppData/Roaming/ModbusLens</code>; your file manager shows the same folders with backslashes)</td></tr>
+<tr><td>macOS</td><td><code>~/Library/Application Support/ModbusLens</code></td></tr>
+<tr><td>Linux</td><td><code>~/.local/share/ModbusLens</code> (XDG data home; <code>$XDG_DATA_HOME</code> is honored)</td></tr>
+</table>
+<p>Inside it:</p>
+<table cellspacing="6">
+<tr><td><b>File</b></td><td><b>What it is</b></td></tr>
+<tr><td><code>devices.json</code></td><td>The device list - names, connections, Unit IDs and Overview settings. Saved every minute and on close by the first window (see <b>Multiple Windows</b>).</td></tr>
+<tr><td><code>workspace.mlsession</code></td><td>The auto-saved workspace: the same content as <b>Save Session</b> (devices, Tags, Address Table range, Trend pages). Written atomically - a crash never leaves a half-written file behind - and restored at startup when <b>Restore Last Workspace on Startup</b> is ticked.</td></tr>
+<tr><td><code>connection_history.txt</code></td><td>The last ten connections, feeding the Recent Connections list in Connection Settings.</td></tr>
+<tr><td><code>community_submissions.json</code></td><td>Bookkeeping for profiles you submitted to the Community, so resubmitting an unchanged profile can be skipped.</td></tr>
+</table>
+
+<h3>Two other settings stores</h3>
+<ul>
+<li><b>QSettings</b> (the platform's normal settings mechanism - the registry on Windows,
+<code>~/.config/ModbusLens/ModbusLens.conf</code> on Linux, the defaults database on macOS)
+holds the small toggles: the safety warning's "don't show again" and the
+<b>Restore Last Workspace on Startup</b> switch.</li>
+<li>The <b>theme</b> choice is stored with these settings too and applied at startup
+(see <b>Menus &amp; Toolbars</b> for how a theme change is applied).</li>
+</ul>
+
+<h3>The Profiles folder</h3>
+<p>Local profiles are one JSON file per profile under
+<code>Documents/ModbusLens/Profiles</code> (the user's real Documents folder, including
+OS-level redirection if you've relocated Documents). Because they're plain files in a normal
+folder you can copy them to another PC, keep them in version control, or prune old ones by
+hand. Profiles you <b>Download</b> from the Community or the mbmap Library land here too,
+badged by origin; editing a downloaded profile turns it into an ordinary local file.</p>
+
+<h3>Files you choose</h3>
+<ul>
+<li><b>Sessions</b> (<code>.mlsession</code>) - where you pick in the Save/Load dialogs.</li>
+<li><b>CSV</b> - tag lists (<b>Export/Import CSV</b>) and live poll logs (<b>Log to CSV</b>,
+appended continuously while monitoring runs) - wherever you point the save dialog.</li>
+<li><b>mbmap maps</b> - opened from where you keep them; the library's maps are fetched from
+the project's public repository over HTTPS and are not stored locally until you download one
+as a profile.</li>
+</ul>
+
+<p>Related: <b>Menus &amp; Toolbars</b> (what goes into a session), <b>Device Profiles</b>
+(profiles and the library), and <b>Quick Start</b> if you'd rather build all of this from
+scratch.</p>
+"""),
 ]
 
 
