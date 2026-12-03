@@ -1,9 +1,49 @@
-from PySide6.QtCore import QEvent, Qt
-from PySide6.QtGui import QTextCursor, QTextDocument
+import re
+
+from PySide6.QtCore import QEvent, QRectF, QUrl, Qt
+from PySide6.QtGui import QImage, QPainter, QTextCursor, QTextDocument
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QListWidget, QTextBrowser, QPushButton, QSplitter,
     QLineEdit, QLabel, QWidget, QCheckBox,
 )
+
+from app_paths import resource_path
+
+_IMG_SRC_RE = re.compile(r'<img\s[^>]*src="([^"]+)"')
+
+
+def _diagram_image(rel_src):
+    """Render a docs/assets SVG diagram into a 2x QImage for the in-app viewer.
+
+    DOCS html uses the exact same <img src="assets/diagrams/..."> markup as the
+    website (docs/documentation.html is the reference copy of the same manual), so a
+    diagram is stored once in docs/assets/diagrams/ and both surfaces show it. From a
+    source checkout the file is found next to the repo's docs/ folder; from a PyInstaller
+    bundle the build scripts ship docs/assets/diagrams into the bundle (see build_exe.py
+    and build_appimage.py -- same resource_path pattern as assets/icon.ico). Returns
+    None when the file is missing or invalid, in which case the viewer simply shows the
+    img's alt text -- documentation stays readable, just not illustrated.
+    """
+    path = resource_path("docs", *rel_src.split("/"))
+    if not path.is_file():
+        return None
+    renderer = QSvgRenderer(str(path))
+    if not renderer.isValid():
+        return None
+    size = renderer.defaultSize()
+    if size.isEmpty():
+        return None
+    dpr = 2.0
+    image = QImage(int(size.width() * dpr), int(size.height() * dpr),
+                   QImage.Format_ARGB32_Premultiplied)
+    image.setDevicePixelRatio(dpr)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    renderer.render(painter, QRectF(0, 0, size.width(), size.height()))
+    painter.end()
+    return image
+
 
 DOCS = [
     ("What is Modbus?", """
@@ -2302,7 +2342,17 @@ class DocumentationDialog(QDialog):
 
     def _show_topic(self, row):
         if 0 <= row < len(DOCS):
-            self.viewer.setHtml(DOCS[row][1])
+            html = DOCS[row][1]
+            # Register the topic's SVG diagrams before setHtml parses the <img> tags, so
+            # layout sees real pixel sizes instead of alt-text boxes. Re-rendering on every
+            # topic switch is cheap (a few small SVGs) and keeps this correct even if
+            # setHtml ever starts clearing the resource map.
+            doc = self.viewer.document()
+            for src in _IMG_SRC_RE.findall(html):
+                image = _diagram_image(src)
+                if image is not None:
+                    doc.addResource(QTextDocument.ResourceType.ImageResource, QUrl(src), image)
+            self.viewer.setHtml(html)
             if self._navigating_full_search:
                 # A full-search jump is what triggered this topic switch -- it'll position
                 # the selection/scroll itself right after, so don't let the single-topic

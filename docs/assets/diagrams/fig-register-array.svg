@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="220" viewBox="0 0 640 220" font-family="sans-serif">
+  <rect x="1" y="1" width="638" height="218" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+  <text x="320" y="30" text-anchor="middle" font-size="14" font-weight="bold" fill="#33475b">One holding-register table, three ways of naming its entries</text>
+  <text x="112" y="62" text-anchor="middle" font-size="12" fill="#666666">offset 0</text>
+  <text x="207" y="62" text-anchor="middle" font-size="12" fill="#666666">offset 1</text>
+  <text x="302" y="62" text-anchor="middle" font-size="12" fill="#666666">offset 2</text>
+  <text x="397" y="62" text-anchor="middle" font-size="12" fill="#666666">offset 3</text>
+  <text x="492" y="62" text-anchor="middle" font-size="12" fill="#666666">offset 4</text>
+  <text x="587" y="62" text-anchor="middle" font-size="12" fill="#666666">offset 5</text>
+  <rect x="70" y="72" width="84" height="44" rx="4" fill="#ffffff" stroke="#8aa4c4"/>
+  <rect x="165" y="72" width="84" height="44" rx="4" fill="#ffffff" stroke="#8aa4c4"/>
+  <rect x="260" y="72" width="84" height="44" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="2"/>
+  <rect x="355" y="72" width="84" height="44" rx="4" fill="#ffffff" stroke="#8aa4c4"/>
+  <rect x="450" y="72" width="84" height="44" rx="4" fill="#ffffff" stroke="#8aa4c4"/>
+  <rect x="545" y="72" width="84" height="44" rx="4" fill="#ffffff" stroke="#8aa4c4"/>
+  <text x="302" y="99" text-anchor="middle" font-size="12" fill="#2a435e">value</text>
+  <text x="112" y="140" text-anchor="middle" font-size="12" fill="#666666">register 1</text>
+  <text x="207" y="140" text-anchor="middle" font-size="12" fill="#666666">register 2</text>
+  <text x="302" y="140" text-anchor="middle" font-size="12" font-weight="bold" fill="#2a435e">register 3</text>
+  <text x="397" y="140" text-anchor="middle" font-size="12" fill="#666666">register 4</text>
+  <text x="492" y="140" text-anchor="middle" font-size="12" fill="#666666">register 5</text>
+  <text x="587" y="140" text-anchor="middle" font-size="12" fill="#666666">register 6</text>
+  <text x="112" y="162" text-anchor="middle" font-size="12" fill="#666666">= 40001</text>
+  <text x="207" y="162" text-anchor="middle" font-size="12" fill="#666666">= 40002</text>
+  <text x="302" y="162" text-anchor="middle" font-size="12" font-weight="bold" fill="#2a435e">= 40003</text>
+  <text x="397" y="162" text-anchor="middle" font-size="12" fill="#666666">= 40004</text>
+  <text x="492" y="162" text-anchor="middle" font-size="12" fill="#666666">= 40005</text>
+  <text x="587" y="162" text-anchor="middle" font-size="12" fill="#666666">= 40006</text>
+  <text x="302" y="192" text-anchor="middle" font-size="12" fill="#33475b">the same entry: wire offset 2, "register 3", datasheet label 40003</text>
+  <text x="302" y="208" text-anchor="middle" font-size="12" fill="#33475b">1-based mode: type 3 | 0-based mode: type 2</text>
+</svg>

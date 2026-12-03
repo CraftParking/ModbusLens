@@ -66,6 +66,9 @@ PYINSTALLER_ARGS = [
     '--name=ModbusLens',
     '--windowed',
     f'--add-data=assets{os.pathsep}assets',
+    # In-app documentation figures (documentation_dialog._diagram_image loads them from
+    # under _MEIPASS); only the diagrams ship, not the whole docs/ website.
+    f'--add-data=docs/assets/diagrams{os.pathsep}docs/assets/diagrams',
     f'--add-data=gui{os.pathsep}gui',
     '--collect-submodules=gui',
     '--hidden-import=pymodbus',
@@ -76,6 +79,7 @@ PYINSTALLER_ARGS = [
     '--hidden-import=PySide6.QtCore',
     '--hidden-import=PySide6.QtWidgets',
     '--hidden-import=PySide6.QtGui',
+    '--hidden-import=PySide6.QtSvg',
     '--hidden-import=PySide6.QtCharts',
     '--hidden-import=PySide6.QtPrintSupport',
     '--hidden-import=PySide6.QtNetwork',
