@@ -65,6 +65,7 @@
 <a href="#data-types-and-byte-order" data-doc-nav>Data Types and Byte Order</a>
 <a href="#scaling-values" data-doc-nav>Scaling and Engineering Units</a>
 <a href="#timing-and-polling" data-doc-nav>Timing: How Fast Can I Poll?</a>
+<a href="#rs485-wiring" data-doc-nav>RS-485 Wiring and Serial Settings</a>
 <a href="#getting-started" data-doc-nav>Getting Started</a>
 <a href="#menus-and-toolbars" data-doc-nav>Menus &amp; Toolbars</a>
 <a href="#connecting-to-a-device" data-doc-nav>Connecting to a Device</a>
@@ -554,6 +555,59 @@ retry spacing (starting at 10 s, up to 60 s) so a dead device costs the healthy 
 nothing; it resumes automatically when the device answers. The current round-trip time of the
 monitoring cycle is shown in the <b>Overview</b> tab. See <b>Connecting to a Device</b> for the
 interval settings and <b>Overview</b> for the status displays.</p>
+</article>
+
+<article class="doc-section" id="rs485-wiring">
+<h2>RS-485 Wiring and Serial Settings</h2>
+<p>Most serial Modbus devices sit on an <b>RS-485</b> bus: a two-wire differential line that can
+carry dozens of devices over distances up to about 1200 m at modest baud rates. Getting the
+wiring and the settings right is what separates "the device answers instantly" from "the device
+answers sometimes".</p>
+
+<h3>The wires</h3>
+<ul>
+<li><b>A and B</b> (also labelled D0/D1, Data+/Data-, or SIA/SIB - and annoyingly, some vendors
+swap the names): the differential pair. Every device's A goes to the same wire, every B to the
+other. If a whole line stays silent, try swapping A and B once - it is the classic fix.</li>
+<li><b>Common / signal ground:</b> many installations also connect a ground reference between
+devices. It carries almost no current; it exists to keep the two wires inside their common-mode
+voltage range. Don't use it as a power ground.</li>
+<li><b>Daisy chain, not star:</b> the bus runs from device to device to device. Long stubs
+(branches) to individual devices cause reflections - an occasional-garbage symptom.</li>
+<li><b>Termination:</b> a 120 ohm resistor across A/B at each <i>physical end</i> of the line
+(and nowhere else) for longer lines or high baud rates. Missing or excessive termination shows
+up as corrupted frames at speed that vanish at low baud rates.</li>
+<li><b>Biasing:</b> weak pull-up/pull-down resistors that hold the idle line at a defined state.
+Usually built into one device or the master adapter. Without bias, some adapters hear noise as
+phantom start bits.</li>
+</ul>
+
+<h3>The settings - every one must match</h3>
+<p>Serial framing only works when both ends agree on all four parameters. ModbusLens's serial
+connection settings offer exactly these:</p>
+<table cellspacing="6">
+<tr><td><b>Setting</b></td><td><b>Usual value</b></td><td><b>Note</b></td></tr>
+<tr><td>Baud rate</td><td>9600 or 19200</td><td>Older meters often 1200-4800; modern devices up to 115200. All devices on one line share one rate.</td></tr>
+<tr><td>Data bits</td><td>8</td><td>7 survives from the ASCII era; RTU needs 8.</td></tr>
+<tr><td>Parity</td><td>Even</td><td>The Modbus spec's default is Even. None and Odd exist - all devices on the line must match.</td></tr>
+<tr><td>Stop bits</td><td>1 (2 when parity is None)</td><td>The spec's convention: with no parity, use 2 stop bits. Many devices accept either.</td></tr>
+</table>
+
+<h3>Diagnosing a serial line</h3>
+<ul>
+<li><b>No reply at all, every time:</b> wrong COM port, wrong baud, swapped A/B, or the device's
+Unit ID isn't what you think (see <b>Unit IDs</b> - ModbusLens's <b>Find Unit IDs...</b> can
+confirm).</li>
+<li><b>Replies but with CRC errors / garbled bytes:</b> mismatched parity or stop bits, bad
+termination, or noise - drop the baud rate as a test.</li>
+<li><b>Works alone, fails with others on the line:</b> termination/biasing, a star-tapped stub,
+or two devices sharing a Unit ID.</li>
+<li><b>Works for a while, then stops:</b> two masters, or a device that stops responding when
+its buffer overflows - slow the poll rate (see <b>Timing: How Fast Can I Poll?</b>).</li>
+</ul>
+<p>RS-232 point-to-point devices skip the bus wiring but use exactly the same settings table.
+See <b>Connecting to a Device</b> for the ModbusLens side and <b>Serial Discovery</b> for
+scanning a line automatically.</p>
 </article>
 
 <article class="doc-section" id="getting-started">
