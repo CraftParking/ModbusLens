@@ -30,6 +30,23 @@ interval + min gap, cycle readout, offline tests).
 - Filled in at Task 5.
 
 ## Task log
+- Task 3 DONE: per-connection "Poll interval (ms)" + "Min. gap between requests (ms)" in
+  Connection Settings (spin boxes with "Auto" special value -1 -> None -> follow global
+  Tags-tab spin / mode-default gap 0 TCP + 5 serial). Stored in connection dicts via
+  CONNECTION_FIELDS += poll_interval_ms/min_gap_ms (DEFAULT None; normalize_connection
+  int-coerces non-None); old devices.json files normalize to None and load unchanged.
+  Scheduling rebuilt per link in monitoring_manager: _link_settings (max interval across
+  a link's devices, slowest wins; max explicit gap else mode default), _link_poll due
+  times, update_monitored_data only cycles links whose next_due arrived, timer tick =
+  fastest link's interval (effective_tick_ms; = spin until schedule built, i.e. old
+  behavior at start). Cycle end advances only the links that participated
+  (_advance_link_schedule): period = cycle time + interval, per link -- same rhythm as
+  before, now per link. Min gap enforced in BOTH poll workers ({link: ms} map, sleep
+  until last request end + gap before the next wire request on that link; cached reads
+  and failures stamp too). Decision: write-mode readback keeps its fixed 1 s timer (only
+  back-off + gap apply) -- per-connection interval governs the main read cycle;
+  documented in the PR. Verified: settings/gap/due-time sanity script, 81/81 tests,
+  gui_write_test identical.
 - Task 2 DONE: offline back-off in monitoring_manager (_update_backoff/_device_backed_off
   + constants BACKOFF_AFTER=3, BACKOFF_START_S=10, BACKOFF_MAX_S=60). Trigger = 3
   consecutive "no_response" cycle statuses (a cycle where the device answered ANYTHING --
