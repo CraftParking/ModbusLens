@@ -1,8 +1,23 @@
 # Progress
-Branch: vibe/tags-table-model-view   Last update: Stage 0 complete
+Branch: vibe/tags-table-model-view   Last update: Stage 1 complete
 Repo: CraftParking/ModbusLens. Brief: `docs/handoff-tags-table.md` (also in this branch).
 
 ## Done
+- Stage 1 (TagStore + tests):
+  - `gui/tag_store.py`: pure-Python `TagStore` + `TagRecord` (`@dataclass(slots=True)`), stable
+    ids (counter never resets, so restore() can't collide), row-index access mirroring the old
+    QTableWidget row order, pop/insert move semantics matching QHeaderView.sectionMoved,
+    cluster-reorder (ungrouped first, groups in first-appearance order, relative order kept),
+    per-tag alarm/scaling/bit_names/expanded ON the record (replaces the row-keyed side dicts),
+    snapshot/restore with copied dicts.
+  - `tests/test_tag_store.py`: 30 unittest cases (add/insert/bulk/remove/move/groups/reorder/
+    bit fields/scaling/alarms/snapshot/restore/lookups) -- all pass, no Qt.
+  - `tests/test_tags_gui_characterization.py`: 8 offscreen-Qt tests locking current behavior:
+    add+capture round-trip, CSV export->import equality (incl. scaling + bit names surviving),
+    grouped order (with the discovered Ungrouped-header detail), inline bit rows expand/collapse,
+    scaling/alarm/bit-names surviving a regroup, Remove All clearing bit-row state, 0/1-based
+    address conversion, and write-refusal-by-name with no false "Successfully wrote" summary.
+    All pass on current main behavior.
 - Stage 0 (setup + baseline):
   - Qt verified working offscreen. Sandbox is not root and has no system Qt libs, so the
     required libraries (libGL/libEGL/libX11/libxcb/fontconfig/glib/...) were downloaded as
@@ -34,12 +49,19 @@ Repo: CraftParking/ModbusLens. Brief: `docs/handoff-tags-table.md` (also in this
   - Draft PR opened after Stage 0 per the brief.
 
 ## Next
-- Stage 1: `gui/tag_store.py` (pure Python `TagStore` + `TagRecord`), `tests/test_tag_store.py`
-  (plain unittest), plus offscreen-Qt characterization tests of current behavior (row capture
-  round-trip, CSV export->import equality, grouped order, bit rows, scaling/alarm across
-  regroup, write routing). Commit + push.
+- Stage 2: make the existing `QTableWidget` read/write through the store (widgets become a
+  thin view). All current features and tests still pass. Commit, push.
 
 ## Decisions (decided instead of asking; owner is away)
+- `TagRecord` uses `Optional[str] = None` for `value_format` and `device` (mirrors today's
+  "None -> type default" / "None -> open device tab" semantics) and `Optional[dict] = None`
+  for scaling/alarm/bit_names ("None = not configured", exactly like the old dicts' absence).
+- Characterization-test detail worth recording: when at least one Tag Group exists,
+  `_rebuild_tag_table_grouped` inserts a header row for the Ungrouped cluster TOO (label ""),
+  not only for named groups. Tests encode this.
+- Characterization tests patch QMessageBox statics AND suppress the write-confirm via
+  `win._write_confirm_suppressed = True` (the confirm dialog uses an instance `box.exec()`,
+  which static patches can't cover).
 - sim_server.py blocks start at address 1, not 0: pymodbus 3.16.2 (installed here) raises
   TypeError for address 0 in ModbusSequentialDataBlock. Script-only change; the registers the
   tests use (100/200/201, written values) are unaffected.
