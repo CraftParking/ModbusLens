@@ -14,12 +14,32 @@ from .write_poll_worker import WriteTagPollWorker
 class MonitoringManager:
     """Manages Tags monitoring functionality including data caching and synchronization."""
 
+    # Offline back-off: after this many consecutive no-response cycles a device is
+    # skipped by the automatic poll loop and retried only every backoff_s, doubling up
+    # to BACKOFF_MAX_S. A cycle where the device answered anything at all (online,
+    # partial, even a Modbus exception -- that's a live device talking) lifts the
+    # back-off. Manual Connect/Read never consult this state.
+    BACKOFF_AFTER = 3
+    BACKOFF_START_S = 10.0
+    BACKOFF_MAX_S = 60.0
+
     def __init__(self, parent_window):
         # Per-device poll health for the Overview tab, keyed by device name ("" = the
         # connection's own unit): ok/fail tag-read counts, last good read time, latency,
-        # last error and the latest cycle's status word.
+        # last error, the latest cycle's status word, and the offline back-off state
+        # (fail_streak / backoff_s / next_retry -- see _update_backoff).
         self.device_stats = {}
         self._cycle_device_results = {}
+        # Per-link poll scheduling (Task 3): link_key (or None for the legacy
+        # connection's own tags) -> {"interval_ms", "next_due"}. A tick only starts a
+        # cycle for links whose next_due has arrived, so a 10 s link and a 200 ms link
+        # can share one monitoring_timer without slowing each other.
+        self._link_poll = {}
+        self._cycle_links = set()
+        # Cycle-time measurement (Task 4): when the in-flight cycle started and, per
+        # link, how long the last cycle that covered it took on the wire.
+        self._cycle_start = None
+        self._link_cycle_ms = {}
         self.parent = parent_window
         self._monitoring_write_value_cache = {}
         self._monitoring_read_value_cache = {}  # Store read values for Tags monitoring
@@ -406,13 +426,24 @@ class MonitoringManager:
             self.parent._log("Safety interlock: skipped monitor tick because previous poll is still running")
             return
 
+        self._refresh_link_schedule()
+        now = time.monotonic()
+        due_links = {link for link, state in self._link_poll.items()
+                     if now >= state["next_due"]}
+        if not due_links:
+            return
+
         tags = [tag for tag in self.get_monitoring_tags()
                 if tag["mode"] == "Read" and tag["enabled"] and tag.get("client") is not None
-                and not self.parent._device_paused(tag.get("device", ""))]
+                and not self.parent._device_paused(tag.get("device", ""))
+                and not self._device_backed_off(tag.get("device", ""))
+                and tag.get("link") in due_links]
         if not tags:
             return
 
+        self._cycle_links = {tag.get("link") for tag in tags}
         self._cycle_device_results = {}
+        self._cycle_start = time.monotonic()
         self._monitoring_poll_in_progress = True
         self.parent.monitoring_timer.stop()
         self._current_poll_timestamp = time.strftime("%H:%M:%S")
@@ -423,6 +454,7 @@ class MonitoringManager:
             self.parent._reserve_range, self.parent._release_range,
             self._device_reachable, getattr(self.parent, "fast_lan_mode", False),
             shared_cache=getattr(self.parent, "_shared_read_cache", None),
+            link_gaps=self._link_gap_map(),
         )
         worker.tag_result.connect(self._on_tag_poll_result)
         worker.cycle_complete.connect(self._on_poll_cycle_complete)
@@ -537,8 +569,157 @@ class MonitoringManager:
                 status = "no_response"
             else:
                 status = "partial"
-            self.device_stats.setdefault(key, {"ok": 0, "fail": 0})["status"] = status
+            stats = self.device_stats.setdefault(key, {"ok": 0, "fail": 0})
+            stats["status"] = status
+            self._update_backoff(key, stats, status)
         self._cycle_device_results = {}
+
+    def _link_settings(self):
+        """Effective per-link polling settings: {link_key (or None for tags on the
+        legacy connection): {"interval_ms", "min_gap_ms"}}. The interval is the LARGEST
+        poll_interval_ms among the devices sharing the link (the slowest meter wins --
+        one wire, one pace), falling back to the Tags tab spin for links where no device
+        sets its own. The gap is the largest explicit min_gap_ms, falling back to the
+        mode default (0 ms TCP / 5 ms serial -- RTU needs turnaround time between
+        requests). Rebuilt on demand, so dialog edits and connect/disconnects take
+        effect from the next cycle on."""
+        spin = getattr(self.parent, "tag_monitoring_interval", None)
+        default_interval = spin.value() if spin else 1000
+        settings = {}
+
+        def entry(link):
+            return settings.setdefault(link, {"interval_ms": None, "min_gap_ms": None})
+
+        for device in self.parent.tag_devices:
+            link = self.parent._device_link_key(device["name"])
+            conn = self.parent._device_connection(device["name"])
+            e = entry(link)
+            if conn.get("poll_interval_ms") is not None:
+                e["interval_ms"] = max(e["interval_ms"] or 0, conn["poll_interval_ms"])
+            if conn.get("min_gap_ms") is not None:
+                e["min_gap_ms"] = max(e["min_gap_ms"] or 0, conn["min_gap_ms"])
+            elif e["min_gap_ms"] is None:
+                e["min_gap_ms"] = 5 if conn["mode"] == "serial" else 0
+        # The legacy connection (tags with no device set) always gets an entry, so its
+        # tags keep their own due time even when no device is configured.
+        legacy = entry(None)
+        if legacy["min_gap_ms"] is None:
+            legacy["min_gap_ms"] = 0
+        for e in settings.values():
+            if e["interval_ms"] is None:
+                e["interval_ms"] = default_interval
+        return settings
+
+    def _refresh_link_schedule(self):
+        """Sync _link_poll with the current devices (O(devices), every tick): update each
+        link's interval, keep its next_due stamp, drop links that no longer exist."""
+        settings = self._link_settings()
+        now = time.monotonic()
+        for link in list(self._link_poll):
+            if link not in settings:
+                del self._link_poll[link]
+        for link, e in settings.items():
+            state = self._link_poll.setdefault(link, {"next_due": now})
+            state["interval_ms"] = e["interval_ms"]
+
+    def effective_tick_ms(self):
+        """What monitoring_timer should tick with: the FASTEST link's interval, since
+        each tick checks per-link due times and only polls the links that are due (a
+        slower link simply isn't due yet). Falls back to the Tags tab spin while
+        monitoring is off or nothing has been scheduled yet -- which is exactly the old
+        single-interval behavior."""
+        spin = getattr(self.parent, "tag_monitoring_interval", None)
+        base = spin.value() if spin else 1000
+        if not self.parent.monitoring_active or not self._link_poll:
+            return base
+        return min(state["interval_ms"] for state in self._link_poll.values())
+
+    def _link_gap_map(self):
+        """{link_key: min_gap_ms} for the poll workers -- only links with a real gap."""
+        return {link: e["min_gap_ms"] for link, e in self._link_settings().items()
+                if e["min_gap_ms"]}
+
+    def _update_cycle_readout(self):
+        """Feed the 'Cycle ...' label next to the Tags tab's interval spin box: the last
+        finished cycle's wire time, the achieved poll rate for the fastest link (period
+        = its interval + the cycle time it experiences), and a warning when that link's
+        interval is shorter than the cycle -- i.e. the user has asked for a pace the wire
+        time can't deliver. No-op (label untouched) when monitoring isn't running."""
+        label = getattr(self.parent, "_cycle_readout_label", None)
+        if label is None or not self.parent.monitoring_active:
+            return
+        candidates = [(link, ms, self._link_poll[link]["interval_ms"])
+                      for link, ms in self._link_cycle_ms.items()
+                      if self._link_poll.get(link, {}).get("interval_ms") is not None]
+        if not candidates:
+            return
+        # The "fastest" link is the one with the shortest full period (cycle + its own
+        # interval) -- that's the rate the label reports, and the link whose interval
+        # vs cycle time comparison makes sense for the warning.
+        link, cycle_ms, interval_ms = min(candidates, key=lambda item: item[1] + item[2])
+        period_ms = cycle_ms + interval_ms
+        text = f"Cycle {cycle_ms:.0f} ms · {1000.0 / period_ms:.1f} polls/s"
+        warn = interval_ms < cycle_ms
+        if warn:
+            text += "  (interval shorter than the cycle time)"
+        label.setText(text)
+        colors = getattr(self.parent, "_c", None) or {}
+        label.setStyleSheet("color: {}; font-weight: normal;".format(
+            colors.get("log_warning", "#EF6C00") if warn else colors.get("text_secondary", "#666666")))
+
+    def _advance_link_schedule(self):
+        """After a cycle: each link it covered is next due interval_ms after the cycle's
+        END -- the same quiet-gap-after-the-cycle rhythm the old global timer had
+        (period = cycle time + interval), now per link. Links not in the cycle keep
+        waiting for their own due time."""
+        now = time.monotonic()
+        for link in self._cycle_links:
+            state = self._link_poll.get(link)
+            if state:
+                state["next_due"] = now + state["interval_ms"] / 1000.0
+        self._cycle_links = set()
+
+    def _update_backoff(self, key, stats, status):
+        """Offline back-off bookkeeping, driven by the per-device cycle status word. A
+        no_response cycle extends the failure streak; from BACKOFF_AFTER consecutive
+        ones the device is only retried every backoff_s (10 s, doubling to 60 s). Any
+        cycle where the device answered -- even with a Modbus exception, which still
+        proves a live responder -- resets the streak and lifts the back-off. "busy"
+        results never get here (interlock contention says nothing about the device), and
+        a backed-off device skipped by the poll filter produces no results at all, so
+        its state simply persists until its next actual attempt."""
+        if status == "no_response":
+            streak = stats.get("fail_streak", 0) + 1
+            stats["fail_streak"] = streak
+            if streak < self.BACKOFF_AFTER:
+                return
+            was = stats.get("backoff_s") or 0.0
+            delay = self.BACKOFF_START_S if not was else min(was * 2, self.BACKOFF_MAX_S)
+            stats["backoff_s"] = delay
+            stats["next_retry"] = time.time() + delay
+            if not was:
+                self.parent._log(f"{key}: no response {streak} cycles in a row -- backing off, "
+                                 f"retrying every {delay:.0f} s")
+            elif delay != was:
+                self.parent._log(f"{key}: still no response -- retry interval now {delay:.0f} s")
+        else:
+            if stats.get("backoff_s"):
+                self.parent._log(f"{key}: responding again -- back-off lifted")
+            stats["fail_streak"] = 0
+            stats.pop("backoff_s", None)
+            stats.pop("next_retry", None)
+
+    def _device_backed_off(self, device):
+        """True while `device` is in its offline back-off window: it has hit
+        BACKOFF_AFTER consecutive no-response cycles and time.time() hasn't reached its
+        next_retry stamp yet. The automatic poll loops (read and write mode) filter such
+        devices out so their timeouts never delay healthy devices; once next_retry
+        arrives the device is polled again, which either lifts the back-off (first
+        success) or doubles the interval. Manual Connect/Read never call this."""
+        stats = self.device_stats.get(device or "")
+        if not stats or not stats.get("backoff_s"):
+            return False
+        return time.time() < stats.get("next_retry", 0)
 
     def _on_poll_device_unreachable(self, device=""):
         who = f"{device} unreachable" if device else "device unreachable"
@@ -572,8 +753,18 @@ class MonitoringManager:
         self._retire_worker(self._poll_worker)
         self._poll_worker = None
         self._monitoring_poll_in_progress = False
+        if self._cycle_start is not None:
+            # The cycle's wire time is shared by every link it covered -- they were
+            # served by that one worker run. A link absent from this cycle keeps its
+            # previous measurement.
+            cycle_ms = (time.monotonic() - self._cycle_start) * 1000.0
+            for link in self._cycle_links:
+                self._link_cycle_ms[link] = cycle_ms
+            self._cycle_start = None
         self._commit_device_cycle()
+        self._advance_link_schedule()
         self._update_calc_tags()
+        self._update_cycle_readout()
 
         # Only treat this as a lost-connection-style failure (and count toward auto-stop)
         # when every tag failed -- a single bad tag (e.g. a newly added one with a bad
@@ -590,7 +781,7 @@ class MonitoringManager:
             self._monitoring_failure_count = 0
 
         if self.parent.monitoring_active:
-            self.parent.monitoring_timer.start()
+            self.parent.monitoring_timer.start(self.effective_tick_ms())
 
     def update_write_tag_values(self):
         """Launch one Write-mode Tags poll cycle on a background WriteTagPollWorker
@@ -607,12 +798,11 @@ class MonitoringManager:
         if self._write_poll_in_progress:
             self.parent._log("Safety interlock: skipped write-tag poll because previous poll is still running")
             return
-        if self.parent._modbus_busy:
-            return
 
         tags = [tag for tag in self.get_monitoring_tags()
                 if tag["mode"] == "Write" and tag["enabled"] and tag.get("client") is not None
-                and not self.parent._device_paused(tag.get("device", ""))]
+                and not self.parent._device_paused(tag.get("device", ""))
+                and not self._device_backed_off(tag.get("device", ""))]
         if not tags:
             return
 
@@ -623,6 +813,7 @@ class MonitoringManager:
         worker = WriteTagPollWorker(
             tags, self.parent.modbus, self.parent._tag_user_address_to_offset, self.parent._read_tag_value,
             self.parent._validate_tag_request, self.parent._reserve_range, self.parent._release_range,
+            link_gaps=self._link_gap_map(),
         )
         worker.tag_result.connect(self._on_write_tag_poll_result)
         worker.cycle_complete.connect(self._on_write_poll_cycle_complete)
