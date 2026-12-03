@@ -62,6 +62,7 @@
 <a href="#modbus-data-model" data-doc-nav>The Four Data Tables</a>
 <a href="#function-codes" data-doc-nav>Function Codes and Exception Responses</a>
 <a href="#addressing-basics" data-doc-nav>Addressing Basics</a>
+<a href="#data-types-and-byte-order" data-doc-nav>Data Types and Byte Order</a>
 <a href="#getting-started" data-doc-nav>Getting Started</a>
 <a href="#menus-and-toolbars" data-doc-nav>Menus &amp; Toolbars</a>
 <a href="#connecting-to-a-device" data-doc-nav>Connecting to a Device</a>
@@ -402,6 +403,59 @@ trust the mapping or write anything.</li>
 value - possibly a setpoint on real equipment. See <b>Writing Safely</b> before your first
 write, and <b>Data Types and Byte Order</b> for why even a correctly-addressed 16-bit read can
 still look like garbage.</p>
+</article>
+
+<article class="doc-section" id="data-types-and-byte-order">
+<h2>Data Types and Byte Order</h2>
+<p>Modbus's native data type is exactly one thing: the <b>16-bit register</b>, plus the single
+bit. Everything else - temperatures, 32-bit counters, floating-point values, text - is built by
+the device maker out of consecutive registers, and the protocol never tells you how. Reading a
+correct address and still seeing nonsense almost always means the <i>type</i> or the <i>byte
+order</i> is wrong, not the connection.</p>
+
+<h3>One register, two readings</h3>
+<p>A register is 16 bits. As an <b>unsigned</b> integer it runs 0-65535; as a <b>signed</b>
+integer the same bits run -32768 to 32767. 0xFFFF is either 65535 or -1. If a value that should
+go slightly negative shows up as something near 65535 (or vice versa), the device meant it
+signed and your viewer read it unsigned.</p>
+
+<h3>Two registers, four orders</h3>
+<p>A 32-bit value spans two registers. The protocol sends register N, then N+1 - but which
+<i>half</i> of the value goes in which register, and how the two bytes inside each register are
+laid out, is a vendor choice. With bytes named A (most significant) through D (least
+significant), the value 0x12345678 (= 305,419,896) can appear as:</p>
+
+<table cellspacing="6">
+<tr><td><b>Name</b></td><td><b>Register N</b></td><td><b>Register N+1</b></td><td><b>Character</b></td></tr>
+<tr><td>ABCD (big-endian)</td><td>0x1234</td><td>0x5678</td><td>The "normal" order, most common</td></tr>
+<tr><td>CDAB (word swap)</td><td>0x5678</td><td>0x1234</td><td>Very common on some device families</td></tr>
+<tr><td>BADC (byte swap per word)</td><td>0x3412</td><td>0x7856</td><td>Uncommon, but real</td></tr>
+<tr><td>DCBA (little-endian)</td><td>0x7856</td><td>0x1234</td><td>Rare</td></tr>
+</table>
+
+<p>The same four layouts apply to IEEE-754 floats. The float 1.0 is 0x3F800000, so it reads as
+registers <b>0x3F80, 0x0000</b> in ABCD and <b>0x0000, 0x3F80</b> in CDAB - a value of 1.0 that
+shows up as "0.0 and a big number" is a word-swap symptom, not a broken device.</p>
+
+<h3>Larger and stranger types</h3>
+<ul>
+<li><b>64-bit integers and double floats</b> span four registers, with the same four word
+orders plus more permutations.</li>
+<li><b>Text</b> is usually two characters per register. Which character comes first inside the
+register is again a vendor choice, which is why "ABCD" sometimes arrives as "BADK"-looking
+pairs.</li>
+<li><b>Booleans inside registers</b> are common: bit 0 might mean "running", bit 3 "fault". You
+need the register map's bit list, and a hex view.</li>
+</ul>
+
+<h3>Tools for sorting it out</h3>
+<p>ModbusLens shows the raw bytes behind every value in the Address Table's <b>Raw (Hex)</b>
+column and, in full transaction detail, in the <b>Raw Data</b> tab. The <b>Data Decoder</b> tab
+re-interprets a block of registers as different types, byte orders and bit layouts side by side,
+so you can find the interpretation that makes physical sense - then use the Address Table or
+Tags with that reading. For values over time, <b>Trend</b> graphs whatever decoding you settled
+on. See also <b>Scaling and Engineering Units</b> for the "right value, wrong decimal point"
+problem.</p>
 </article>
 
 <article class="doc-section" id="getting-started">
