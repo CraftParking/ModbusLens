@@ -66,9 +66,34 @@ Repo: CraftParking/ModbusLens. Brief: `docs/handoff-tags-table.md` (also in this
   - Draft PR opened after Stage 0 per the brief.
 
 ## Next
-- Stage 3: swap the view -- `QTableView` + `TagTableModel` + delegates; group headers, bit
-  rows, selection/highlight, drag-reorder, device filter, collapse/expand, column widths,
-  zoom, themes; port every `cellWidget(` call site. Commit/push per feature.
+- Stage 3 feature 2: wire the new view into ModbusGUI (swap `TagTableWidget` out) and port
+  every `cellWidget(` call site (50 main_window / 22 monitoring_manager / 6 device_manager)
+  to store/model reads; add the row-based edit hooks the model calls.
+- Then: live-path perf (visible-row updates), Stage 4 writes, Stage 5 verification/cleanup.
+
+## Stage-3 progress (feature 1 done)
+- NEW `gui/tags_table_view.py`: `TagTableModel(QAbstractTableModel)` over the TagStore with
+  a flat display layout (entries: None=tag row, ("header", group_key), ("bit", parent, bit));
+  `TagTableView(QTableView)` (row-header drag reorder + drop indicator, Delete/Ctrl+C
+  shortcuts, click-on-header-row toggles collapse, 30px rows -- measured from the old table);
+  one `TagCellDelegate` (editors on demand: combos/spins/line edits, centered checkbox paint
+  for Scale/Enabled, expression-error border role, Enter-only commit for Write cells via
+  `_WriteLineEdit`). Model tracks the open editor so live poll updates skip the focused cell
+  (replaces the old read_value `hasFocus()` check).
+- NEW `tests/test_tags_table_model.py`: 39 tests against a fake main window (real TagStore),
+  all pass. Full suite still green: 30 tag_store + 8 characterization + 39 model = 77.
+- Model->main-window hook contract (to implement in feature 2): attrs tag_store,
+  monitoring_manager (tag_groups/tag_bits/group_header_rows/tag_bit_rows/expanded_bit_tags),
+  tag_group_names, collapsed_groups, tag_address_one_based; methods _colors(),
+  _get_input_style(), _tag_device_entries(), _tag_row_qualifies_for_bit_expansion(row),
+  _tag_count_editor_bounds(row), _update_tag_name_column_width(), _toggle_tag_group_collapsed,
+  _move_tag_row, _on_tag_row_header_clicked, _remove_monitoring_tag, _copy_tag_rows, and the
+  edit hooks _tag_name_edited/_tag_group_selected/_tag_mode_selected/_tag_type_selected/
+  _tag_address_committed/_tag_count_committed/_tag_format_selected/_tag_write_enter/
+  _tag_enabled_toggled/_tag_scale_toggled/_tag_device_selected/_tag_expression_edited/
+  _bit_name_edited/_bit_write_enter.
+- The model does NOT mutate mgr.tag_bits via the hook only: bit-name edits update
+  tag_bits[parent][str(bit)] directly in setData, then call _bit_name_edited for side effects.
 
 ## Stage-2 notes for Stage 3
 - Move semantics: `_move_tag_row` currently removes the store record and re-adds it, which
@@ -79,6 +104,18 @@ Repo: CraftParking/ModbusLens. Brief: `docs/handoff-tags-table.md` (also in this
   per-handler sync exists yet; the model will invert this (edits write the store).
 
 ## Decisions (decided instead of asking; owner is away)
+- Stage 3: Calc-mode "disabled" cells keep ItemIsEnabled+Selectable (so clicking them still
+  selects the row, like the old disabled widget propagating clicks to the table) and are
+  greyed via ForegroundRole #888888 instead of setEnabled(False).
+- Stage 3: checkable cells (Scale/Enabled) are ItemIsUserCheckable but NOT ItemIsEditable --
+  no stray text editor on double-click; checkbox toggles via the standard check-state path.
+- Stage 3: row height fixed at 30px (measured from the old QTableWidget: widget sizeHint 28
+  + margins) so the swap preserves the visual row geometry.
+- Stage 3: combo editors commit on selection (currentIndexChanged -> commitData+closeEditor,
+  matching the old currentTextChanged immediacy); spin editors commit on editingFinished
+  (Enter or focus-out); Write Value uses a custom QLineEdit whose Enter fires the one-shot
+  write hook, while plain commit (focus-out) only stores the text -- identical to the old
+  returnPressed vs. capture-read-through split.
 - `TagRecord` uses `Optional[str] = None` for `value_format` and `device` (mirrors today's
   "None -> type default" / "None -> open device tab" semantics) and `Optional[dict] = None`
   for scaling/alarm/bit_names ("None = not configured", exactly like the old dicts' absence).
