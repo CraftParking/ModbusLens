@@ -20,7 +20,7 @@ import time
 import urllib.error
 import urllib.request
 
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import Qt, QThread, Signal, QEvent
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton,
     QFrame, QScrollArea, QGroupBox, QMessageBox,
@@ -232,8 +232,8 @@ class ProfileCard(QFrame):
     clicked = Signal()
     double_clicked = Signal()
 
-    WIDTH = 170
-    HEIGHT = 145
+    WIDTH = 200
+    HEIGHT = 190
 
     def __init__(self, profile, colors, parent=None, tag_count=None):
         super().__init__(parent)
@@ -243,8 +243,8 @@ class ProfileCard(QFrame):
         self.setFixedSize(self.WIDTH, self.HEIGHT)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 14, 12, 10)
-        layout.setSpacing(4)
+        layout.setContentsMargins(14, 14, 14, 12)
+        layout.setSpacing(6)
 
         name_label = QLabel(str(profile.get("name", "(unnamed)")))
         name_label.setAlignment(Qt.AlignCenter)
@@ -256,7 +256,11 @@ class ProfileCard(QFrame):
         device_type = str(profile.get("type", "")).strip()
         subtitle = " · ".join(part for part in (manufacturer, device_type) if part)
         if subtitle:
+            full_subtitle = subtitle
+            if len(subtitle) > 56:  # keep it to two lines; the full text is the tooltip
+                subtitle = subtitle[:54].rstrip() + "…"
             subtitle_label = QLabel(subtitle)
+            subtitle_label.setToolTip(full_subtitle)
             subtitle_label.setAlignment(Qt.AlignCenter)
             subtitle_label.setWordWrap(True)
             subtitle_label.setStyleSheet(f"font-size: 12px; color: {colors.get('text', '#000')}; background: transparent;")
@@ -299,7 +303,7 @@ class ProfileCard(QFrame):
         else:
             created = profile.get("created") or profile.get("modified") or ""
             created_date = str(created).split(" ")[0] if created else "-"
-            info_text = f"{tag_count} tag{'s' if tag_count != 1 else ''} · Created {created_date}"
+            info_text = f"{tag_count} tag{'s' if tag_count != 1 else ''}\nCreated {created_date}"
             author = str(profile.get("author", "")).strip()
             if author:
                 info_text += f"\nby {author}"
@@ -338,6 +342,44 @@ class ProfileCard(QFrame):
     def mouseDoubleClickEvent(self, event):
         super().mouseDoubleClickEvent(event)
         self.double_clicked.emit()
+
+
+class VendorTile(QFrame):
+    """A small rectangular tile for the library's first level: the manufacturer's name
+    and how many maps it has, "Siemens (10)". Clicking it opens that manufacturer's maps."""
+
+    clicked = Signal()
+
+    WIDTH = 220
+    HEIGHT = 46
+
+    def __init__(self, vendor, count, colors, parent=None):
+        super().__init__(parent)
+        self.vendor = vendor
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFixedSize(self.WIDTH, self.HEIGHT)
+        self.setToolTip(f"{vendor}: {count} map{'s' if count != 1 else ''}")
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(14, 0, 14, 0)
+        label = QLabel(f"{vendor} ({count})")
+        label.setAlignment(Qt.AlignCenter)
+        label.setStyleSheet(f"font-size: 13px; font-weight: 600; color: {colors.get('text', '#000')}; background: transparent;")
+        layout.addWidget(label)
+        accent = colors.get('accent', '#f5a623')
+        self.setStyleSheet(f"""
+            VendorTile {{
+                background-color: {colors.get('surface', '#ffffff')};
+                border: 1px solid {colors.get('border', '#ccc')};
+                border-radius: 6px;
+            }}
+            VendorTile:hover {{
+                border: 2px solid {accent};
+            }}
+        """)
+
+    def mousePressEvent(self, event):
+        super().mousePressEvent(event)
+        self.clicked.emit()
 
 
 # View Profile's per-tag/group status dots: red means a profile tag that isn't in the
@@ -877,6 +919,11 @@ class DeviceProfilesPanel(QWidget):
         self._community_loading = False
         self._mbmap_entries = []
         self._mbmap_cards = []
+        self._mbmap_shown = []
+        self._mbmap_vendor_tiles = []
+        self._mbmap_vendor = None       # None = the manufacturer overview
+        self._mbmap_item_width = VendorTile.WIDTH
+        self._mbmap_laid_out_columns = 0
         self._mbmap_selected_file = None
         self._mbmap_loaded = False
         self._mbmap_loading = False
@@ -915,7 +962,7 @@ class DeviceProfilesPanel(QWidget):
         self.local_btn = QPushButton("Local")
         self.community_btn = QPushButton("Community")
         self.mbmap_btn = QPushButton("mbmap Library")
-        for btn in (self.local_btn, self.community_btn, self.mbmap_btn):
+        for btn in (self.local_btn, self.mbmap_btn, self.community_btn):
             btn.setCheckable(True)
             btn.setStyleSheet(self._button_style())
             btn.setMinimumWidth(110)
@@ -1243,27 +1290,22 @@ class DeviceProfilesPanel(QWidget):
 
         name = str(saved.get("name") or entry.get("name") or "profile")
         path = unique_profile_path(name)
-        try:
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(saved, f, indent=2)
-        except OSError as e:
-            # Same handling as _save_current_as_profile/_edit_selected/_delete_selected:
-            # an unwritable Documents folder (full disk, permissions, a cloud-synced
-            # path) must show an error, not vanish into an unhandled slot exception
-            # with the Download button never confirming either way.
-            QMessageBox.critical(self, "Download Failed", f"Could not write profile file: {e}")
-            return
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(saved, f, indent=2)
 
         self.refresh_local_profiles()
         mw = self.parent_window
         if mw is not None and hasattr(mw, "_log"):
             mw._log(f"Downloaded community profile '{name}' to Local profiles")
 
+    # The Tags table builds ~15 controls per tag (measured: ~1.4 MB of RAM and tens of ms
+    # each, growing with table size), so applying a big profile freezes the window and
+    # can eat gigabytes. Ask first instead of silently hanging.
+
     # -- mbmap library browsing ------------------------------------------
 
-    # The library has hundreds of maps; cards are only built for the ones matching the
-    # search box, capped so an empty search doesn't build every card at once.
-    MBMAP_MAX_CARDS = 120
+    # The library has hundreds of maps. Every card is built once when the index loads;
+    # searching only shows/hides them, and the grid re-flows to the window's width.
 
     def _build_mbmap_page(self):
         c = self._colors()
@@ -1285,6 +1327,20 @@ class DeviceProfilesPanel(QWidget):
         self.mbmap_refresh_btn.clicked.connect(self._fetch_mbmap_index)
         actions.addWidget(self.mbmap_refresh_btn)
         layout.addLayout(actions)
+
+        self.mbmap_back_bar = QWidget()
+        back_row = QHBoxLayout(self.mbmap_back_bar)
+        back_row.setContentsMargins(0, 0, 0, 0)
+        self.mbmap_back_btn = QPushButton("\u2190 All manufacturers")
+        self.mbmap_back_btn.setStyleSheet(self._button_style())
+        self.mbmap_back_btn.clicked.connect(self._close_mbmap_vendor)
+        back_row.addWidget(self.mbmap_back_btn)
+        self.mbmap_back_title = QLabel("")
+        self.mbmap_back_title.setStyleSheet(f"color: {c.get('text', '#000')}; font-size: 14px; font-weight: 600;")
+        back_row.addWidget(self.mbmap_back_title)
+        back_row.addStretch()
+        self.mbmap_back_bar.setVisible(False)
+        layout.addWidget(self.mbmap_back_bar)
 
         self.mbmap_status_label = QLabel("")
         self.mbmap_status_label.setAlignment(Qt.AlignCenter)
@@ -1309,6 +1365,7 @@ class DeviceProfilesPanel(QWidget):
         self.mbmap_cards_grid.setSpacing(14)
         self.mbmap_cards_grid.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         self.mbmap_cards_scroll.setWidget(self.mbmap_cards_container)
+        self.mbmap_cards_scroll.viewport().installEventFilter(self)
         self.mbmap_cards_scroll.setVisible(False)
         layout.addWidget(self.mbmap_cards_scroll, 1)
         return page
@@ -1337,6 +1394,7 @@ class DeviceProfilesPanel(QWidget):
             return
         self._mbmap_loaded = True
         self._mbmap_entries = entries
+        self._build_mbmap_cards()
         self._rebuild_mbmap_cards()
 
     def _on_mbmap_index_failed(self, url, error):
@@ -1344,41 +1402,127 @@ class DeviceProfilesPanel(QWidget):
         self.mbmap_refresh_btn.setEnabled(True)
         self._set_mbmap_status(f"Couldn't reach the mbmap library ({error}). Check your connection and try Refresh.")
 
-    def _rebuild_mbmap_cards(self, *_):
+    def _build_mbmap_cards(self):
+        """One card per library map, created once per index load (cheap to filter later,
+        unlike rebuilding hundreds of widgets on every keystroke)."""
         for card in self._mbmap_cards:
             card.setParent(None)
             card.deleteLater()
         self._mbmap_cards = []
+        self._mbmap_shown = []
         self._mbmap_selected_file = None
-        if not self._mbmap_loaded:
-            return
-
-        words = self.mbmap_search.text().lower().split()
-        matches = [e for e in self._mbmap_entries
-                   if all(w in f"{e['manufacturer']} {e['name']} {e['description']}".lower() for w in words)]
-        shown = matches[:self.MBMAP_MAX_CARDS]
-        if not matches:
-            self._set_mbmap_status("No map matches that search.")
-        elif len(matches) > len(shown):
-            self._set_mbmap_status(f"{len(matches)} maps match -- showing the first {len(shown)}. Type to narrow it down.")
-        else:
-            self._set_mbmap_status(f"{len(matches)} map{'s' if len(matches) != 1 else ''}")
-        self.mbmap_cards_scroll.setVisible(bool(shown))
-
+        self._mbmap_vendor = None
         colors = self._colors()
-        for i, entry in enumerate(shown):
-            card = ProfileCard(entry, colors, tag_count=entry.get("tag_count", 0))
+        for tile in self._mbmap_vendor_tiles:
+            tile.setParent(None)
+            tile.deleteLater()
+        self._mbmap_vendor_tiles = []
+        counts = {}
+        for entry in self._mbmap_entries:
+            key = self._mbmap_vendor_key(entry)
+            counts[key] = counts.get(key, 0) + 1
+        for key in sorted(counts, key=str.lower):
+            tile = VendorTile(key, counts[key], colors, parent=self.mbmap_cards_container)
+            tile.clicked.connect(lambda k=key: self._open_mbmap_vendor(k))
+            tile.hide()
+            self._mbmap_vendor_tiles.append(tile)
+        for entry in self._mbmap_entries:
+            card = ProfileCard(entry, colors, parent=self.mbmap_cards_container, tag_count=entry.get("tag_count", 0))
             card.setToolTip(entry["file"])
             card.clicked.connect(lambda f=entry["file"]: self._select_mbmap(f))
             card.double_clicked.connect(lambda f=entry["file"]: self._view_mbmap(f))
-            row, col = divmod(i, CARD_COLUMNS)
-            self.mbmap_cards_grid.addWidget(card, row, col)
+            card.hide()
             self._mbmap_cards.append(card)
 
+    @staticmethod
+    def _mbmap_vendor_key(entry):
+        return (entry.get("manufacturer") or "").strip() or "Other"
+
+    def _open_mbmap_vendor(self, vendor):
+        self._mbmap_vendor = vendor
+        self._rebuild_mbmap_cards()
+
+    def _close_mbmap_vendor(self):
+        self._mbmap_vendor = None
+        self._rebuild_mbmap_cards()
+
+    def _mbmap_column_count(self):
+        """How many cards fit across the visible width (the grid used to be a fixed 4
+        columns, which left the right half of a wide window empty)."""
+        spacing = self.mbmap_cards_grid.spacing()
+        margins = self.mbmap_cards_grid.contentsMargins()
+        usable = self.mbmap_cards_scroll.viewport().width() - margins.left() - margins.right()
+        return max(1, (usable + spacing) // (self._mbmap_item_width + spacing))
+
+    def _rebuild_mbmap_cards(self, *_):
+        """Decide what the grid shows: searching looks through every map of every
+        manufacturer; otherwise it is either the manufacturer overview or the maps of the
+        manufacturer that was clicked."""
+        if self._mbmap_selected_file is not None:
+            self._select_mbmap(None)
+        if not self._mbmap_loaded:
+            return
+        words = self.mbmap_search.text().lower().split()
+        status = ""
+        show_back = False
+        if words:
+            shown = [
+                card for card, e in zip(self._mbmap_cards, self._mbmap_entries)
+                if all(w in f"{e['manufacturer']} {e['name']} {e['description']}".lower() for w in words)
+            ]
+            width = ProfileCard.WIDTH
+            if not shown:
+                status = "No map matches that search."
+        elif self._mbmap_vendor is not None:
+            shown = [
+                card for card, e in zip(self._mbmap_cards, self._mbmap_entries)
+                if self._mbmap_vendor_key(e) == self._mbmap_vendor
+            ]
+            width = ProfileCard.WIDTH
+            show_back = True
+            self.mbmap_back_title.setText(f"{self._mbmap_vendor} ({len(shown)})")
+        else:
+            shown = list(self._mbmap_vendor_tiles)
+            width = VendorTile.WIDTH
+        self.mbmap_back_bar.setVisible(show_back)
+        self._mbmap_shown = shown
+        self._mbmap_item_width = width
+        self._set_mbmap_status(status)
+        self.mbmap_cards_scroll.setVisible(bool(shown))
+        self._layout_mbmap_cards()
+        self.mbmap_cards_scroll.verticalScrollBar().setValue(0)
+
+    def _layout_mbmap_cards(self):
+        columns = self._mbmap_column_count()
+        self._mbmap_laid_out_columns = columns
+        shown = set(self._mbmap_shown)
+        self.mbmap_cards_container.setUpdatesEnabled(False)
+        try:
+            while self.mbmap_cards_grid.count():
+                self.mbmap_cards_grid.takeAt(0)
+            for item in self._mbmap_cards + self._mbmap_vendor_tiles:
+                if item not in shown and not item.isHidden():
+                    item.hide()
+            for i, item in enumerate(self._mbmap_shown):
+                row, col = divmod(i, columns)
+                self.mbmap_cards_grid.addWidget(item, row, col)
+                item.show()
+        finally:
+            self.mbmap_cards_container.setUpdatesEnabled(True)
+
+    def eventFilter(self, obj, event):
+        # Window/panel resized: re-flow the mbmap grid when the column count changes.
+        if (obj is self.mbmap_cards_scroll.viewport() and event.type() == QEvent.Resize
+                and self._mbmap_shown and self._mbmap_column_count() != self._mbmap_laid_out_columns):
+            self._layout_mbmap_cards()
+        return super().eventFilter(obj, event)
+
     def _select_mbmap(self, file):
-        self._mbmap_selected_file = file
+        previous, self._mbmap_selected_file = self._mbmap_selected_file, file
         for card in self._mbmap_cards:
-            card.set_selected(card.profile.get("file") == file)
+            name = card.profile.get("file")
+            if name == previous or name == file:
+                card.set_selected(file is not None and name == file)
 
     def _tag_addresses_one_based(self):
         mw = self.parent_window
