@@ -1466,7 +1466,8 @@ tab in Tags), <b>Pin Values...</b>, and <b>Pause</b>/<b>Resume</b> - leaves the 
 Tags monitoring's polling (Trend pens on it are still read).</li>
 <li>The &#8942; menu: <b>Edit Device...</b> (disconnect it first) and <b>Remove Device...</b> -
 which asks whether to <b>Keep Tags</b> (moved to another device) or <b>Delete Its Tags Too</b>.
-The last device can't be removed; edit it instead.</li>
+Removing the last device is allowed and leaves zero devices (same as <b>Remove All Devices</b>)
+- add one back from this tab when you're ready.</li>
 </ul>
 <p>The <b>Monitoring Controls</b> box at the top (Start/Stop Monitoring, Interval 100-10000 ms) is
 the same control as on the Tags tab - the two stay in sync - and shows "N device(s), M
@@ -1920,6 +1921,11 @@ stays on top of the main window, so you can watch it while working in another ta
 Script, ...) instead of switching back and forth. The Trend tab itself shows a red X while
 detached, as a reminder that the real view has moved. Click <b>Fixed</b> at
 the bottom of the floating window (or just close it) to dock the view back into its tab.</p>
+
+<h3>Related topics</h3>
+<p><b>Tags Monitoring</b> is where tags are defined, polled, and written - the Trend view plots
+exactly what that tab is reading. <b>Troubleshooting</b> covers flat lines and ERROR tags, and
+<b>Files and Folders</b> explains where the CSV exports from this tab are saved.</p>
 </article>
 
 <article class="doc-section" id="server-mode">
@@ -1991,6 +1997,11 @@ open - closing the window, or the PC sleeping or restarting, stops it. It's an i
 for testing, commissioning, or temporarily sharing access to a device, not an unattended 24/7
 production gateway (which would need to run headless, auto-restart, and survive indefinitely
 without a GUI open - a different kind of tool than ModbusLens is today).</p>
+
+<h3>Related topics</h3>
+<p><b>Quick Start: Your First Conversation</b> shows the client side of a first connection;
+<b>Connecting to a Device</b> covers pointing ModbusLens's own tabs at this server as a client;
+and <b>Troubleshooting</b> explains the "Server Already Running" message.</p>
 </article>
 
 <article class="doc-section" id="scripting">
@@ -2304,6 +2315,12 @@ Status of Responds, No response, or Timeout (inconclusive). It is enabled once a
 or been stopped - an address a stopped scan never reached is left out - and greyed out again by
 <b>Clear Results</b> or a new scan. Find Devices and Serial Discovery have the same button for their
 list of found devices.</p>
+
+<h3>Related topics</h3>
+<p><b>Addressing In Depth</b> explains the difference between the Protocol Address column here
+and the Tag Address column; <b>Connecting to a Device</b> covers the connection settings the
+scan uses; and <b>Tags Monitoring</b> is where tags created from the scan can be watched
+continuously.</p>
 </article>
 
 <article class="doc-section" id="serial-discovery">
