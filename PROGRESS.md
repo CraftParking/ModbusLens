@@ -130,3 +130,16 @@ Conventions, Appendices A–L, PDF manual.
 - Phase 3 presentation pass: getting-started (updated closing pointers to Quick Start / Modbus Basics / FAQ / Settings Reference / Keyboard Shortcuts), address-table (+ Common mistakes: wrong function, writing past the map, 0-/1-based mode; + Related), raw-data (+ Related: Data Decoder, Addressing In Depth, Troubleshooting). check_docs OK, 102/102 tests, gui_write_test rc=0.
 - Phase 3 presentation pass batch 2: trend / server-mode / scanner got Related topics. While appending, a full 40-chapter body-equality scan found 3 pre-existing app/web drifts, all fixed by syncing to the web copy after code verification: menus-and-toolbars (theme restart queue, top-bar pill selection + Connect/Disconnect Selected, Device Settings gating), overview (Remove Selected batch button; Remove All leaves zero devices), scripting (Device dropdown hidden for Server (Local); sample 10 position). Overview's web claim "last device can't be removed" was wrong vs code (overview_widget.py:754 allows it) -- corrected in BOTH surfaces to "Removing the last device is allowed and leaves zero devices". All 40 chapters now byte-identical between surfaces (verified strict). check_docs OK, 102/102 tests, gui_write_test rc=0.
 - Phase 3 presentation pass batch 3: diagnostic-functions, data-decoder, multiple-windows got Related topics. check_docs OK, 102/102 tests, gui_write_test rc=0.
+- Phase 3 presentation pass batch 4: troubleshooting (+ Related: FAQ, Common Problems, Tips & Safety, Settings Reference), tips-and-safety (+ Related: Writing Safely, Troubleshooting, FAQ). check_docs OK, 102/102 tests, gui_write_test rc=0.
+
+## Phase 3 status: COMPLETE
+
+All 40 chapters in sync, verified byte-identical between both surfaces (strict per-chapter check).
+Presentation pass summary over the 13 remaining chapters:
+- getting-started: outdated closing replaced with pointers to Quick Start / Modbus Basics block / FAQ / Settings Reference / Keyboard Shortcuts.
+- address-table: + Common mistakes (wrong function, writing past the device map, 0-/1-based mode) + Related.
+- raw-data, trend, server-mode, scanner, diagnostic-functions, data-decoder, multiple-windows, troubleshooting, tips-and-safety: + Related topics.
+- scripting, serial-discovery: intentionally unchanged (already end with advice + cross-reference).
+- Drift repairs found during the pass (pre-existing): menus-and-toolbars, overview, scripting app copies were stale vs web (synced after code verification); overview "last device can't be removed" claim corrected in both surfaces per overview_widget.py:754.
+
+REMAINING: Phase 4 (tests/test_documentation.py; changelog/index/meta/sitemap; website furniture), Phase 5 (verification, screenshots, PDF artifact), final PR report.

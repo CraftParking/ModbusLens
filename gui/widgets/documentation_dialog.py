@@ -2596,6 +2596,12 @@ not just a percentage, so you can see exactly where a scan is up to.</p>
 <p>The Updates tab in Help &gt; About queries GitHub directly and needs outbound internet access.
 If it can't reach GitHub (offline, a proxy, or a firewall blocking it), it reports the failure
 rather than hanging, and gives you a direct link to the Releases page to check manually.</p>
+
+<h3>Related topics</h3>
+<p><b>FAQ</b> answers the shorter versions of many of these questions; <b>Common Problems: a
+Decision Table</b> works through symptoms at the protocol level (exceptions, timeouts, wrong
+values); <b>Tips &amp; Safety</b> collects the habits that prevent most of this list; and
+<b>Settings Reference</b> lists every option mentioned above with its range and default.</p>
 """),
 
     ("Tips & Safety", """
@@ -2620,6 +2626,11 @@ run - check <b>Troubleshooting</b> before assuming it's a device problem; most o
 causes are configuration mismatches on this end (addressing mode, word order, Unit ID) rather
 than a fault on the device.</li>
 </ul>
+
+<h3>Related topics</h3>
+<p><b>Writing Safely</b> explains the confirmations and logs ModbusLens uses for every write;
+<b>Troubleshooting</b> has the step-by-step versions of the checks mentioned above; and the
+<b>FAQ</b> answers the quick "is it safe to..." style questions.</p>
 """),
 
     ("Keyboard Shortcuts", """
