@@ -17,12 +17,18 @@ import time
 from core.modbus_client import ModbusClient
 
 CONNECTION_FIELDS = ("mode", "ip", "port", "serial_port", "baudrate", "parity", "stopbits", "bytesize",
-                     "serial_framer", "tcp_framer", "fast_lan_mode", "interface_ip")
+                     "serial_framer", "tcp_framer", "fast_lan_mode", "interface_ip",
+                     "poll_interval_ms", "min_gap_ms")
 
 DEFAULT_CONNECTION = {
     "mode": "tcp", "ip": "127.0.0.1", "port": 502, "serial_port": "COM1", "baudrate": 19200,
     "parity": "N", "stopbits": 1, "bytesize": 8, "serial_framer": "rtu", "tcp_framer": "socket",
     "fast_lan_mode": False, "interface_ip": None,
+    # Per-connection polling knobs (Connection Settings dialog). None = "not set": the
+    # link then falls back to the Tags tab's global interval spin, and the min gap falls
+    # back to the mode default (0 ms TCP / 5 ms serial). Old devices.json files have
+    # neither key and normalize_connection fills them with None, so they load unchanged.
+    "poll_interval_ms": None, "min_gap_ms": None,
 }
 
 # Every ModbusClient request method that takes a per-call unit_id (see core/modbus_client.py).
@@ -45,6 +51,12 @@ def normalize_connection(conn):
             out[key] = conn[key]
     out["port"] = int(out["port"])
     out["baudrate"] = int(out["baudrate"])
+    for key in ("poll_interval_ms", "min_gap_ms"):
+        # None = follow the global/default; anything else is an int ms value (0 is a
+        # real, deliberate value -- e.g. an explicit no-gap serial link -- so only None
+        # means "unset").
+        if out[key] is not None:
+            out[key] = int(out[key])
     return out
 
 

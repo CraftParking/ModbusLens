@@ -105,6 +105,15 @@ class DeviceManagerMixin:
         device = self._device(name)
         return device["unit"] if device else None
 
+    def _device_link_key(self, name):
+        """Which wire `name` sits on -- the link_key() tuple from device_links.py (e.g.
+        ("serial", "COM1") or the full TCP tuple), or None if the device doesn't exist.
+        Unlike _device_client this answers even while the device is disconnected, so the
+        per-link interlock (_reserve_range) can name its link for a device that isn't
+        currently connected at all."""
+        device = self._device(name)
+        return link_key(self._device_connection(name)) if device else None
+
     def _device_is_connected(self, name):
         if name not in self._connected_devices:
             return False
@@ -260,6 +269,9 @@ class DeviceManagerMixin:
         self.stopbits, self.bytesize, self.serial_framer = conn["stopbits"], conn["bytesize"], conn["serial_framer"]
         self.tcp_framer, self.fast_lan_mode, self.interface_ip = conn["tcp_framer"], conn["fast_lan_mode"], conn["interface_ip"]
         self.target_unit_id = device["unit"]
+        # Per-connection polling settings (None = Auto) -- ConnectionSettingsDialog reads
+        # its initial values from these classic attributes, like every other field.
+        self.poll_interval_ms, self.min_gap_ms = conn["poll_interval_ms"], conn["min_gap_ms"]
         client = self._device_client(device["name"])
         self.modbus = DeviceView(client, device["unit"]) if client is not None else None
         self._update_connection_info()
@@ -918,3 +930,7 @@ class _ConnectionView:
         self.serial_port, self.baudrate, self.parity = conn["serial_port"], conn["baudrate"], conn["parity"]
         self.stopbits, self.bytesize, self.serial_framer = conn["stopbits"], conn["bytesize"], conn["serial_framer"]
         self.tcp_framer, self.fast_lan_mode, self.interface_ip = conn["tcp_framer"], conn["fast_lan_mode"], conn["interface_ip"]
+        # None = "follow the global default"; the dialog's spin boxes show that as their
+        # special "Auto" value (-1).
+        self.poll_interval_ms = conn.get("poll_interval_ms")
+        self.min_gap_ms = conn.get("min_gap_ms")

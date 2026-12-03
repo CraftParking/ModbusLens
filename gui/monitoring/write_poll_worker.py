@@ -37,7 +37,8 @@ class WriteTagPollWorker(QThread):
     tag_result = Signal(dict, object, float, str, str, str, object, object)
     cycle_complete = Signal(int, int)  # failed_count, total_count
 
-    def __init__(self, tags, modbus, offset_of, read_tag_value, validate_tag, reserve_range, release_range):
+    def __init__(self, tags, modbus, offset_of, read_tag_value, validate_tag, reserve_range, release_range,
+                 link_gaps=None):
         super().__init__()
         self.tags = tags
         self.modbus = modbus
@@ -46,6 +47,10 @@ class WriteTagPollWorker(QThread):
         self.validate_tag = validate_tag
         self.reserve_range = reserve_range
         self.release_range = release_range
+        # Same per-link pacing as the read-mode worker: {link_key: ms} minimum quiet time
+        # between two wire requests on one link.
+        self.link_gaps = link_gaps or {}
+        self._link_last_request_end = {}
         self.should_stop = False
 
     def stop(self):
@@ -69,6 +74,9 @@ class WriteTagPollWorker(QThread):
             request_range = {
                 "operation": "read", "space": tag["type"],
                 "start": offset, "end": offset + tag["count"] - 1, "unit": tag.get("unit"), "tag": tag["name"],
+                # the wire this request travels -- without it the range would conflict
+                # conservatively with every other poller (the old global-busy behavior)
+                "link": tag.get("link"),
             }
             if not self.reserve_range(request_range):
                 # Matches the pre-threading behavior exactly: a busy range is skipped
@@ -78,6 +86,16 @@ class WriteTagPollWorker(QThread):
                 continue
 
             client = tag.get("client") or self.modbus
+            block_link = tag.get("link")
+            gap_s = (self.link_gaps.get(block_link, 0) / 1000.0
+                     if block_link is not None else 0.0)
+            if gap_s:
+                last_end = self._link_last_request_end.get(block_link)
+                if last_end is not None:
+                    wait = last_end + gap_s - time.perf_counter()
+                    if wait > 0:
+                        time.sleep(wait)
+
             start_time = time.perf_counter()
             try:
                 value = self.read_tag_value(tag, modbus=client)
@@ -85,6 +103,10 @@ class WriteTagPollWorker(QThread):
                 tx_bytes = getattr(client, "last_tx_bytes", None)
                 rx_bytes = getattr(client, "last_rx_bytes", None)
                 self.release_range(request_range)
+                # A failed request still occupied the wire -- stamp it so the next one
+                # on this link still honors the gap.
+                if block_link is not None:
+                    self._link_last_request_end[block_link] = time.perf_counter()
                 failed_count += 1
                 self.tag_result.emit(tag, None, 0.0, "exception", str(e), "validation", tx_bytes, rx_bytes)
                 continue
@@ -92,6 +114,8 @@ class WriteTagPollWorker(QThread):
             rx_bytes = getattr(client, "last_rx_bytes", None)
             self.release_range(request_range)
             elapsed_ms = (time.perf_counter() - start_time) * 1000
+            if block_link is not None:
+                self._link_last_request_end[block_link] = time.perf_counter()
 
             self.tag_result.emit(tag, value, elapsed_ms, "ok", "", "", tx_bytes, rx_bytes)
 

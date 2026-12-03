@@ -78,8 +78,10 @@ Conventions, Appendices A–L, PDF manual.
 ## Work log
 - Phase 0 done: audit table above, decisions recorded. Next: Phase 1 (Modbus Basics).
 
-## TODO (must resolve before leaving draft)
-- PR #21 (per-connection poll interval + min gap, offline back-off, cycle readout) is
-  NOT merged at branch time. If it merges before this PR leaves draft: document it in
-  Tags Monitoring + Overview + Settings reference and delete this TODO. Until then it
-  stays undocumented on purpose.
+## RESOLVED (was TODO)
+- PR #21 (per-connection poll interval + min gap, offline back-off, cycle readout)
+  MERGED 2026-12-03 (squash 03fff73 on main). The gate is lifted: the polling features
+  are documented in Phase 3 (Connecting to a Device: poll interval + min gap + Auto;
+  Overview: back-off status + cycle readout; Troubleshooting: dead-device back-off
+  behaviour). The old serial-polling PROGRESS.md is preserved as
+  PROGRESS-serial-polling.md so both handoffs keep their logs.
