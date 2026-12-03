@@ -379,6 +379,50 @@ on. See also <b>Scaling and Engineering Units</b> for the "right value, wrong de
 problem.</p>
 """),
 
+    ("Scaling and Engineering Units", """
+<h2>Scaling and Engineering Units</h2>
+<p>A Modbus register carries a whole number from 0 to 65535 - no decimal points, no units. When
+a device wants to report 23.65 degrees, it sends the integer 2365 and the register map says
+"scale factor 0.01, unit degrees Celsius". Reading the right address with the right byte order
+and still getting "2365" usually means you are looking at an <b>unscaled raw value</b>, which is
+exactly what the protocol gives you.</p>
+
+<h3>The common scaling patterns</h3>
+<ul>
+<li><b>Fixed decimals:</b> divide by 10, 100 or 1000. "2365 with 2 decimals" = 23.65. The
+datasheet calls this "resolution 0.01" or "2 implied decimal places".</li>
+<li><b>Offset plus scale:</b> value = raw x factor + offset. Common for temperatures that can go
+negative on an unsigned register, e.g. -40 degrees stored as 0 at some reference.</li>
+<li><b>Span mapping:</b> 0-10000 means 0-100%, or 4-20 mA mapped to 0-16000. Check whether the
+zero point is a real zero or the bottom of a 4 mA span - off-by-four-milliamp errors live
+here.</li>
+<li><b>Bitfields:</b> one register holds several true/false flags at fixed bit positions, listed
+separately in the register map.</li>
+</ul>
+
+<h3>How to find the scale when the manual is vague</h3>
+<ol>
+<li>Find a physical value you can verify - a temperature you can also feel or measure with
+another instrument, a speed shown on the device's own display.</li>
+<li>Read the raw value at the same moment (Address Table, one row, or Tags).</li>
+<li>The ratio raw/known gives the factor (2365 raw at 23.65 real = x0.01). One clean sample
+settles decimals; two samples settle signs and offsets.</li>
+<li>Watch the value change once: if the device's display moves 1.0 while raw moves 100, the
+factor is 0.01 - one moving pair is more trustworthy than a datasheet table.</li>
+</ol>
+
+<h3>What ModbusLens shows</h3>
+<p>ModbusLens deliberately shows you the raw values the device sent - in the Address Table, in
+Tags, and over time in Trend - because applying a wrong scale silently is worse than seeing the
+integer. Use the <b>Data Decoder</b> to explore interpretations, and keep the scale factor in
+the tag name or notes ("Temperature /100, degC") so the next person doesn't rediscover it. Tags
+watch raw values over time; a value stepping by 100 is the same physical degree as one stepping
+by 1.</p>
+
+<p>Related: <b>Data Types and Byte Order</b> for getting the number itself right first, and the
+device's register map, which remains the only authoritative source for units and factors.</p>
+"""),
+
     ("Getting Started", """
 <h2>Getting Started</h2>
 <p>ModbusLens is a Modbus TCP and RTU client built for testing, commissioning, and troubleshooting
