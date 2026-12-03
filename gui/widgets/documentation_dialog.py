@@ -528,6 +528,50 @@ See <b>Connecting to a Device</b> for the ModbusLens side and <b>Serial Discover
 scanning a line automatically.</p>
 """),
 
+    ("Modbus TCP Specifics", """
+<h2>Modbus TCP Specifics</h2>
+<p>Modbus TCP carries the same commands as RTU, wrapped in TCP/IP on Ethernet (default port
+<b>502</b>). The serial address byte and CRC are replaced by an <b>MBAP header</b>, and TCP
+itself guarantees delivery and integrity - but new behaviours appear that serial never had.</p>
+
+<h3>The MBAP header</h3>
+<p>Every TCP frame starts with seven bytes: a <b>transaction identifier</b> you choose, a
+protocol identifier (always 0), a length, and the <b>Unit ID</b>. The transaction identifier is
+how the client matches a response to its request - on TCP a client may even have several
+requests in flight. When you read raw frames in ModbusLens's <b>Raw Data</b> tab, the first
+bytes of a TCP exchange are this header, not the slave address.</p>
+
+<h3>Connections, not bus silence</h3>
+<ul>
+<li><b>A TCP session is a connection.</b> The client connects to port 502 and keeps the socket
+open. ModbusLens keeps one connection per device and re-establishes it if the link drops.</li>
+<li><b>Servers limit connections.</b> Small embedded devices often accept only one or a few
+simultaneous clients. If your device answers ModbusLens but another tool can't connect (or vice
+versa), you have met the connection limit - not a fault.</li>
+<li><b>No broadcast.</b> TCP has no equivalent of RTU's address-0 broadcast; every request names
+one server and gets one reply.</li>
+<li><b>No CRC.</b> There is no checksum in a Modbus TCP frame - TCP's own checksums cover it. A
+"crc error" report on a TCP link means the tool is misreading framing, not a bad wire.</li>
+</ul>
+
+<h3>Gateways: TCP in front, RTU behind</h3>
+<p>A <b>gateway</b> accepts TCP connections and translates them to serial requests. The Unit ID
+in each MBAP header selects the serial slave - so reading a meter behind a gateway means
+connecting TCP to the gateway's IP and using the meter's serial address as Unit ID. Gateways are
+also where the exception codes 10 (0x0A) and 11 (0x0B) come from: the gateway couldn't reach its
+serial side, or the serial slave didn't answer (see <b>Function Codes and Exception
+Responses</b>). A gateway serializes everything: ten TCP clients still share one serial line's
+speed, and one impatient client's timeouts can clog the queue for everyone.</p>
+
+<h3>Firewalls and addresses</h3>
+<p>TCP problems tend to be IP problems: wrong address, device on a different subnet, a firewall
+dropping port 502, or a device that only accepts connections from configured client IPs. A quick
+test from a terminal - <code>telnet &lt;device-ip&gt; 502</code> or an equivalent port check -
+tells you whether the problem is Modbus or network. In ModbusLens, a device that won't connect
+shows its state on the Overview card; see <b>Connecting to a Device</b> for the settings and
+<b>Troubleshooting</b> for the decision table.</p>
+"""),
+
     ("Getting Started", """
 <h2>Getting Started</h2>
 <p>ModbusLens is a Modbus TCP and RTU client built for testing, commissioning, and troubleshooting
