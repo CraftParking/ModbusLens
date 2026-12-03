@@ -59,6 +59,7 @@
 <a href="#masters-and-slaves" data-doc-nav>Masters, Slaves, Clients and Servers</a>
 <a href="#modbus-flavours" data-doc-nav>The Three Flavours: RTU, ASCII and TCP</a>
 <a href="#unit-ids" data-doc-nav>Unit IDs (Slave Addresses)</a>
+<a href="#modbus-data-model" data-doc-nav>The Four Data Tables</a>
 <a href="#getting-started" data-doc-nav>Getting Started</a>
 <a href="#menus-and-toolbars" data-doc-nav>Menus &amp; Toolbars</a>
 <a href="#connecting-to-a-device" data-doc-nav>Connecting to a Device</a>
@@ -250,6 +251,53 @@ differ from the label. When in doubt, scan.</li>
 </ul>
 <p>In ModbusLens the Unit ID is part of each device's connection settings, next to the IP
 address or serial parameters - see <b>Connecting to a Device</b>.</p>
+</article>
+
+<article class="doc-section" id="modbus-data-model">
+<h2>The Four Data Tables</h2>
+<p>A Modbus device exposes exactly four kinds of data. Every read and every write targets one of
+them. Each entry in a table is just a number: the protocol carries raw bits and raw 16-bit
+registers, and it is the device's register map that says "register 40011 is the outside
+temperature, in tenths of a degree".</p>
+
+<table cellspacing="6">
+<tr><td><b>Table</b></td><td><b>Contains</b></td><td><b>Access</b></td><td><b>Typical use</b></td></tr>
+<tr><td>Coils</td><td>single bits</td><td>read and write</td><td>commands and switchable state: start/stop, open/close, enable/disable, reset</td></tr>
+<tr><td>Discrete Inputs</td><td>single bits</td><td>read only</td><td>on/off signals from the process: door closed, fault present, running, limit reached</td></tr>
+<tr><td>Holding Registers</td><td>16-bit words</td><td>read and write</td><td>setpoints, configuration, measurements you are allowed to change, and most calculated values</td></tr>
+<tr><td>Input Registers</td><td>16-bit words</td><td>read only</td><td>measurements and counters produced by the device: temperatures, flows, energy totals</td></tr>
+</table>
+
+<h3>The two rules that follow from this</h3>
+<ul>
+<li><b>Read-only is not a suggestion.</b> Discrete Inputs and Input Registers cannot be written
+- the device simply refuses (exception 01 or 02). Writable values live in Coils and Holding
+Registers. If you find yourself fighting a write that never sticks, check whether you are
+pointed at the read-only table.</li>
+<li><b>Bits and registers are different universes.</b> Coil 0 and Holding Register 0 are two
+completely unrelated values that happen to share a number. Datasheets make this easy to miss.</li>
+</ul>
+
+<h3>Why datasheets say things like "40101"</h3>
+<p>Vendor manuals label the tables with leading digits that encode the table type - a convention
+inherited from the original PLC memory layout, not part of the protocol:</p>
+<table cellspacing="6">
+<tr><td><b>Label style</b></td><td><b>Means</b></td><td><b>Example</b></td></tr>
+<tr><td>0xxxx</td><td>Coils</td><td>00107 = coil 107 (or coil 106 - see below)</td></tr>
+<tr><td>1xxxx</td><td>Discrete Inputs</td><td>10033 = discrete input 33</td></tr>
+<tr><td>3xxxx</td><td>Input Registers</td><td>30011 = input register 11</td></tr>
+<tr><td>4xxxx</td><td>Holding Registers</td><td>40101 = holding register 101</td></tr>
+</table>
+<p>Whether "40101" means the 101st register or the 100th is the oldest trap in Modbus: some
+vendors mean "register number 101" and others mean "protocol offset 100". See
+<b>Addressing Basics</b> for the whole story, and <b>Addressing In Depth</b> for the full
+conversion tables.</p>
+
+<h3>How many are there?</h3>
+<p>The protocol allows 65536 entries in each table (offsets 0-65535), but any given device
+implements only a slice of that - often a few dozen registers. Asking for an address the device
+does not have returns exception 02, "illegal data address". A single read can span at most 2000
+bits or 125 registers, which is also the maximum ModbusLens will request in one go.</p>
 </article>
 
 <article class="doc-section" id="getting-started">
