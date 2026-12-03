@@ -1028,11 +1028,17 @@ and pens - everything
 every device and replaces the device list, but deliberately does not connect for you, so loading a
 file can never be the thing that reaches real equipment. A session saved before devices existed
 loads as one device, "Device 1".</li>
+<li><b>Restore Last Workspace on Startup</b> - the checkable switch for the automatic
+workspace described below: when ticked, the first ModbusLens window restores the workspace saved
+on the last run; when unticked, it starts empty. Changing it takes effect the next time
+ModbusLens starts - the current run keeps saving its workspace either way, so unticking it for
+one session never loses anything.</li>
 <li><b>Exit</b> - closes this window (saving its settings first).</li>
 </ol>
 <p><b>Your workspace is saved automatically.</b> The first ModbusLens window keeps the same
 content as Save Session - devices, Tags, the Address Table range and Trend pages - saved every
-minute and when you close it, and restores it the next time ModbusLens starts. Like Load Session,
+minute and when you close it, and restores it the next time ModbusLens starts, as long as
+<b>Restore Last Workspace on Startup</b> (above) is ticked. Like Load Session,
 restoring never connects anything; click Connect All when you're ready. Save Session is still the
 way to keep several setups or move one to another PC.</p>
 
