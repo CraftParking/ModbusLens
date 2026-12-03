@@ -143,3 +143,4 @@ Presentation pass summary over the 13 remaining chapters:
 - Drift repairs found during the pass (pre-existing): menus-and-toolbars, overview, scripting app copies were stale vs web (synced after code verification); overview "last device can't be removed" claim corrected in both surfaces per overview_widget.py:754.
 
 REMAINING: Phase 4 (tests/test_documentation.py; changelog/index/meta/sitemap; website furniture), Phase 5 (verification, screenshots, PDF artifact), final PR report.
+- Phase 4 part 1: tests/test_documentation.py added -- 9 drift-prevention tests (byte-identical bodies, titles/order, nav==articles, anchor resolution, image files + alt paths + unused-diagram check, balanced parseable HTML, no placeholders, offscreen QTextDocument render + _diagram_image load for every bundled SVG). Caught and fixed a doubled leading newline the scanner sync had left in the app tuple. Full suite 111/111, check_docs OK, gui_write_test rc=0.

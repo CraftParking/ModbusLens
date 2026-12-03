@@ -2194,7 +2194,6 @@ common error messages mean.</p>
 """),
 
     ("Scanner", """
-
 <h2>Scanner</h2>
 <p>Auto-discovers which addresses respond on a device - useful when you don't have a register map
 yet. Works the same way over TCP or serial. With two or more devices, the <b>Device</b> dropdown
