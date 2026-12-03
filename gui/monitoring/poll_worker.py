@@ -112,7 +112,8 @@ class TagPollWorker(QThread):
             block_start = plan["start"]
             block_end = plan["start"] + plan["count"] - 1
             cached_values = (
-                self.shared_cache.get(plan["type"], block_start, block_end, unit=plan.get("unit"), link=link)
+                self.shared_cache.get(plan["type"], block_start, block_end, unit=plan.get("unit"), link=link,
+                                      requester="tags")
                 if self.shared_cache else None
             )
 
@@ -163,7 +164,7 @@ class TagPollWorker(QThread):
 
                 if self.shared_cache:
                     self.shared_cache.put(plan["type"], block_start, block_end, block_values,
-                                          unit=plan.get("unit"), link=link)
+                                          unit=plan.get("unit"), link=link, owner="tags")
 
             for tag, local_offset in plan["members"]:
                 value = block_values[local_offset: local_offset + tag["count"]]

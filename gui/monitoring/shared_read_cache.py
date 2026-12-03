@@ -17,6 +17,11 @@ class SharedReadCache:
     happen to land within the same short window share one wire read, but a poller with a
     much longer interval always falls outside the window by the time its own tick comes
     around, so it never serves data older than its own cadence would have been anyway.
+    A poller never consumes an entry it wrote itself (each entry remembers its owner):
+    the cache exists so DIFFERENT pollers share a read. Without that rule a poller
+    running faster than the TTL -- Tags at a 100 ms interval -- was served its own
+    500 ms-old read back, so the screen refreshed every 100 ms while the device was only
+    asked about every ~550 ms.
     Thread-safe: TagPollWorker calls this from a background thread while Trend calls it
     from the GUI thread, both potentially at once."""
 
@@ -27,20 +32,22 @@ class SharedReadCache:
         # connection's default unit; two devices on one line can have identical ranges.
         self._entries = {}
 
-    def get(self, space, start, end, unit=None, link=None):
+    def get(self, space, start, end, unit=None, link=None, requester=None):
         key = (link, unit, space, start, end)
         with self._lock:
             entry = self._entries.get(key)
         if entry is None:
             return None
-        timestamp, values = entry
+        timestamp, values, owner = entry
+        if requester is not None and owner == requester:
+            return None
         if time.monotonic() - timestamp > self._ttl:
             return None
         return list(values) if isinstance(values, list) else values
 
-    def put(self, space, start, end, values, unit=None, link=None):
+    def put(self, space, start, end, values, unit=None, link=None, owner=None):
         if values is None:
             return
         key = (link, unit, space, start, end)
         with self._lock:
-            self._entries[key] = (time.monotonic(), values)
+            self._entries[key] = (time.monotonic(), values, owner)

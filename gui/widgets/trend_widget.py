@@ -1305,7 +1305,8 @@ class TrendWidget(QWidget):
             # same reasoning as the poll worker's own cache check: nothing touches the wire.
             block_end = address + pen.count - 1
             shared_cache = getattr(self.parent_window, "_shared_read_cache", None)
-            data = shared_cache.get(pen.type, address, block_end, unit=unit, link=link) if shared_cache else None
+            data = shared_cache.get(pen.type, address, block_end, unit=unit, link=link,
+                                    requester="trend") if shared_cache else None
 
             if data is None:
                 # Join the same busy/overlap interlock Tags/Address Table reads and writes
@@ -1338,7 +1339,7 @@ class TrendWidget(QWidget):
                 if data is None:
                     return None
                 if shared_cache:
-                    shared_cache.put(pen.type, address, block_end, data, unit=unit, link=link)
+                    shared_cache.put(pen.type, address, block_end, data, unit=unit, link=link, owner="trend")
 
             if pen.type in ("Coil", "Discrete Input"):
                 first = data[0] if isinstance(data, list) else data
