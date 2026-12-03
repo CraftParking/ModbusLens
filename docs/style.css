@@ -462,6 +462,65 @@ section h2 {
 
 /* ---------------- Documentation ---------------- */
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--accent);
+  color: var(--accent-ink);
+  padding: 9px 16px;
+  border-radius: 0 0 8px 0;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+.back-to-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel-raised);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 50;
+}
+
+.back-to-top.is-shown {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.back-to-top:hover {
+  background: var(--grid-line);
+}
+
+.back-to-top svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .doc-intro {
   color: var(--muted);
   max-width: 60ch;
@@ -1046,6 +1105,57 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------- Print: read the manual on paper ---------------- */
+
+@media print {
+  .topbar,
+  .doc-sidebar,
+  .doc-search,
+  .back-to-top,
+  .skip-link {
+    display: none !important;
+  }
+
+  .doc-layout {
+    display: block;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .doc-section {
+    color: #000;
+  }
+
+  .doc-section h2 {
+    break-after: avoid;
+  }
+
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+
+  table,
+  tr,
+  img,
+  pre {
+    break-inside: avoid;
+  }
+
+  a {
+    color: #000;
+    text-decoration: none;
   }
 
   .reveal {

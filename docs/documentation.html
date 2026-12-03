@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <title>Documentation - ModbusLens</title>
 <link rel="icon" href="assets/favicon.ico">
-<meta name="description" content="ModbusLens documentation - connecting, Tags monitoring, Device Profiles, Raw Data, Trend, Server mode, Scripting, Scanner, Serial Discovery, Diagnostic Functions, Data Decoder, and troubleshooting.">
+<meta name="description" content="ModbusLens documentation - a Modbus basics course, quick start, and every feature: connecting, Tags monitoring, Device Profiles, Raw Data, Trend, Server and Gateway mode, Scripting, Scanner, Serial Discovery, Diagnostic Functions, Data Decoder, plus a full settings reference, FAQ and troubleshooting.">
 <link rel="canonical" href="https://craftparking.github.io/ModbusLens/documentation.html">
 <link rel="stylesheet" href="style.css?v=20261007">
 <script>
@@ -13,6 +13,8 @@
 </script>
 </head>
 <body>
+
+<a class="skip-link" href="#doc-main">Skip to documentation</a>
 
 <header class="topbar">
 <div class="topbar-inner">
@@ -34,7 +36,7 @@
 </div>
 </header>
 
-<main>
+<main id="doc-main">
 
 <section id="documentation">
 <h2 class="reveal">Documentation</h2>
@@ -3087,6 +3089,10 @@ script targets before pressing Run.</p>
 <p>Free software, Apache 2.0 licensed. &middot; <a href="https://github.com/CraftParking/ModbusLens">github.com/CraftParking/ModbusLens</a> &middot; <a href="https://www.reddit.com/r/ModbusLens/" target="_blank" rel="noopener">r/ModbusLens</a></p>
 </footer>
 
+<button id="back-to-top" aria-label="Back to top" title="Back to top">
+<svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+</button>
+
 <script>
 
   var root = document.documentElement;
@@ -3140,10 +3146,14 @@ script targets before pressing Run.</p>
   });
 
   function setActiveDocLink(id) {
-    docNavLinks.forEach(function (a) { a.classList.remove('is-active'); });
+    docNavLinks.forEach(function (a) {
+      a.classList.remove('is-active');
+      a.removeAttribute('aria-current');
+    });
     var link = docNavLinkById[id];
     if (!link) return;
     link.classList.add('is-active');
+    link.setAttribute('aria-current', 'true');
     link.scrollIntoView({ block: 'nearest' });
   }
 
@@ -3271,6 +3281,19 @@ script targets before pressing Run.</p>
 
     searchNext.addEventListener('click', function () { goToDocHit(searchIndex + 1); });
     searchPrev.addEventListener('click', function () { goToDocHit(searchIndex - 1); });
+  }
+
+  // ---- Back to top: appears once the first chapters have scrolled past ----
+  var backToTop = document.getElementById('back-to-top');
+  if (backToTop) {
+    var onDocScroll = function () {
+      backToTop.classList.toggle('is-shown', window.scrollY > 600);
+    };
+    window.addEventListener('scroll', onDocScroll, { passive: true });
+    onDocScroll();
+    backToTop.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
   }
 </script>
 
