@@ -81,6 +81,11 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
     WATCHDOG_HEALTHY_INTERVAL_MS = 3000  # how often to check a connection that's currently fine
 
+    # Per-connection polling settings of the active device (None = Auto); kept in step by
+    # _sync_active_device. Class-level defaults so the settings dialog can always read them.
+    poll_interval_ms = None
+    min_gap_ms = None
+
     def __init__(self):
         super().__init__()
 
@@ -2181,6 +2186,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.tcp_framer = vals['tcp_framer']
         self.fast_lan_mode = vals['fast_lan_mode']
         self.interface_ip = vals['interface_ip']
+        self.poll_interval_ms = vals.get('poll_interval_ms')
+        self.min_gap_ms = vals.get('min_gap_ms')
         # These are the *active device's* settings now (Device Settings / Find Devices /
         # Recent Connections all land here) -- store them on it.
         device = self._device(self.active_device) if self.active_device else None
