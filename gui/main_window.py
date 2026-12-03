@@ -57,6 +57,7 @@ from network.network_diagnostics import NetworkDiagnosticsDialog
 from network.find_devices import FindDevicesDialog
 
 from core.modbus_client import ModbusClient
+from widgets.traffic_indicator import TrafficIndicator
 from app_paths import resource_path, app_data_dir
 from log_format import format_log_html
 from modbus_meta import function_code_for, MULTI_WORD_FORMATS, format_word_width, raw_bit_pattern
@@ -724,6 +725,10 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
         self.connection_status = QLabel("Not Connected")
         self.status_bar.addWidget(self.connection_status)
+
+        # Always visible, on every tab: lights up for any Modbus frame sent or received.
+        self.traffic_indicator = TrafficIndicator(self)
+        self.status_bar.addPermanentWidget(self.traffic_indicator)
 
         version = QApplication.applicationVersion()
         self.status_bar.addPermanentWidget(QLabel(f"ModbusLens v{version}"))
