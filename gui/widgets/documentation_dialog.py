@@ -747,6 +747,169 @@ not behaving - and <b>Tips &amp; Safety</b> collects the habits that keep hardwa
 safe.</p>
 """),
 
+    ("Addressing In Depth", """
+<h2>Addressing In Depth</h2>
+<p><b>Addressing Basics</b> gave you the rule of thumb; this chapter is the reference you keep
+open while wiring a register map into ModbusLens. It covers the full 0-based/1-based conversion
+table, the five-digit and six-digit datasheet label styles, the hex notation some datasheets
+use, the vendor dialects you will actually meet, an off-by-one cheat sheet, and one complete
+worked example from datasheet to verified read.</p>
+
+<h3>Two counting systems, four tables</h3>
+<p>Everything in Modbus is addressed twice: once the way humans label it, once the way the wire
+carries it. The protocol itself counts from zero - a request literally says "starting at offset
+100, give me 1 register". Datasheets and vendor software usually count from one - "register
+number 101". ModbusLens sits between the two and translates:</p>
+
+<p align="center"><img src="assets/diagrams/fig-address-layers.svg" alt="Four layers: datasheet label 40101, ModbusLens address 101, wire offset 100, device value at offset 100" width="640"></p>
+<p align="center"><i>Figure 1 - The same register at every layer: datasheet label, what you type, what the wire carries, what the device holds.</i></p>
+
+<p>The same entry in a table can therefore be called by at least three names. For the fourth
+entry of the holding-register table:</p>
+
+<p align="center"><img src="assets/diagrams/fig-register-array.svg" alt="A row of register boxes with offsets 0-5 on top, register numbers 1-6 below, and datasheet labels 40001-40006 at the bottom" width="640"></p>
+<p align="center"><i>Figure 2 - One table, three namings: wire offset, 1-based register number, and the datasheet label with its block digit.</i></p>
+
+<h3>The full conversion table</h3>
+<p>Memorize the first and last rows; everything between follows. "ModbusLens (default)" is the
+1-based mode the Address Table and Tags start in; "0-based mode" is what the
+<b>0-Based Addressing</b> checkbox switches to.</p>
+
+<table cellspacing="6">
+<tr><td><b>Position in the table</b></td><td><b>Wire offset (0-based)</b></td><td><b>ModbusLens, default 1-based</b></td><td><b>ModbusLens, 0-based mode</b></td></tr>
+<tr><td>first entry</td><td>0</td><td>1</td><td>0</td></tr>
+<tr><td>2nd</td><td>1</td><td>2</td><td>1</td></tr>
+<tr><td>3rd</td><td>2</td><td>3</td><td>2</td></tr>
+<tr><td>10th</td><td>9</td><td>10</td><td>9</td></tr>
+<tr><td>11th</td><td>10</td><td>11</td><td>10</td></tr>
+<tr><td>101st</td><td>100</td><td>101</td><td>100</td></tr>
+<tr><td>1000th</td><td>999</td><td>1000</td><td>999</td></tr>
+<tr><td>9999th</td><td>9998</td><td>9999</td><td>9998</td></tr>
+<tr><td>10000th</td><td>9999</td><td>10000</td><td>9999</td></tr>
+<tr><td>10001st</td><td>10000</td><td>10001</td><td>10000</td></tr>
+<tr><td>40001st</td><td>40000</td><td>40001</td><td>40000</td></tr>
+<tr><td>last (65536th)</td><td>65535</td><td>65536</td><td>65535</td></tr>
+</table>
+<p align="center"><i>Table 1 - Wire offsets versus what you type in ModbusLens, for every table (coils, discrete inputs, input registers, holding registers alike).</i></p>
+
+<p>Two details worth noticing: the table holds 65536 entries, so in 1-based mode the last
+address is 65536 (offset 65535) - and an address of 65535 in 1-based mode is the
+second-to-last entry, a classic source of "one off from the end" errors. And the conversion is
+the same for all four tables; there is no separate coil or register arithmetic.</p>
+
+<h3>Datasheet labels: five digits and six digits</h3>
+<p>The leading block digit in a datasheet label encodes the table. Two label styles are in
+wide use - the classic five-digit form and a six-digit form that reaches the full 65536-entry
+space:</p>
+
+<table cellspacing="6">
+<tr><td><b>Label style</b></td><td><b>Table</b></td><td><b>Classic 5-digit range</b></td><td><b>Extended 6-digit range</b></td></tr>
+<tr><td>0xxxx</td><td>Coils</td><td>00001 - 09999</td><td>000001 - 065536</td></tr>
+<tr><td>1xxxx</td><td>Discrete Inputs</td><td>10001 - 19999</td><td>100001 - 165536</td></tr>
+<tr><td>2xxxx</td><td>-</td><td colspan="2">not used by the convention (unassigned block)</td></tr>
+<tr><td>3xxxx</td><td>Input Registers</td><td>30001 - 39999</td><td>300001 - 365536</td></tr>
+<tr><td>4xxxx</td><td>Holding Registers</td><td>40001 - 49999</td><td>400001 - 465536</td></tr>
+</table>
+<p align="center"><i>Table 2 - Datasheet label styles. The label minus the block digit is the 1-based number: 40101 means "holding register number 101", i.e. wire offset 100.</i></p>
+
+<p>The six-digit style (for example 401234) is common vendor behaviour popularized by Modicon/
+Schneider documentation; some vendors extend it differently or keep using five digits past
+49999 by wrapping. When a map goes beyond 9999 entries, confirm with the vendor which style
+applies before trusting the labels.</p>
+
+<h3>Hex addresses</h3>
+<p>Some datasheets - and most protocol analyzers - print addresses in hexadecimal. The rules
+stay the same, only the ink changes: <code>0x0064</code> is 100 decimal, so a holding register
+quoted as "offset 0x0064" is the same as offset 100, which ModbusLens's default 1-based mode
+wants you to type as <b>101</b>. Two traps: <code>0x63</code> is 99, not 100 (one more off-by-one
+waiting to happen), and hex/decimal confusion doubles the apparent error when a count is also
+misread. ModbusLens's address fields take decimal; the <b>Raw (Hex)</b> column and the
+<b>Raw Data</b> tab show the actual bytes, where the offset appears in hex - <code>00 64</code>
+for offset 100.</p>
+
+<h3>Off-by-one cheat sheet</h3>
+<table cellspacing="6">
+<tr><td><b>Symptom</b></td><td><b>What it means</b></td><td><b>Fix</b></td></tr>
+<tr><td>The value you read matches a <i>neighbouring</i> line of the datasheet</td><td>Classic off-by-one: you and the vendor count from different corners</td><td>Flip the 0-Based checkbox (or move one row up/down in the map) and re-read</td></tr>
+<tr><td>Address 1 gives exception 02; address 2 works</td><td>The device counts from 0 and has no entry at offset 1</td><td>Switch to 0-based mode, or keep 1-based and mentally shift</td></tr>
+<tr><td>Reads look right; a write lands on the wrong value</td><td>The write used a different (wrong) convention than the verified read</td><td>Never write until the same address has been read-verified; see <b>Writing Safely</b></td></tr>
+<tr><td>The <b>Scanner</b> finds your expected pattern exactly one row off</td><td>Same off-by-one, seen from the sweep side</td><td>Adopt the scanner's offset; note the convention in your profile</td></tr>
+<tr><td>A block read fails near the end of a bank</td><td>The count runs past the last implemented entry</td><td>Shrink the count; split the read; see <b>Address Table</b></td></tr>
+<tr><td>Everything is shifted by exactly one register after a certain point</td><td>The map skips an unimplemented entry the datasheet numbered anyway</td><td>Trust the device, not the sheet; document the gap in your tag names</td></tr>
+</table>
+<p align="center"><i>Table 3 - Off-by-one symptoms. All of them are cheap on a read and expensive on a write.</i></p>
+
+<h3>Vendor dialects you will actually meet</h3>
+<ul>
+<li><b>The subtract-one family (most vendors):</b> the printed number is the 1-based register
+number. Label 40101 = offset 100. This is what ModbusLens's default mode assumes.</li>
+<li><b>The as-is family (some devices):</b> the printed number is already the raw wire offset.
+"Register 100" means offset 100 - in ModbusLens's default mode you would type 101, or just tick
+0-based and type 100.</li>
+<li><b>PLC-style shorthand:</b> software that drops the block digit - you enter 101 for label
+40101. Same arithmetic as the subtract-one family, only the datasheet's typography differs.</li>
+<li><b>Six-digit extended labels:</b> 400001-465536 for holding registers, as in Table 2.</li>
+</ul>
+<p>Stranger quirks exist - register maps that restart per function code, banks with their own
+base offsets, "page" addressing - and they are all vendor-specific. This documentation does not
+guess at them; the worked-example method below verifies any convention in about a minute,
+and <b>Common Problems</b> collects the symptoms.</p>
+
+<h3>A complete worked example</h3>
+<p>Suppose an energy meter's register map says:</p>
+
+<table cellspacing="6">
+<tr><td><b>Label</b></td><td><b>Meaning</b></td><td><b>Table</b></td><td><b>Notes</b></td></tr>
+<tr><td>40101</td><td>Ambient temperature</td><td>Holding Register</td><td>signed, scale 0.01 degC</td></tr>
+<tr><td>00105</td><td>Relay 1 closed</td><td>Coil</td><td>0 = open, 1 = closed</td></tr>
+<tr><td>40110 - 40111</td><td>Total energy</td><td>2 Holding Registers</td><td>32-bit unsigned, ABCD (high word first), scale 0.01 kWh</td></tr>
+</table>
+<p align="center"><i>Table 4 - Example register map excerpt.</i></p>
+
+<ol>
+<li><b>Temperature.</b> Label 40101: drop the block digit - 1-based number 101, wire offset
+100. ModbusLens default mode: type <b>101</b>, count 1. On the wire (Raw Data shows it):
+request <code>01 03 00 64 00 01</code> + CRC - note the offset appears as <code>00 64</code>
+(= 100). Response <code>01 03 02 09 41</code>: raw value 0x0941 = 2369; with scale 0.01 that is
+<b>23.69 degrees</b> - plausible, the mapping is confirmed.</li>
+<li><b>Relay coil.</b> Label 00105: 1-based number 105, wire offset 104. In the Address Table's
+Coil row, type <b>105</b>. A read (FC 01) shows the bit; a write (FC 05) - only after you have
+confirmed what the relay switches (see <b>Writing Safely</b>).</li>
+<li><b>Energy, 32-bit.</b> Labels 40110-40111: 1-based numbers 110 and 111, offsets 109 and
+110. Read address <b>110</b> with count <b>2</b> (one request covers both words). Suppose the
+raw registers come back as 0x0001 and 0x68F1: high word first (ABCD) gives
+0x000168F1 = 92401, times 0.01 = <b>924.01 kWh</b>. If instead you see 0x68F1 followed by
+0x0001, the device uses CDAB - the word order trap from <b>Data Types and Byte Order</b>.</li>
+<li><b>Verify on the wire.</b> Keep <b>Raw Data</b> open while doing this: the request for the
+energy pair reads <code>01 03 00 6D 00 02</code> + CRC - offset <code>00 6D</code> = 109,
+count 2. What the device answered is displayed byte-for-byte, so there is never a question
+about who said what.</li>
+</ol>
+
+<h3>Mapping it in ModbusLens</h3>
+<p align="center"><img src="assets/diagrams/fig-address-flow.svg" alt="Flow chart: datasheet style 40101 leads to typing 101 in 1-based mode; style offset 100 leads to 0-based mode and typing 100; unsure means read both ways and compare" width="640"></p>
+<p align="center"><i>Figure 3 - Choosing the addressing mode from what the datasheet says.</i></p>
+
+<ol>
+<li><b>Address Table</b> for interactive checks: pick the table type, type the address, set the
+count. Tick <b>0-Based Addressing</b> only when your source speaks in raw offsets; the log line
+announces the active mode each time it changes. Both modes and their ranges are listed in
+Table 1.</li>
+<li><b>Tags</b> for anything you will look at more than once: same convention, its own
+0-Based checkbox remembered separately from the Address Table's, plus type, count and byte
+order per tag. Save the set as a <b>Profile</b> so the mapping survives the project (see
+<b>Tags Monitoring</b> and <b>Device Profiles</b>).</li>
+<li><b>Scanner</b> when the map is unknown or suspected wrong: sweep a range and look for the
+pattern the datasheet promises - a temperature that tracks reality, not 65535s. See
+<b>Scanner</b>.</li>
+<li><b>Raw Data</b> always: the offsets and exception codes on the wire are the ground truth
+both you and the datasheet are guessing at. See <b>Raw Data</b>.</li>
+</ol>
+
+<p>When a mapping refuses to behave, take the symptom to the decision table in
+<b>Common Problems</b> - most of its rows are, at heart, addressing problems.</p>
+"""),
+
     ("Getting Started", """
 <h2>Getting Started</h2>
 <p>ModbusLens is a Modbus TCP and RTU client built for testing, commissioning, and troubleshooting

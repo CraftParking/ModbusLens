@@ -102,3 +102,4 @@ Conventions, Appendices A–L, PDF manual.
 - Phase 1 sec 15: further-reading (glossary, specs, reading path)
 - Phase 1 COMPLETE: 15 Modbus Basics chapters in both surfaces, 33/33 in sync, 90/90 tests
 - Phase 2 infra: 3 SVG diagrams in docs/assets/diagrams/ (fig-address-layers, fig-register-array, fig-address-flow); in-app QSvgRenderer 2x support in documentation_dialog; build_exe/build_appimage ship diagrams + QtSvg hidden import; installer.iss covers via dist/* recursion
+- Phase 2 chapter: addressing-in-depth (Fig 1-3, Tables 1-4; full conversion table, 5/6-digit labels, hex, dialects, off-by-one sheet, worked example verified in code)
