@@ -6,6 +6,49 @@ from PySide6.QtWidgets import (
 )
 
 DOCS = [
+    ("What is Modbus?", """
+<h2>What is Modbus?</h2>
+<p>Modbus is a communication protocol invented in 1979 by Modicon for its programmable logic
+controllers (PLCs). In plain terms, it is a set of rules that lets one device ask another device
+"what is the value at register 40011?" or "set coil 17 to ON" - and get a straight answer back.
+A request names a function (read or write), an address and a quantity; a response returns the
+data or an error code. That is the whole idea.</p>
+
+<h3>Why it is everywhere</h3>
+<ul>
+<li><b>Simple.</b> The core protocol fits on a few pages. Devices with tiny and cheap processors
+can implement it, which is why it turned up in energy meters, drives, sensors, gateways, solar
+inverters and building controllers of every price class.</li>
+<li><b>Vendor-neutral.</b> A meter from one manufacturer and a PLC from another speak it the same
+way. If a device's datasheet says "Modbus TCP" or "Modbus RTU", you can talk to it with any
+Modbus tool - no vendor software required.</li>
+<li><b>Stable.</b> A device bought in 2005 speaks the same Modbus as one built last month. The
+specifications are free to download from modbus.org, and they have barely changed in decades.</li>
+</ul>
+
+<h3>What Modbus does <i>not</i> do</h3>
+<ul>
+<li><b>No meaning.</b> Modbus moves raw 16-bit registers and raw bits. Whether register 40011
+holds "temperature in tenths of a degree", a signed pressure, or the low word of a 32-bit float
+is decided entirely by the device maker's <b>register map</b> - the table in the device's manual
+that lists what each address means. The protocol itself has no data types, no units and no
+names.</li>
+<li><b>No security.</b> Anyone who can reach the port can read and write everything. There is no
+password, no login and no encryption in the classic protocol. Treat Modbus like a serial cable:
+something you only expose to networks and people you trust.</li>
+<li><b>No discovery.</b> Nothing in the protocol tells you which addresses exist or what they
+mean. You get that from the device's register map - or you probe and observe, which is exactly
+what ModbusLens's <b>Scanner</b>, <b>Raw Data</b> and <b>Address Table</b> tools are for.</li>
+</ul>
+
+<h3>Where ModbusLens comes in</h3>
+<p>ModbusLens is a Modbus <b>master/client</b> for testing, commissioning and troubleshooting:
+it asks, devices answer. It can also play the slave/server side itself (the <b>Server</b> tab) so
+you can test other people's software. Read <b>Masters, Slaves, Clients and Servers</b> next for
+what those words mean, or jump straight to <b>Getting Started</b> to connect to your first
+device.</p>
+"""),
+
     ("Getting Started", """
 <h2>Getting Started</h2>
 <p>ModbusLens is a Modbus TCP and RTU client built for testing, commissioning, and troubleshooting

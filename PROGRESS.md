@@ -85,3 +85,4 @@ Conventions, Appendices A–L, PDF manual.
   Overview: back-off status + cycle readout; Troubleshooting: dead-device back-off
   behaviour). The old serial-polling PROGRESS.md is preserved as
   PROGRESS-serial-polling.md so both handoffs keep their logs.
+- Phase 1 sec 1: what-is-modbus (app + web, drift-checked)
