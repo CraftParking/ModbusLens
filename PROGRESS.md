@@ -87,3 +87,4 @@ Conventions, Appendices A–L, PDF manual.
   PROGRESS-serial-polling.md so both handoffs keep their logs.
 - Phase 1 sec 1: what-is-modbus (app + web, drift-checked)
 - Phase 1 sec 2: masters-and-slaves
+- Phase 1 sec 3: modbus-flavours

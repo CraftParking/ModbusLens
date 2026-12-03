@@ -86,6 +86,52 @@ control. <b>Script</b> and <b>Trend</b> automate the asking. See <b>Server Mode<
 slave side and <b>Scripting</b> for repeatable test sequences.</p>
 """),
 
+    ("The Three Flavours: RTU, ASCII and TCP", """
+<h2>The Three Flavours: RTU, ASCII and TCP</h2>
+<p>Modbus is one set of commands carried over three different transports. The commands ("read
+holding register 40011", "write coil 17") are identical in all of them; only the packaging on
+the wire differs. A device speaks whichever flavour its hardware was built for, and the two ends
+must use the same one.</p>
+
+<h3>Modbus RTU - the industrial workhorse</h3>
+<p>Compact binary frames over a serial line (RS-232 point-to-point, or RS-485 with many devices
+on one two-wire bus). Every frame ends with a 16-bit CRC checksum, so a corrupted frame is
+detected and discarded rather than acted on. RTU is efficient - a read of ten registers is about
+eight bytes out and twenty-five bytes back - but it is strict about timing: frames must be
+separated by about 3.5 character times of silence, and both ends must agree on port, baud rate,
+parity and stop bits (see <b>Timing: How Fast Can I Poll?</b> and <b>RS-485 Wiring and Serial
+Settings</b>).</p>
+
+<h3>Modbus ASCII - the museum piece</h3>
+<p>The same protocol in a human-readable wrapper: every data byte is sent as two ASCII
+hexadecimal characters, frames start with a colon and end with carriage return/line feed, and
+integrity is protected by an LRC checksum instead of a CRC. It is roughly twice as slow as RTU
+and is rare today; it survives mostly in very old installations. ModbusLens's client connections
+speak Modbus TCP and Modbus RTU over serial; ASCII appears only as an option for the serial
+framing when the <b>Server</b> tab acts as a serial gateway.</p>
+
+<h3>Modbus TCP - the modern one</h3>
+<p>The same commands packed into Ethernet frames: a small MBAP header (containing a transaction
+number and the Unit ID) replaces the slave address and CRC, and TCP itself takes care of
+delivery and integrity. Default port is 502. A single Ethernet segment can carry many separate
+conversations at once, and a <b>gateway</b> can translate between TCP on one side and RTU on the
+other - the gateway uses the Unit ID inside the TCP frame to decide which serial slave to ask
+(see <b>Modbus TCP Specifics</b>).</p>
+
+<h3>Which one do I have?</h3>
+<ul>
+<li>A device with screw terminals labelled A/B (or D+/D-) and a baud rate in the manual:
+<b>RTU</b> over RS-485.</li>
+<li>A device with an RJ45 or M12 Ethernet socket and an IP address: <b>TCP</b>.</li>
+<li>An old installation where a printout of a conversation shows lots of readable hex
+characters between colons: possibly <b>ASCII</b> - rare, and worth confirming with the vendor
+before assuming.</li>
+</ul>
+<p>In ModbusLens you pick the flavour in the connection settings of each device: switch between
+<b>Modbus TCP</b> (IP address + port) and <b>Modbus Serial</b> (COM port + baud rate + parity).
+See <b>Connecting to a Device</b> for the step-by-step.</p>
+"""),
+
     ("Getting Started", """
 <h2>Getting Started</h2>
 <p>ModbusLens is a Modbus TCP and RTU client built for testing, commissioning, and troubleshooting
