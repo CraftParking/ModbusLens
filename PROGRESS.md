@@ -112,3 +112,4 @@ Conventions, Appendices A–L, PDF manual.
 - Phase 3: NEW keyboard-shortcuts chapter (end position, code-verified); inserter end-anchored after last data-doc-nav link
 - Phase 3: NEW files-and-folders chapter (backslash fix: forward-slash Windows paths keep the in-app string valid)
 - Phase 3: NEW what-modbuslens-never-does chapter (10 promises, each verified in code; honest no-lockout limitation)
+- Phase 3: NEW settings-reference chapter (all ranges/defaults code-verified)

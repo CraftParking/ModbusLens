@@ -2693,6 +2693,76 @@ that's by design, because commissioning sometimes means writing quickly and deli
 safety comes from procedure, not from the software: read before writing, know what's connected,
 and keep Raw Data open. See <b>Writing Safely</b> for the checklist.</p>
 """),
+
+    ("Settings Reference", """
+<h2>Settings Reference</h2>
+<p>Every value ModbusLens lets you set, with its range and default. Ranges are what the input
+fields enforce; defaults are what a fresh install shows. See the linked chapters for the
+workflows behind them.</p>
+
+<h3>Connection Settings - Modbus TCP</h3>
+<table cellspacing="6">
+<tr><td><b>Setting</b></td><td><b>Range</b></td><td><b>Default</b></td><td><b>Meaning</b></td></tr>
+<tr><td>IP / host</td><td>-</td><td>127.0.0.1</td><td>Device address. See <b>Connecting to a Device</b>.</td></tr>
+<tr><td>Port</td><td>-</td><td>502</td><td>Modbus TCP's standard port.</td></tr>
+<tr><td>Framing</td><td>Modbus TCP / RTU over TCP</td><td>Modbus TCP</td><td>RTU over TCP for transparent serial-to-Ethernet gateways.</td></tr>
+<tr><td>Fast LAN Mode</td><td>on/off</td><td>off</td><td>200 ms timeout, no retries - for low-latency local links.</td></tr>
+<tr><td>Network Interface</td><td>Auto / a local IP</td><td>Auto</td><td>Auto lets the OS route; a specific IP binds the outgoing interface.</td></tr>
+</table>
+
+<h3>Connection Settings - Modbus Serial</h3>
+<table cellspacing="6">
+<tr><td><b>Setting</b></td><td><b>Range</b></td><td><b>Default</b></td><td><b>Meaning</b></td></tr>
+<tr><td>Serial port</td><td>system ports + free text</td><td>COM1</td><td>Detected ports are listed; type one too.</td></tr>
+<tr><td>Baud rate</td><td>1200 - 115200</td><td>19200</td><td>Must match every device on the line.</td></tr>
+<tr><td>Parity</td><td>None / Even / Odd</td><td>None</td><td>Spec convention is Even; with None, use 2 stop bits.</td></tr>
+<tr><td>Stop bits</td><td>1 / 2</td><td>1</td><td>2 when parity is None, per the spec's convention.</td></tr>
+<tr><td>Data bits</td><td>7 / 8</td><td>8</td><td>RTU requires 8; 7 survives from the ASCII era.</td></tr>
+<tr><td>Serial framing</td><td>RTU</td><td>RTU</td><td>CRC-checked binary framing per the serial spec.</td></tr>
+</table>
+
+<h3>Connection Settings - polling pace</h3>
+<table cellspacing="6">
+<tr><td><b>Setting</b></td><td><b>Range</b></td><td><b>Default</b></td><td><b>Meaning</b></td></tr>
+<tr><td>Poll interval (ms)</td><td>0 - 60000 (plus Auto)</td><td>Auto</td><td>Rest between poll cycles on this connection. Auto = follow the Tags tab's interval; on a shared link the slowest device wins.</td></tr>
+<tr><td>Min. gap between requests (ms)</td><td>0 - 1000 (plus Auto)</td><td>Auto</td><td>Quiet time between two requests on the link. Auto = 0 ms TCP, 5 ms serial.</td></tr>
+</table>
+
+<h3>Tags monitoring</h3>
+<table cellspacing="6">
+<tr><td><b>Setting</b></td><td><b>Range</b></td><td><b>Default</b></td><td><b>Meaning</b></td></tr>
+<tr><td>Interval (ms)</td><td>100 - 10000</td><td>1000</td><td>Poll pace for connections left on Auto. Shared with the Overview's Monitoring Controls.</td></tr>
+<tr><td>0-Based Addressing</td><td>on/off</td><td>off (1-based)</td><td>Address interpretation for this tab; remembered separately from the Address Table's. See <b>Addressing In Depth</b>.</td></tr>
+</table>
+
+<h3>Address Table</h3>
+<table cellspacing="6">
+<tr><td><b>Setting</b></td><td><b>Range</b></td><td><b>Default</b></td><td><b>Meaning</b></td></tr>
+<tr><td>0-Based Addressing</td><td>on/off</td><td>off (1-based)</td><td>1-65536 when off, 0-65535 when on.</td></tr>
+<tr><td>Display format</td><td>U16/S16/HEX/U32/S32/F32</td><td>U16</td><td>How register values render; 32-bit formats pair adjacent rows.</td></tr>
+<tr><td>Count</td><td>1 - 2000</td><td>-</td><td>Enforced per function: 125 for register reads, 2000 for bit reads; block writes 1968 coils / 123 registers (the spec's limits).</td></tr>
+</table>
+
+<h3>Server tab</h3>
+<table cellspacing="6">
+<tr><td><b>Setting</b></td><td><b>Range</b></td><td><b>Default</b></td><td><b>Meaning</b></td></tr>
+<tr><td>Port</td><td>-</td><td>5020</td><td>TCP port the simulated device listens on.</td></tr>
+<tr><td>Unit ID</td><td>-</td><td>1</td><td>The Unit ID the server answers to.</td></tr>
+<tr><td>Gateway mode</td><td>on/off</td><td>off</td><td>Relay requests to a real downstream serial device instead of simulating; adds COM port/baud/parity/stop-bit/data-bit fields and an RTU/ASCII framer choice. See <b>Server Mode</b>.</td></tr>
+<tr><td>View Start Address / Count</td><td>-</td><td>0 / 20</td><td>Which slice of the datastore the value table shows; cells are editable while the server runs.</td></tr>
+</table>
+
+<h3>App-wide</h3>
+<table cellspacing="6">
+<tr><td><b>Setting</b></td><td><b>Range</b></td><td><b>Default</b></td><td><b>Meaning</b></td></tr>
+<tr><td>Theme (View menu)</td><td>Light / Dark / Follow System</td><td>Follow System</td><td>Applied at startup; a live switch is queued until devices are disconnected.</td></tr>
+<tr><td>Restore Last Workspace (File menu)</td><td>on/off</td><td>on</td><td>Whether startup restores the auto-saved workspace.</td></tr>
+<tr><td>Safety warning</td><td>shown / "don't show again"</td><td>shown</td><td>Re-enable via Tools &gt; Show Safety Warning Again.</td></tr>
+</table>
+
+<p>Where these live on disk: <b>Files and Folders</b>. Where the poll numbers come from:
+<b>Timing: How Fast Can I Poll?</b></p>
+"""),
 ]
 
 
