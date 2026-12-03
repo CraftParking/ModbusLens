@@ -483,24 +483,40 @@ class DeviceManagerMixin:
 
     # -------------------------------------------------------------- workspace --
     # The first window keeps a workspace file -- the same content as Save Session -- saved
-    # every minute and on close, and restored on the next start, so tags and Trend pages
+    # every minute and on close, and (when "Restore Last Workspace on Startup" is on in the
+    # File menu -- off by default) restored on the next start, so tags and Trend pages
     # survive a restart (or a crash) without a manual Save Session. Like Load Session, a
     # restore never connects anything by itself.
     def _workspace_path(self):
         return app_data_dir() / WORKSPACE_FILE
 
+    @staticmethod
+    def _restore_workspace_enabled():
+        """Off by default: a launch starts empty (no Tags, Trend pages or Address Table
+        range). The workspace is still auto-saved, so switching this on in the File menu
+        brings the last one back on the next start."""
+        from PySide6.QtCore import QSettings
+        return QSettings("ModbusLens", "ModbusLens").value("restore_workspace", False, type=bool)
+
+    @staticmethod
+    def _set_restore_workspace_enabled(enabled):
+        from PySide6.QtCore import QSettings
+        QSettings("ModbusLens", "ModbusLens").setValue("restore_workspace", bool(enabled))
+
     def _init_workspace(self):
         from PySide6.QtCore import QTimer
         if DeviceManagerMixin._devices_file_owner is not self:
             return
-        try:
-            with open(self._workspace_path(), "r", encoding="utf-8") as f:
-                data = json.load(f)
-        except FileNotFoundError:
-            data = None
-        except (OSError, ValueError) as e:
-            self._log(f"Couldn't restore the last workspace: {e}")
-            data = None
+        data = None
+        if self._restore_workspace_enabled():
+            try:
+                with open(self._workspace_path(), "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            except FileNotFoundError:
+                data = None
+            except (OSError, ValueError) as e:
+                self._log(f"Couldn't restore the last workspace: {e}")
+                data = None
         if isinstance(data, dict):
             try:
                 self._apply_session_data(data)

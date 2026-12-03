@@ -887,8 +887,9 @@ class TagTableView(QTableView):
     # --- group header rows: click anywhere on the spanned row toggles collapse ---
 
     def _on_index_clicked(self, index):
-        if self._model.is_header_row(index.row()):
-            group_key = self._model.header_group(index.row())
+        model = self.model()
+        if model.is_header_row(index.row()):
+            group_key = model.header_group(index.row())
             if group_key is not None:
                 self.main_window._toggle_tag_group_collapsed(group_key)
 

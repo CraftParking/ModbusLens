@@ -238,6 +238,11 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         file_menu.addAction("Save Session", self._save_session)
         file_menu.addAction("Load Session", self._load_session)
         file_menu.addSeparator()
+        restore_action = file_menu.addAction("Restore Last Workspace on Startup")
+        restore_action.setCheckable(True)
+        restore_action.setChecked(self._restore_workspace_enabled())
+        restore_action.toggled.connect(self._set_restore_workspace_enabled)
+        file_menu.addSeparator()
         file_menu.addAction("Exit", self.close)
 
         # View menu
@@ -2326,6 +2331,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                     group = row.get('Group', '').strip()
                     if group and group not in self.tag_group_names:
                         self.tag_group_names.append(group)
+                        # A group that arrives from a load starts collapsed; the user expands it.
+                        self.collapsed_groups.add(group)
                     self._add_monitoring_tag(
                         tag_name=row.get('Tag Name', '').strip(),
                         mode=row.get('Mode', 'Read').strip(),
@@ -2442,6 +2449,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                     group = row.get('Group', '').strip()
                     if group and group not in self.tag_group_names:
                         self.tag_group_names.append(group)
+                        # A group that arrives from a load starts collapsed; the user expands it.
+                        self.collapsed_groups.add(group)
                     self._add_monitoring_tag(
                         tag_name=name,
                         mode=row.get('Mode', 'Read').strip(),
