@@ -224,6 +224,62 @@ does not have returns exception 02, "illegal data address". A single read can sp
 bits or 125 registers, which is also the maximum ModbusLens will request in one go.</p>
 """),
 
+    ("Function Codes and Exception Responses", """
+<h2>Function Codes and Exception Responses</h2>
+<p>Every Modbus request starts with a <b>function code</b> - a one-byte number saying what to
+do: which table, read or write, one value or many. The response either returns the data with the
+same function code, or turns the code into an <b>exception</b>: function code + 128 (0x80), plus
+one byte naming the problem. Learning to read those two numbers turns "the device won't talk to
+me" into a precise sentence like "you asked for an address this device doesn't have".</p>
+
+<h3>The function codes you will actually meet</h3>
+<table cellspacing="6">
+<tr><td><b>Code</b></td><td><b>Name</b></td><td><b>What it does</b></td></tr>
+<tr><td>01 (0x01)</td><td>Read Coils</td><td>Read up to 2000 coil states.</td></tr>
+<tr><td>02 (0x02)</td><td>Read Discrete Inputs</td><td>Read up to 2000 read-only bit states.</td></tr>
+<tr><td>03 (0x03)</td><td>Read Holding Registers</td><td>Read up to 125 16-bit registers. The most used function in Modbus.</td></tr>
+<tr><td>04 (0x04)</td><td>Read Input Registers</td><td>Read up to 125 read-only registers.</td></tr>
+<tr><td>05 (0x05)</td><td>Write Single Coil</td><td>Set one coil ON (0xFF00) or OFF (0x0000).</td></tr>
+<tr><td>06 (0x06)</td><td>Write Single Register</td><td>Set one 16-bit register to a value.</td></tr>
+<tr><td>08 (0x08)</td><td>Diagnostics</td><td>Sub-code driven tests: loopback, restart communications, read/clear diagnostic counters. Serial-line territory; many TCP devices don't implement it.</td></tr>
+<tr><td>15 (0x0F)</td><td>Write Multiple Coils</td><td>Set up to 1968 coils in one request.</td></tr>
+<tr><td>16 (0x10)</td><td>Write Multiple Registers</td><td>Set up to 123 registers in one request.</td></tr>
+<tr><td>17 (0x11)</td><td>Report Slave ID</td><td>Vendor-defined identification blob (often run/count/ID bytes).</td></tr>
+<tr><td>22 (0x16)</td><td>Mask Write Register</td><td>Set/clear individual bits inside one register using AND/OR masks.</td></tr>
+<tr><td>23 (0x17)</td><td>Read/Write Multiple Registers</td><td>One write followed by one read in a single atomic request.</td></tr>
+<tr><td>43 (0x2B)</td><td>Encapsulated Interface Transport</td><td>Mainly MEI type 14: <i>Read Device Identification</i> - vendor name, product name, version, serial number. Great first probe of an unknown device.</td></tr>
+</table>
+<p>ModbusLens's everyday tabs use 01-06, 15 and 16; its <b>Diagnostic Functions</b> tool exposes
+the rarer ones (07, 08, 11, 12, 17, 20, 21, 22, 24 and 43) for interoperability testing - see
+<b>Diagnostic Functions</b>.</p>
+
+<h3>Exception codes: what the device is trying to tell you</h3>
+<table cellspacing="6">
+<tr><td><b>Code</b></td><td><b>Spec name</b></td><td><b>In plain language</b></td></tr>
+<tr><td>01</td><td>ILLEGAL FUNCTION</td><td>"I don't do that function." Usually a device that skips functions it has no use for - or a TCP/RTU mix-up.</td></tr>
+<tr><td>02</td><td>ILLEGAL DATA ADDRESS</td><td>"That address doesn't exist here." The single most useful exception: your offset or count runs past the device's real map.</td></tr>
+<tr><td>03</td><td>ILLEGAL DATA VALUE</td><td>"I understand the request but not the values." Bad count (0 or over the limit), a coil value that isn't 0x0000/0xFF00, or a write value the device rejects.</td></tr>
+<tr><td>04</td><td>SERVER DEVICE FAILURE</td><td>"I tried and failed internally." The device's firmware hit an error executing a legal request. Retry a few times; if it persists, that's a device problem.</td></tr>
+<tr><td>05</td><td>ACKNOWLEDGE</td><td>"Accepted, still working - ask me later." Long operations (some writes to slow EEPROM) answer this instead of blocking.</td></tr>
+<tr><td>06</td><td>SERVER DEVICE BUSY</td><td>"Come back later." The device is occupied; slow your polling down.</td></tr>
+<tr><td>08</td><td>MEMORY PARITY ERROR</td><td>"My own memory is suspect." Rare; treat the device as unreliable.</td></tr>
+<tr><td>10 (0x0A)</td><td>GATEWAY PATH UNAVAILABLE</td><td>"I'm a gateway and I can't reach the network behind me."</td></tr>
+<tr><td>11 (0x0B)</td><td>GATEWAY TARGET DEVICE FAILED TO RESPOND</td><td>"I'm a gateway and the serial slave behind me didn't answer." The classic symptom of a wrong Unit ID behind a gateway.</td></tr>
+</table>
+<p>Codes 07, 09 and 12 (0x0C) appear only in vendor extensions or older spec revisions - if you
+see one, the device's manual is the authority. In ModbusLens every exception is logged in the
+<b>Raw Data</b> tab with its code, and tools that hit one report it inline (see
+<b>Troubleshooting</b> for the decision table that maps exceptions to causes).</p>
+
+<h3>Limits: whose rule is it?</h3>
+<p>The specification caps request sizes: a read carries at most 2000 bits or 125 registers, a
+multiple-write at most 1968 coils or 123 registers. These are <i>protocol</i> limits. A device
+may support far less - 16 or 32 registers per read is common on small devices - and it answers
+exception 02 or 03 when you overreach. ModbusLens enforces the spec numbers (reads 2000
+bits / 125 registers, block writes 1968 coils / 123 registers) and lets you dial down from
+there; see <b>Address Table</b> and <b>Tags Monitoring</b>.</p>
+"""),
+
     ("Getting Started", """
 <h2>Getting Started</h2>
 <p>ModbusLens is a Modbus TCP and RTU client built for testing, commissioning, and troubleshooting
