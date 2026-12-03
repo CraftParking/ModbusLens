@@ -36,6 +36,10 @@ class MonitoringManager:
         # can share one monitoring_timer without slowing each other.
         self._link_poll = {}
         self._cycle_links = set()
+        # Cycle-time measurement (Task 4): when the in-flight cycle started and, per
+        # link, how long the last cycle that covered it took on the wire.
+        self._cycle_start = None
+        self._link_cycle_ms = {}
         self.parent = parent_window
         self._monitoring_write_value_cache = {}
         self._monitoring_read_value_cache = {}  # Store read values for Tags monitoring
@@ -439,6 +443,7 @@ class MonitoringManager:
 
         self._cycle_links = {tag.get("link") for tag in tags}
         self._cycle_device_results = {}
+        self._cycle_start = time.monotonic()
         self._monitoring_poll_in_progress = True
         self.parent.monitoring_timer.stop()
         self._current_poll_timestamp = time.strftime("%H:%M:%S")
@@ -634,6 +639,34 @@ class MonitoringManager:
         return {link: e["min_gap_ms"] for link, e in self._link_settings().items()
                 if e["min_gap_ms"]}
 
+    def _update_cycle_readout(self):
+        """Feed the 'Cycle ...' label next to the Tags tab's interval spin box: the last
+        finished cycle's wire time, the achieved poll rate for the fastest link (period
+        = its interval + the cycle time it experiences), and a warning when that link's
+        interval is shorter than the cycle -- i.e. the user has asked for a pace the wire
+        time can't deliver. No-op (label untouched) when monitoring isn't running."""
+        label = getattr(self.parent, "_cycle_readout_label", None)
+        if label is None or not self.parent.monitoring_active:
+            return
+        candidates = [(link, ms, self._link_poll[link]["interval_ms"])
+                      for link, ms in self._link_cycle_ms.items()
+                      if self._link_poll.get(link, {}).get("interval_ms") is not None]
+        if not candidates:
+            return
+        # The "fastest" link is the one with the shortest full period (cycle + its own
+        # interval) -- that's the rate the label reports, and the link whose interval
+        # vs cycle time comparison makes sense for the warning.
+        link, cycle_ms, interval_ms = min(candidates, key=lambda item: item[1] + item[2])
+        period_ms = cycle_ms + interval_ms
+        text = f"Cycle {cycle_ms:.0f} ms · {1000.0 / period_ms:.1f} polls/s"
+        warn = interval_ms < cycle_ms
+        if warn:
+            text += "  (interval shorter than the cycle time)"
+        label.setText(text)
+        colors = getattr(self.parent, "_c", None) or {}
+        label.setStyleSheet("color: {}; font-weight: normal;".format(
+            colors.get("log_warning", "#EF6C00") if warn else colors.get("text_secondary", "#666666")))
+
     def _advance_link_schedule(self):
         """After a cycle: each link it covered is next due interval_ms after the cycle's
         END -- the same quiet-gap-after-the-cycle rhythm the old global timer had
@@ -720,9 +753,18 @@ class MonitoringManager:
         self._retire_worker(self._poll_worker)
         self._poll_worker = None
         self._monitoring_poll_in_progress = False
+        if self._cycle_start is not None:
+            # The cycle's wire time is shared by every link it covered -- they were
+            # served by that one worker run. A link absent from this cycle keeps its
+            # previous measurement.
+            cycle_ms = (time.monotonic() - self._cycle_start) * 1000.0
+            for link in self._cycle_links:
+                self._link_cycle_ms[link] = cycle_ms
+            self._cycle_start = None
         self._commit_device_cycle()
         self._advance_link_schedule()
         self._update_calc_tags()
+        self._update_cycle_readout()
 
         # Only treat this as a lost-connection-style failure (and count toward auto-stop)
         # when every tag failed -- a single bad tag (e.g. a newly added one with a bad

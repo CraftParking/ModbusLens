@@ -30,6 +30,14 @@ interval + min gap, cycle readout, offline tests).
 - Filled in at Task 5.
 
 ## Task log
+- Task 4 DONE: cycle readout label "Cycle N ms · R polls/s" next to the Tags interval
+  spin box, fed by MonitoringManager at each cycle end (_cycle_start stamped at cycle
+  launch; wire time attributed to every link the cycle covered in _link_cycle_ms; the
+  label reports the link with the shortest full period = cycle + its own interval, with
+  the achieved rate 1000/period). One-line warning "(interval shorter than the cycle
+  time)" in the warning color when a link's interval < the cycle time it experiences.
+  Label resets to "Cycle --" on Start Monitoring. Verified: readout sanity script
+  (period-based link pick, warning path), 81/81 tests, compileall, gui_write_test.
 - Task 3 DONE: per-connection "Poll interval (ms)" + "Min. gap between requests (ms)" in
   Connection Settings (spin boxes with "Auto" special value -1 -> None -> follow global
   Tags-tab spin / mode-default gap 0 TCP + 5 serial). Stored in connection dicts via
