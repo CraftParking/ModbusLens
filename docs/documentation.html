@@ -94,6 +94,7 @@
 <a href="#files-and-folders" data-doc-nav>Files and Folders</a>
 <a href="#what-modbuslens-never-does" data-doc-nav>What ModbusLens Never Does</a>
 <a href="#settings-reference" data-doc-nav>Settings Reference</a>
+<a href="#faq" data-doc-nav>FAQ</a>
 </nav>
 </div>
 
@@ -2841,6 +2842,165 @@ workflows behind them.</p>
 
 <p>Where these live on disk: <b>Files and Folders</b>. Where the poll numbers come from:
 <b>Timing: How Fast Can I Poll?</b></p>
+</article>
+
+<article class="doc-section" id="faq">
+<h2>FAQ</h2>
+<p>Short answers to the questions that come up most. Each answer links to the chapter with the
+full story.</p>
+
+<h3>Connections</h3>
+<p><b>Q: Why can't I connect to 127.0.0.1:502?</b><br>
+Nothing is listening there. Port 502 is where real Modbus TCP devices listen - to test without
+hardware, start the <b>Server</b> tab (it defaults to port 5020) and connect to that, like
+<b>Quick Start</b> does.</p>
+
+<p><b>Q: ModbusLens connects fine, but my SCADA can't (or the other way round).</b><br>
+Small devices often accept only one client at a time. Whoever connected second gets nothing
+until the first disconnects. See <b>Modbus TCP Specifics</b>.</p>
+
+<p><b>Q: Can two ModbusLens windows talk to the same device?</b><br>
+Yes - each window makes its own connection. The same one-client-at-a-time limit applies on
+small devices.</p>
+
+<p><b>Q: Can I reach a serial-only device over the network?</b><br>
+Yes, through a serial-to-Ethernet gateway: connect Modbus TCP to the gateway, set the gateway's
+framing (often <b>RTU over TCP</b>) and use the device's serial address as Unit ID. See
+<b>Connecting to a Device</b> and <b>Modbus TCP Specifics</b>.</p>
+
+<p><b>Q: Why is the COM port "already in use"?</b><br>
+One application at a time owns a serial port - close the other tool (or another ModbusLens
+window that's connected on it). Every device on one line must also share one set of line
+settings. See <b>RS-485 Wiring and Serial Settings</b>.</p>
+
+<p><b>Q: What does Fast LAN Mode actually change?</b><br>
+Timeout drops to 200 ms with no retries: failures surface fast instead of hanging a poll cycle.
+For local networks where devices answer in milliseconds. Off by default. See
+<b>Connecting to a Device</b>.</p>
+
+<h3>Addresses and values</h3>
+<p><b>Q: The datasheet says 40001 - what do I type?</b><br>
+Drop the block digit: it's register number 1, and ModbusLens's default 1-based mode wants
+<b>1</b>. If the values look shifted by one place, see <b>Addressing In Depth</b> - the whole
+chapter exists because of this question.</p>
+
+<p><b>Q: I read the right address but the value is garbage.</b><br>
+Wrong byte order or wrong type, nine times out of ten. Open the <b>Data Decoder</b>, find the
+interpretation that makes physical sense, then use that format on the tag. See
+<b>Data Types and Byte Order</b>.</p>
+
+<p><b>Q: The value is 100 times too large.</b><br>
+It's a raw value needing a scale factor (2365 raw = 23.65 at 0.01). Use the tag's
+<b>Scale</b> or read <b>Scaling and Engineering Units</b>.</p>
+
+<p><b>Q: Why is my write to an Input Register refused?</b><br>
+Input Registers and Discrete Inputs are read-only by definition - writable values live in
+Holding Registers and Coils. The device refuses with exception 01 or 02. See
+<b>The Four Data Tables</b>.</p>
+
+<p><b>Q: What does exception 02 mean?</b><br>
+"Illegal data address" - you asked for an address the device doesn't have. Usually an
+off-by-one, a count running past the end of the map, or simply an address the device doesn't
+implement. See <b>Function Codes and Exception Responses</b>.</p>
+
+<p><b>Q: Two tools show different values for the same register.</b><br>
+They're probably reading different offsets (addressing conventions differ between tools), or
+one is showing a cached value. Compare the actual wire bytes - ModbusLens's <b>Raw Data</b>
+shows exactly which offset was requested.</p>
+
+<p><b>Q: How do I find which register holds a value I can see on the device's display?</b><br>
+Change the value, then sweep with the <b>Scanner</b> and look for the register that moved with
+it. See <b>Scanner</b>.</p>
+
+<p><b>Q: Why can't I enter 65536 in 0-based mode (or vice versa)?</b><br>
+The same 65536-entry table has two numberings: 0-65535 (0-based) or 1-65536 (1-based). The
+mode you're in decides the range. See <b>Addressing In Depth</b>, Table 1.</p>
+
+<h3>Monitoring and performance</h3>
+<p><b>Q: How fast can I poll?</b><br>
+Depends on the wire and the device - a 9600-baud serial line manages roughly 10-20 poll cycles
+per second against one device; TCP is faster but the device's processor becomes the limit.
+There's real arithmetic in <b>Timing: How Fast Can I Poll?</b>, and the <b>Cycle</b> readout
+shows what you're actually achieving.</p>
+
+<p><b>Q: I set a 100 ms interval but the values update slower.</b><br>
+The real period is the interval plus the time one poll cycle takes on the wire. Watch the
+Cycle readout; if the interval is shorter than the cycle allows, it warns you.</p>
+
+<p><b>Q: Why did monitoring stop by itself?</b><br>
+It auto-stops only when every polled tag fails for three polls in a row - read as "the
+connection is gone". If it stopped because of a drop, auto-reconnect resumes it when the link
+returns. See <b>Tags Monitoring</b>.</p>
+
+<p><b>Q: A device died. Will it recover by itself?</b><br>
+Yes. After a few failed cycles it's marked "Not responding, retrying every N s" (back-off
+widening from 10 s to 60 s), and it rejoins automatically the moment it answers anything.
+Meanwhile the other devices poll at full speed. See <b>Overview</b>.</p>
+
+<p><b>Q: Two tags on one device can't have the same start address?</b><br>
+Correct - duplicates on one device are refused or auto-moved (with a log note), because one
+overlapping read per address keeps the wire clean. The same address on two different devices
+is fine. See <b>Tags Monitoring</b>.</p>
+
+<p><b>Q: What's the difference between Pause and Disconnect?</b><br>
+Pause leaves the connection up but leaves the device out of monitoring (Trend pens still
+read); Disconnect closes the link entirely. See <b>Overview</b>.</p>
+
+<h3>Writes and safety</h3>
+<p><b>Q: Is it safe to write?</b><br>
+That depends on what's connected, not on the tool. Read the checklist in
+<b>Writing Safely</b> first - read before writing, know the device, write single values
+until you're sure.</p>
+
+<p><b>Q: My write said "verified" but the value changed back.</b><br>
+The device's own logic recomputed and overrode it - the write reached the register, the
+program didn't agree with it. Check the setpoint's source in the device's documentation, and
+see <b>Troubleshooting</b>.</p>
+
+<p><b>Q: Can polling damage a device?</b><br>
+Reading, no. Writing the same register every second to a device that saves to flash on every
+write can wear it out - that's why ModbusLens never writes during monitoring, only when you
+act. See <b>Writing Safely</b>.</p>
+
+<p><b>Q: Why does writing pause monitoring for a moment?</b><br>
+The safety interlock: a write and a read must not overlap on the same connection. It's a
+fraction of a second per write. See <b>Tags Monitoring</b>.</p>
+
+<p><b>Q: The write was skipped with "already matches".</b><br>
+The device already held the value you asked for, so ModbusLens didn't wear the wire (or the
+device's flash) for nothing. See <b>Tags Monitoring</b>.</p>
+
+<h3>Server, scripts and files</h3>
+<p><b>Q: What can the Server tab simulate?</b><br>
+A full Modbus TCP slave: coils and registers you can edit live in its table, exceptions on
+demand, and a gateway mode that relays to a real serial device. See <b>Server Mode</b>.</p>
+
+<p><b>Q: Why does the Server default to port 5020?</b><br>
+So it can run without admin rights and doesn't collide with a real Modbus device (or another
+ModbusLens server) on 502.</p>
+
+<p><b>Q: Where is my work saved?</b><br>
+Devices, Tags and Trend pages auto-save to the app-data folder; profiles live under
+Documents/ModbusLens/Profiles; sessions and CSVs go wherever you choose. Full list in
+<b>Files and Folders</b>.</p>
+
+<p><b>Q: How do I move my setup to another PC?</b><br>
+Save a Session (<code>.mlsession</code>) and load it there, or copy the profiles folder plus
+the app-data files listed in <b>Files and Folders</b>.</p>
+
+<p><b>Q: Does ModbusLens use the internet?</b><br>
+Only when you ask: the Community tab, the mbmap Library, sharing a profile, and the update
+check in About. Everything else - devices, polling, scripting - works fully offline. See
+<b>What ModbusLens Never Does</b>.</p>
+
+<p><b>Q: How do I reset ModbusLens to a clean slate?</b><br>
+Quit, delete the app-data folder (and untick Restore Last Workspace), and it starts fresh -
+devices, Tags and workspace are all in those files. See <b>Files and Folders</b>.</p>
+
+<p><b>Q: Can a script damage anything?</b><br>
+A script can do everything you can do by hand, including writes - it's a for-loop over the
+same actions. The same <b>Writing Safely</b> rules apply, plus one: check what device the
+script targets before pressing Run.</p>
 </article>
 </div>
 </div>

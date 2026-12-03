@@ -113,3 +113,4 @@ Conventions, Appendices A–L, PDF manual.
 - Phase 3: NEW files-and-folders chapter (backslash fix: forward-slash Windows paths keep the in-app string valid)
 - Phase 3: NEW what-modbuslens-never-does chapter (10 promises, each verified in code; honest no-lockout limitation)
 - Phase 3: NEW settings-reference chapter (all ranges/defaults code-verified)
+- Phase 3: NEW faq chapter (32 questions in 5 categories)
