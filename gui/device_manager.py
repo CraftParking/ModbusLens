@@ -927,3 +927,7 @@ class _ConnectionView:
         self.serial_port, self.baudrate, self.parity = conn["serial_port"], conn["baudrate"], conn["parity"]
         self.stopbits, self.bytesize, self.serial_framer = conn["stopbits"], conn["bytesize"], conn["serial_framer"]
         self.tcp_framer, self.fast_lan_mode, self.interface_ip = conn["tcp_framer"], conn["fast_lan_mode"], conn["interface_ip"]
+        # None = "follow the global default"; the dialog's spin boxes show that as their
+        # special "Auto" value (-1).
+        self.poll_interval_ms = conn.get("poll_interval_ms")
+        self.min_gap_ms = conn.get("min_gap_ms")

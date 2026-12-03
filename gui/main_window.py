@@ -2010,7 +2010,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 self._log(f"Write error for {display_name}: {e}")
         finally:
             if was_monitoring and self.monitoring_active:
-                self.monitoring_timer.start(self.tag_monitoring_interval.value())
+                self.monitoring_timer.start(self.monitoring_manager.effective_tick_ms())
                 self._log("Safety interlock: Tags monitoring resumed after write request")
 
     def _tag_scale_toggled(self, row, checked):
@@ -2832,7 +2832,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                     self._log(f"Write error for {tag['name']}: {e}")
         finally:
             if was_monitoring and self.monitoring_active:
-                self.monitoring_timer.start(self.tag_monitoring_interval.value())
+                self.monitoring_timer.start(self.monitoring_manager.effective_tick_ms())
                 self._log("Safety interlock: Tags monitoring resumed after write request")
 
         if wrote_count:
@@ -3271,7 +3271,12 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.monitoring_manager._monitoring_poll_in_progress = False
         self.monitoring_manager._write_poll_in_progress = False
         
-        interval = self.tag_monitoring_interval.value() if hasattr(self, 'tag_monitoring_interval') else 1000
+        # Fresh per-link schedule each start; the tick is the fastest link's interval
+        # (falls back to the Tags tab spin until the schedule is built on the first
+        # tick). Each tick polls only the links whose due time has arrived.
+        self.monitoring_manager._link_poll.clear()
+        self.monitoring_manager._cycle_links.clear()
+        interval = self.monitoring_manager.effective_tick_ms()
         self._restart_monitoring_timers(interval)
 
         # Update correct button references for Tags tab
@@ -3339,6 +3344,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.monitoring_manager.stop_write_poll_worker(wait=False)
         self.monitoring_manager._monitoring_poll_in_progress = False
         self.monitoring_manager._write_poll_in_progress = False
+        self.monitoring_manager._link_poll.clear()
+        self.monitoring_manager._cycle_links.clear()
 
         # Clear monitoring results when stopping
         self.monitoring_manager.clear_monitoring_results()
@@ -4538,6 +4545,40 @@ class ConnectionSettingsDialog(QDialog):
         serial_grid.addWidget(scan_btn, 7, 0, 1, 2)
         layout.addWidget(self.serial_group)
 
+        # 3.5 Polling (applies to this connection/link, both modes)
+        poll_group = QGroupBox("Polling (this connection)")
+        poll_grid = QGridLayout(poll_group)
+        poll_grid.setSpacing(10)
+
+        poll_grid.addWidget(QLabel("Poll interval (ms):"), 0, 0)
+        self.poll_interval_input = QSpinBox()
+        self.poll_interval_input.setRange(-1, 60000)
+        self.poll_interval_input.setSpecialValueText("Auto (Tags tab interval)")
+        self.poll_interval_input.setSuffix(" ms")
+        self.poll_interval_input.setValue(current.poll_interval_ms if current.poll_interval_ms is not None else -1)
+        self.poll_interval_input.setToolTip(
+            "How long after a finished poll cycle this connection is polled again.\n"
+            "Auto = use the Tags tab's interval spin box. If several devices share one\n"
+            "link, the slowest device's interval wins."
+        )
+        self.poll_interval_input.setStyleSheet(parent._get_input_style())
+        poll_grid.addWidget(self.poll_interval_input, 0, 1)
+
+        poll_grid.addWidget(QLabel("Min. gap between requests (ms):"), 1, 0)
+        self.min_gap_input = QSpinBox()
+        self.min_gap_input.setRange(-1, 1000)
+        self.min_gap_input.setSpecialValueText("Auto (0 TCP / 5 serial)")
+        self.min_gap_input.setSuffix(" ms")
+        self.min_gap_input.setValue(current.min_gap_ms if current.min_gap_ms is not None else -1)
+        self.min_gap_input.setToolTip(
+            "Minimum quiet time between two requests on this link -- for slow meters\n"
+            "that need breathing room between polls. Auto = 0 ms for TCP, 5 ms for serial."
+        )
+        self.min_gap_input.setStyleSheet(parent._get_input_style())
+        poll_grid.addWidget(self.min_gap_input, 1, 1)
+
+        layout.addWidget(poll_group)
+
         # 4. History
         hist_group = QGroupBox("Recent Connections")
         hist_layout = QHBoxLayout(hist_group)
@@ -4755,6 +4796,12 @@ class ConnectionSettingsDialog(QDialog):
             'tcp_framer': self.tcp_framer_combo.currentData(),
             'fast_lan_mode': self.fast_lan_checkbox.isChecked(),
             'interface_ip': self.iface_combo.currentData(),
+            # The spin boxes' "Auto" special value (-1) means "not set" -> None -> the
+            # global Tags-tab interval / the mode-default gap.
+            'poll_interval_ms': (None if self.poll_interval_input.value() < 0
+                                 else self.poll_interval_input.value()),
+            'min_gap_ms': (None if self.min_gap_input.value() < 0
+                           else self.min_gap_input.value()),
             'history': self.history,
         }
 
