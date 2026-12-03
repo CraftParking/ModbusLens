@@ -164,7 +164,7 @@ class MonitoringManager:
         return self.parent._monitoring_tags_from_store()
 
 
-    def add_monitoring_row(self, tag_name, mode, data_type, address, read_value, write_value, comment, timestamp, raw_hex="", in_alarm=False, engineering_value="", device=""):
+    def add_monitoring_row(self, tag_name, mode, data_type, address, read_value, write_value, comment, timestamp, raw_hex="", in_alarm=False, engineering_value="", device="", row=None):
         """Add or update a tag row in the integrated Tags table. `device` is part of a
         tag's identity: two meters on one line can both have "V_Avg" at 1706."""
         key = (device, tag_name, data_type, str(address))
@@ -182,16 +182,23 @@ class MonitoringManager:
         # Update the integrated Tags table directly
         model = self.parent._tag_model
 
-        # Find the row for this tag: match over the store records (device is part of
-        # a tag's identity), then map the store position to its display row.
+        # Find the row for this tag. Callers pass the freshly validated row from
+        # _relocate_tag when they have one -- verifying it is O(1); the store scan is
+        # the fallback (device is part of a tag's identity).
         target_row = None
-        for pos in range(len(self.parent.tag_store)):
-            rec = self.parent.tag_store.record_at(pos)
+        if row is not None and 0 <= row < model.rowCount() and model.kind(row) == "tag":
+            rec = model.record(row)
             if (rec.tag_name.strip() == tag_name and rec.tag_type == data_type
                     and rec.address == address
-                    and self.parent._row_device(model.row_of_pos(pos)) == device):
-                target_row = model.row_of_pos(pos)
-                break
+                    and self.parent._row_device(row) == device):
+                target_row = row
+        if target_row is None:
+            for pos, rec in enumerate(self.parent.tag_store):
+                if (rec.tag_name.strip() == tag_name and rec.tag_type == data_type
+                        and rec.address == address
+                        and self.parent._row_device(model.row_of_pos(pos)) == device):
+                    target_row = model.row_of_pos(pos)
+                    break
 
         if target_row is None:
             return  # Tag not found in table
@@ -259,14 +266,14 @@ class MonitoringManager:
                 text = "ERROR"
                 self._set_calc_error_tooltip(tag, str(result) if result is not None else "no value")
                 self.add_monitoring_row(tag["name"], tag["mode"], tag["type"], tag["address"], text, "",
-                                        tag["comment"], timestamp, device=key[0])
+                                        tag["comment"], timestamp, device=key[0], row=tag["row"])
                 self._log_row(tag, log_timestamp, text, "")
                 continue
             text = format_value(result)
             self._set_calc_error_tooltip(tag, None)
             self.add_monitoring_row(tag["name"], tag["mode"], tag["type"], tag["address"], text, "",
                                     tag["comment"], timestamp, "", self.check_alarm_number(tag, result),
-                                    device=key[0])
+                                    device=key[0], row=tag["row"])
             self._log_row(tag, log_timestamp, text, "")
 
     def _set_calc_error_tooltip(self, tag, error):
@@ -474,7 +481,8 @@ class MonitoringManager:
             )
             self.add_monitoring_row(
                 tag["name"], tag["mode"], tag["type"], tag["address"], display_value, "",
-                tag["comment"], timestamp, raw_hex, in_alarm, engineering_value, device=tag.get("device", "")
+                tag["comment"], timestamp, raw_hex, in_alarm, engineering_value, device=tag.get("device", ""),
+                row=tag["row"]
             )
             self._log_row(tag, log_timestamp, display_value, raw_hex)
             return
@@ -482,7 +490,7 @@ class MonitoringManager:
         self.tag_numbers.pop((tag.get("device", ""), tag["name"]), None)  # no stale input for calcs
         self.add_monitoring_row(
             tag["name"], tag["mode"], tag["type"], tag["address"], "ERROR", "", tag["comment"], timestamp,
-            device=tag.get("device", ""),
+            device=tag.get("device", ""), row=tag["row"],
         )
         self._log_row(tag, log_timestamp, "ERROR", "")
 
@@ -648,7 +656,7 @@ class MonitoringManager:
             )
             self.add_monitoring_row(
                 tag["name"], tag["mode"], tag["type"], tag["address"], display_value, "",
-                tag["comment"], timestamp, raw_hex, device=tag.get("device", "")
+                tag["comment"], timestamp, raw_hex, device=tag.get("device", ""), row=tag["row"]
             )
             return
 

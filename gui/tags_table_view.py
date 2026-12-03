@@ -109,24 +109,38 @@ class TagTableModel(QAbstractTableModel):
         self.expression_tooltips = {}  # tag row -> Expression tooltip
         self.expression_errors = set()  # tag rows whose expression failed to compile
         self._editor_index = None   # (row, column) of the currently open cell editor
+        self._tag_count = 0         # running count of tag rows (store positions 0..n-1)
 
     # ------------------------------------------------------------------ layout
 
     def insert_row(self, row, kind=None):
         """Open a new display row at `row`. `kind` is None for a tag row, or a
         ("header", group_key) / ("bit", parent_row, bit_index) entry."""
+        appending_tag = kind is None and row == len(self._entries)
         self.beginInsertRows(QModelIndex(), row, row)
         self._entries.insert(row, kind)
-        self._row_pos.insert(row, -1)
-        self._recompute_positions()
+        if kind is None:
+            # Appending (the bulk import / rebuild path) never moves existing store
+            # positions -- O(1). A mid-table tag insert shifts later ones, so recompute.
+            pos = self._tag_count if appending_tag \
+                else sum(1 for p in self._row_pos[:row] if p >= 0)
+            self._row_pos.insert(row, pos)
+            self._tag_count += 1
+            if not appending_tag:
+                self._recompute_positions()
+        else:
+            self._row_pos.insert(row, -1)
         self._shift_state_keys_from(row, +1)
         self.endInsertRows()
 
     def remove_row(self, row):
+        was_tag = self._entries[row] is None
         self.beginRemoveRows(QModelIndex(), row, row)
         del self._entries[row]
         del self._row_pos[row]
-        self._recompute_positions()
+        if was_tag:
+            self._tag_count -= 1
+            self._recompute_positions()
         self._drop_state_key(row)
         self._shift_state_keys_from(row + 1, -1)
         if self._editor_index and self._editor_index[0] == row:
@@ -137,6 +151,7 @@ class TagTableModel(QAbstractTableModel):
         self.beginResetModel()
         self._entries.clear()
         self._row_pos.clear()
+        self._tag_count = 0
         self.bit_cells.clear()
         self.alarm_rows.clear()
         self.read_tooltips.clear()
