@@ -8,7 +8,7 @@ and only runs on request, with monitoring stopped)."""
 
 import time
 
-from PySide6.QtCore import Qt, QThread, QTimer, Signal
+from PySide6.QtCore import QEvent, QPropertyAnimation, QEasingCurve, Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QGroupBox, QHBoxLayout,
     QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QProgressBar, QPushButton,
@@ -808,7 +808,7 @@ class DeviceStatusBar(QWidget):
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.NoFrame)
-        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
         inner = QWidget()
@@ -819,11 +819,73 @@ class DeviceStatusBar(QWidget):
         self.row.setSpacing(8)
         self.row.addStretch()
         self.scroll.setWidget(inner)
-        outer.addWidget(self.scroll)
+        # More devices than fit: no scrollbar, an arrow at each end that scrolls the
+        # strip (shown only while there is something to scroll to). The wheel works too.
+        self.left_btn = self._make_arrow("\u2039", -1)
+        self.right_btn = self._make_arrow("\u203a", 1)
+        outer.addWidget(self.left_btn)
+        outer.addWidget(self.scroll, 1)
+        outer.addWidget(self.right_btn)
+        bar = self.scroll.horizontalScrollBar()
+        bar.rangeChanged.connect(lambda *_: self._update_arrows())
+        bar.valueChanged.connect(lambda *_: self._update_arrows())
+        self.scroll.viewport().installEventFilter(self)
+        self._scroll_anim = QPropertyAnimation(bar, b"value", self)
+        self._scroll_anim.setDuration(220)
+        self._scroll_anim.setEasingCurve(QEasingCurve.OutCubic)
+        self._update_arrows()
         self.timer = QTimer(self)
         self.timer.setInterval(1000)
         self.timer.timeout.connect(self.refresh)
         self.timer.start()
+
+    def _make_arrow(self, glyph, direction):
+        btn = QPushButton(glyph)
+        btn.setFixedSize(26, 30)
+        btn.setCursor(Qt.PointingHandCursor)
+        btn.setFocusPolicy(Qt.NoFocus)
+        btn.setAutoRepeat(True)
+        btn.setAutoRepeatDelay(350)
+        btn.setAutoRepeatInterval(120)
+        btn.setToolTip("Scroll devices " + ("left" if direction < 0 else "right"))
+        c = self.colors
+        btn.setStyleSheet(
+            f"QPushButton {{ border: 1px solid {c.get('border', '#ccc')}; border-radius: 6px; "
+            f"background: transparent; color: {c.get('text', '#000')}; font-size: 20px; font-weight: 600; "
+            f"padding: 0 0 3px 0; }}"
+            f"QPushButton:hover {{ border: 1px solid {c.get('accent', '#f5a623')}; }}"
+            f"QPushButton:disabled {{ color: {c.get('text_secondary', '#888')}; "
+            f"border: 1px solid transparent; }}"
+        )
+        btn.clicked.connect(lambda: self._scroll_by(direction))
+        return btn
+
+    def _scroll_by(self, direction):
+        bar = self.scroll.horizontalScrollBar()
+        step = max(120, int(self.scroll.viewport().width() * 0.6))
+        start = bar.value()
+        target = max(bar.minimum(), min(bar.maximum(), start + direction * step))
+        self._scroll_anim.stop()
+        self._scroll_anim.setStartValue(start)
+        self._scroll_anim.setEndValue(target)
+        self._scroll_anim.start()
+
+    def _update_arrows(self):
+        bar = self.scroll.horizontalScrollBar()
+        overflow = bar.maximum() > bar.minimum()
+        self.left_btn.setVisible(overflow)
+        self.right_btn.setVisible(overflow)
+        self.left_btn.setEnabled(bar.value() > bar.minimum())
+        self.right_btn.setEnabled(bar.value() < bar.maximum())
+
+    def eventFilter(self, obj, event):
+        if obj is self.scroll.viewport() and event.type() == QEvent.Wheel:
+            bar = self.scroll.horizontalScrollBar()
+            if bar.maximum() > bar.minimum():
+                delta = event.angleDelta().y() or event.angleDelta().x()
+                bar.setValue(bar.value() - delta)
+                return True
+        return super().eventFilter(obj, event)
 
     def selected_devices(self):
         """Names currently highlighted in the top bar (for Device Settings / Connect

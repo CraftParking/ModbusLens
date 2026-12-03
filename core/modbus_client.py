@@ -5,6 +5,8 @@ from pymodbus.client import ModbusTcpClient, ModbusSerialClient
 from pymodbus.exceptions import ConnectionException, ModbusIOException
 from pymodbus.pdu.file_message import FileRecord
 
+from core.traffic import traffic
+
 logger = logging.getLogger(__name__)
 
 
@@ -101,6 +103,7 @@ class ModbusClient:
         self._last_discarded = b""
 
     def _trace_packet(self, sending, data):
+        traffic.note(sending, len(data))
         if sending:
             self.last_tx_bytes = bytes(data)
         else:
