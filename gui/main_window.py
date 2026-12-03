@@ -52,6 +52,7 @@ from diagnostics.diagnostic_functions import DiagnosticFunctionsDialog
 from diagnostics.data_decoder import DataDecoderDialog
 from monitoring.monitoring_manager import MonitoringManager
 from monitoring.shared_read_cache import SharedReadCache
+from tag_store import TagRecord, TagStore
 from network.network_diagnostics import NetworkDiagnosticsDialog
 from network.find_devices import FindDevicesDialog
 
@@ -290,6 +291,11 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         # exact same register range configured in both doesn't cost two wire round-trips
         # every cycle -- see shared_read_cache.SharedReadCache.
         self._shared_read_cache = SharedReadCache()
+
+        # The Tags table's data, independent of the cell widgets (see tag_store.py).
+        # The widgets render it and collect edits into it; everything that READS tag
+        # data goes through it.
+        self.tag_store = TagStore()
 
         # Initialize extracted components
         self.advanced_diagnostics = AdvancedDiagnostics()
@@ -1275,6 +1281,16 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         # Profile import) already funnels through.
         self._refresh_bit_row_header_labels()
 
+        # The store mirrors the table: position = number of tag rows above the insert.
+        mgr = self.monitoring_manager
+        if insert_row == self.monitoring_tag_table.rowCount() - 1 and insert_row not in mgr.group_header_rows \
+                and insert_row not in mgr.tag_bit_rows:
+            pos = len(self.tag_store)
+        else:
+            pos = sum(1 for r in range(min(insert_row, self.monitoring_tag_table.rowCount()))
+                      if r not in mgr.group_header_rows and r not in mgr.tag_bit_rows)
+        self.tag_store.add(TagRecord(**self._capture_tag_row(insert_row, pos_map={insert_row: pos})), insert_row=pos)
+
     def _update_tag_name_column_width(self):
         """Tag Name (column 0) auto-sizes to whichever current tag name is widest, so a
         long name is never truncated and a table of short names doesn't waste horizontal
@@ -1291,10 +1307,68 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 widest = max(widest, metrics.horizontalAdvance(widget.text()) + padding)
         self.monitoring_tag_table.setColumnWidth(0, widest)
 
-    def _capture_tag_row(self, row):
+    # --- TagStore bridging (the store is the data, the widgets the view) ----
+    def _tag_table_rows(self):
+        """Table row indices of actual tag rows, in order -- excludes group header rows
+        and inline bit-child rows. Store position i == the i-th entry of this list."""
+        mgr = self.monitoring_manager
+        return [r for r in range(self.monitoring_tag_table.rowCount())
+                if r not in mgr.group_header_rows and r not in mgr.tag_bit_rows]
+
+    def _store_pos_map(self):
+        """{table row: store position} for every tag row, in one pass."""
+        return {row: pos for pos, row in enumerate(self._tag_table_rows())}
+
+    def _rebuild_store_from_widgets(self):
+        """Safety net: rebuild the whole store from the live widgets, preserving tag
+        order. Only needed if a structural change bypassed the incremental updates."""
+        rows = self._tag_table_rows()
+        pos_map = {row: pos for pos, row in enumerate(rows)}
+        records = [TagRecord(**self._capture_tag_row(row, pos_map=pos_map)) for row in rows]
+        self.tag_store.restore(records)
+
+    def _monitoring_tags_from_store(self):
+        """The poll/write tag dicts, built from the store instead of by walking cell
+        widgets (monitoring_manager.get_monitoring_tags delegates here). Output shape is
+        identical to the old widget-walk version, including 'row' being the TABLE row."""
+        rows = self._tag_table_rows()
+        pos_map = {row: pos for pos, row in enumerate(rows)}
+        for row in rows:
+            self._capture_tag_row(row, pos_map=pos_map)
+        tags = []
+        for pos, rec in enumerate(self.tag_store):
+            name = (rec.tag_name or "").strip()
+            if not name:
+                continue
+            # Skip default placeholder names like Tag_1, Tag_2, etc.
+            if name.startswith("Tag_") and name.split("_")[-1].isdigit():
+                continue
+            device = rec.device or ""
+            tags.append({
+                "row": rows[pos],
+                "name": name,
+                "mode": rec.mode,
+                "type": rec.tag_type,
+                "address": rec.address,
+                "count": rec.count,
+                "format": rec.value_format or "U16",
+                "comment": rec.comment,
+                "enabled": rec.enabled,
+                "group": rec.group,
+                "device": device,
+                "expression": rec.expression if rec.mode == "Calc" else "",
+                "unit": self._tag_device_unit(device),
+                "client": self._device_client(device),
+            })
+        return tags
+
+    def _capture_tag_row(self, row, pos_map=None):
         """Snapshot every column of a Tags row so it can be torn down and rebuilt at a new
         row index -- used for drag-and-drop reordering, since the cell contents are live
-        QWidgets, not plain QTableWidgetItems Qt's built-in row move can relocate on its own."""
+        QWidgets, not plain QTableWidgetItems Qt's built-in row move can relocate on its own.
+        Also syncs the captured values into the TagStore (read-through), so the store stays
+        current wherever widget values change without a dedicated signal handler. `pos_map`
+        lets bulk callers pass a precomputed {table row: store position}."""
         def widget_at(column):
             return self.monitoring_tag_table.cellWidget(row, column)
 
@@ -1305,7 +1379,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         eng_value_widget = widget_at(12)
         enabled_widget = widget_at(14)
 
-        return {
+        data = {
             "tag_name": name_widget.text() if name_widget else "",
             "group": self.monitoring_manager.tag_groups.get(row, ""),
             "mode": mode_widget.currentText() if mode_widget else "Read",
@@ -1323,6 +1397,13 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             "device": self._row_device(row),
             "expression": self._row_expression(row),
         }
+
+        mgr = self.monitoring_manager
+        if row not in mgr.group_header_rows and row not in mgr.tag_bit_rows:
+            pos = pos_map.get(row) if pos_map is not None else self._store_pos_map().get(row)
+            if pos is not None:
+                self.tag_store.update(pos, **data)
+        return data
 
     def _move_tag_row(self, source_row, target_row):
         """Move a Tags row to a new position by rebuilding it there, preserving its live
@@ -1355,13 +1436,17 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             return
 
         self._close_all_bit_view_dialogs()
-        data = self._capture_tag_row(source_row)
+        pos_map = self._store_pos_map()
+        data = self._capture_tag_row(source_row, pos_map=pos_map)
         alarm = self.monitoring_manager.tag_alarms.get(source_row)
         scaling = self.monitoring_manager.tag_scaling.get(source_row)
         bit_names = self.monitoring_manager.tag_bits.get(source_row)
 
         self.monitoring_tag_table.removeRow(source_row)
         self.monitoring_manager.handle_row_removed(source_row)
+        pos_src = pos_map.get(source_row)
+        if pos_src is not None:
+            self.tag_store.remove_rows([pos_src])
         # Every row's widgets get rebuilt fresh below, so any tracked highlight-by-index
         # from before the move is meaningless now -- drop it (see _remove_monitoring_tag).
         self._highlighted_tag_rows.clear()
@@ -1440,6 +1525,9 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.monitoring_manager.expanded_bit_tags.clear()
         self._bit_child_last_raw.clear()
         self._highlighted_tag_rows.clear()
+        # The per-tag re-adds below go through _add_monitoring_tag, which repopulates
+        # the store in the new clustered order -- so it starts empty here.
+        self.tag_store.clear()
 
         colors = self._colors()
         for group_key, entries in clusters:
@@ -1915,10 +2003,13 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             selected_rows.update(
                 r for r, info in self.monitoring_manager.tag_bit_rows.items() if info["parent_row"] == row
             )
+        pos_map = self._store_pos_map()
+        store_positions = [pos_map[r] for r in selected_rows if r in pos_map]
         selected_rows = sorted(selected_rows, reverse=True)
         for row in selected_rows:
             self.monitoring_tag_table.removeRow(row)
             self.monitoring_manager.handle_row_removed(row)
+        self.tag_store.remove_rows(store_positions)
         # Removed rows' widgets are gone with them; nothing left to un-highlight, but
         # the tracked set still holds now-meaningless indices -- drop them so a future
         # diff doesn't skip highlighting a row that reused a stale index.
@@ -2432,6 +2523,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             self.monitoring_manager.expanded_bit_tags.clear()
             self._bit_child_last_raw.clear()
             self._highlighted_tag_rows.clear()
+            self.tag_store.clear()
             self._update_tag_buttons_state()
             self._update_tag_name_column_width()
             self._log("All tags removed")
@@ -2672,6 +2764,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.monitoring_manager.tag_bit_rows.clear()
         self.monitoring_manager.expanded_bit_tags.clear()
         self._bit_child_last_raw.clear()
+        self.tag_store.clear()
 
         # Old exports have no Device/Unit ID columns -- every tag then simply stays on
         # the connection's own unit, exactly like before devices existed.

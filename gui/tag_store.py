@@ -143,6 +143,23 @@ class TagStore:
         rec = self._records.pop(source_row)
         self._records.insert(target_row, rec)
 
+    def clear(self):
+        """Remove every record (ids keep counting up -- never reused)."""
+        self._records = []
+
+    def set_order(self, tag_ids):
+        """Reorder the records to match this id sequence (a regroup/rebuild result).
+        Ids not present are ignored; missing ids keep their relative order at the end.
+        Returns True if anything moved."""
+        by_id = {rec.id: rec for rec in self._records}
+        if sorted(by_id) != sorted(set(tag_ids)):
+            return False
+        new_order = [by_id[t] for t in tag_ids]
+        if new_order == self._records:
+            return False
+        self._records = new_order
+        return True
+
     def reorder(self, key):
         """Reorder in place by grouping key: ungrouped ("") records first in their
         existing relative order, then each non-empty group in first-appearance order,

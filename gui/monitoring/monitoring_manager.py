@@ -166,7 +166,16 @@ class MonitoringManager:
             widget.setStyleSheet(self.parent._get_input_style())
 
     def get_monitoring_tags(self):
-        """Get all configured monitoring tags from the tag table."""
+        """Get all configured monitoring tags from the tag table.
+
+        Delegates to the main window's store-backed builder: the TagStore (gui/tag_store.py)
+        is the data source now; the cell widgets render it and sync back through
+        _capture_tag_row. Output shape (including 'row' = the TABLE row) is unchanged."""
+        return self.parent._monitoring_tags_from_store()
+
+    def _get_monitoring_tags_legacy_widget_walk(self):
+        """The previous widget-walk implementation, kept for reference during the
+        model/view migration (Stage 2). Not called anywhere."""
         tags = []
         for row in range(self.parent.monitoring_tag_table.rowCount()):
             name_widget = self.parent.monitoring_tag_table.cellWidget(row, 0)

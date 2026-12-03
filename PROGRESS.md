@@ -1,8 +1,25 @@
 # Progress
-Branch: vibe/tags-table-model-view   Last update: Stage 1 complete
+Branch: vibe/tags-table-model-view   Last update: Stage 2 complete
 Repo: CraftParking/ModbusLens. Brief: `docs/handoff-tags-table.md` (also in this branch).
 
 ## Done
+- Stage 2 (data in the store, old widgets as the view):
+  - `ModbusGUI.tag_store` created in `__init__`; the store mirrors the table 1:1 (store
+    position i == the i-th TAG row, i.e. excluding group headers and inline bit rows --
+    helpers `_tag_table_rows` / `_store_pos_map`).
+  - `_add_monitoring_tag` adds a record (O(1) for appends); `_remove_tag_rows` removes by
+    precomputed positions; `_move_tag_row` removes then re-adds at the new position;
+    the three wipe points (`_rebuild_tag_table_grouped`, Remove All,
+    `_apply_imported_tag_rows`) clear the store and let the re-adds repopulate it.
+  - `_capture_tag_row` is now read-through: it syncs captured widget values into the store
+    (optional precomputed `pos_map` so bulk callers stay O(N)).
+  - `monitoring_manager.get_monitoring_tags()` delegates to `ModbusGUI._monitoring_tags_from_store()`:
+    poll/write dicts are now built FROM THE STORE (identical shape, 'row' still the table row).
+    The old widget walk is kept as `_get_monitoring_tags_legacy_widget_walk` (uncalled) until
+    Stage 3 deletes it.
+  - Verified: all 38 unit/characterization tests pass; `gui_write_test.py` output identical
+    to baseline (incl. readbacks 1234/4321/0); table_bench N=100 unchanged (9.25 s / +252.7 MB /
+    13,228 widgets vs 9.45 s baseline).
 - Stage 1 (TagStore + tests):
   - `gui/tag_store.py`: pure-Python `TagStore` + `TagRecord` (`@dataclass(slots=True)`), stable
     ids (counter never resets, so restore() can't collide), row-index access mirroring the old
@@ -49,8 +66,17 @@ Repo: CraftParking/ModbusLens. Brief: `docs/handoff-tags-table.md` (also in this
   - Draft PR opened after Stage 0 per the brief.
 
 ## Next
-- Stage 2: make the existing `QTableWidget` read/write through the store (widgets become a
-  thin view). All current features and tests still pass. Commit, push.
+- Stage 3: swap the view -- `QTableView` + `TagTableModel` + delegates; group headers, bit
+  rows, selection/highlight, drag-reorder, device filter, collapse/expand, column widths,
+  zoom, themes; port every `cellWidget(` call site. Commit/push per feature.
+
+## Stage-2 notes for Stage 3
+- Move semantics: `_move_tag_row` currently removes the store record and re-adds it, which
+  issues a NEW stable id. Nothing consumes ids across a move yet; the model should preserve
+  identity properly (move the record, keep the id).
+- `TagRecord(**capture_dict)` works because capture keys == record fields by design.
+- Store reads sync widget values first (read-through `_capture_tag_row`), so no dedicated
+  per-handler sync exists yet; the model will invert this (edits write the store).
 
 ## Decisions (decided instead of asking; owner is away)
 - `TagRecord` uses `Optional[str] = None` for `value_format` and `device` (mirrors today's
