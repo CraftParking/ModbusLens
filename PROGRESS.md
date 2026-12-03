@@ -1,0 +1,85 @@
+# PROGRESS — documentation handoff (vibe/documentation)
+
+Branch base: main @ f6a450a (Datasheet page commit). PR: one draft PR, opened after the
+first finished section. PR #21 (serial polling) is NOT merged as of branch creation, so
+per-connection poll interval / min gap / back-off / cycle readout are NOT documented;
+a clearly marked TODO sits at the bottom of this file and must be handled before the
+PR leaves draft.
+
+## Decision record (conservative choices, no questions asked)
+- ONE source of truth for app + web docs would touch build/packaging (the in-app DOCS
+  list is a Python literal inside documentation_dialog.py; generating it would change
+  packaging and frozen-path lookups). Conservative choice: keep TWO copies
+  (documentation_dialog.py DOCS list + docs/documentation.html) and add
+  tests/test_documentation.py that fails on drift (titles, anchors, images, links).
+- SVG diagrams: stored once under docs/assets/diagrams/, embedded inline on the website
+  and rendered to pixmaps via QSvgRenderer (registered as Qt document resources) in the
+  app. PySide6 ships QtSvg as part of the standard wheel — verify import + size impact,
+  report in PR. Frozen-path lookup: load from the packaged docs/assets directory with
+  the same resolver the app already uses for its resources; verify in Phase 5.
+- PDF: print-CSS of the website page used to produce one PDF artifact attached to the
+  PR (only committed if < 5 MB); build steps documented in the PR text.
+- Context help menu entry: LAST, separate commit, only if zero behaviour change beyond
+  opening the dialog at a chapter.
+
+## Phase 0 — audit (topic / in app / on web / accurate / screenshots)
+
+Existing chapters (18, parallel in both places): Getting Started, Menus & Toolbars,
+Connecting to a Device, Address Table, Overview, Tags Monitoring, Device Profiles,
+Raw Data, Trend, Server Mode, Scripting, Scanner, Serial Discovery, Diagnostic
+Functions, Data Decoder, Multiple Windows, Troubleshooting, Tips & Safety.
+9 screenshots in docs/assets/.
+
+| Topic | In app | On web | Accurate today? | Missing screenshots |
+|---|---|---|---|---|
+| Getting Started | yes | yes | partly (app now starts empty; Restore Workspace exists) | main window current look |
+| Menus & Toolbars | yes | yes | stale: Restore Last Workspace on Startup missing; System Logs/Clear All Logs in Diagnostics menu | menu screenshots |
+| Connecting (TCP/Serial) | yes | yes | mostly; Recent Connections + auto-reconnect present | connection dialog |
+| Address Table | yes | yes | mostly | live view |
+| Overview | yes | yes | stale: device strip arrows, TX/RX lights, pinned values | overview current |
+| Tags Monitoring | yes | yes | stale: groups now start collapsed, model/view table, group collapse by header click | tags table, Bit View |
+| Device Profiles | yes | yes | stale: Local / mbmap Library / Community tabs, manufacturer tiles, drill-down, search, Datasheet page | profiles tabs |
+| Raw Data | yes | yes | mostly | raw data view |
+| Trend | yes | yes | mostly | trend view |
+| Server Mode | yes | yes | mostly | server view |
+| Scripting | yes | yes | mostly | script view |
+| Scanner | yes | yes | mostly | scanner grid |
+| Serial Discovery | yes | yes | mostly | discovery dialog |
+| Diagnostic Functions | yes | yes | mostly | dialog |
+| Data Decoder | yes | yes | mostly | dialog |
+| Multiple Windows | yes | yes | yes | — |
+| Troubleshooting | yes | yes | needs expansion (decision table per handoff) | — |
+| Tips & Safety | yes | yes | mostly | — |
+
+Missing entirely (from the handoff's required manual structure): Modbus Basics chapter
+(15 sections), the in-depth Addressing chapter, Quick start in 5 minutes, Keyboard
+shortcuts, Files and folders, FAQ, Settings reference, What ModbusLens never does,
+What's new in this version, System requirements/Install/First start/Update/Uninstall,
+Conventions, Appendices A–L, PDF manual.
+
+### App inventory (walked in code + offscreen run; to be re-verified per chapter)
+- Menus: File (New Window / New Session / Save Session / Load Session / Restore Last
+  Workspace on Startup (checkable) / Exit); View > Theme (Light / Dark / Follow
+  System); Tools (Device Settings… / IP Configuration / Show Safety Warning Again);
+  Diagnostics (Find Devices / Network Discovery & Diagnostics / Serial Discovery /
+  Modbus Diagnostic Functions / Decode Registers / System Logs / Clear All Logs);
+  Help (Documentation / About with Features+Changelog+Updates tabs).
+- Tabs: Overview, Address Table, Profiles, Trend, Server, Script, Scanner, Tags,
+  Raw Data.
+- Status bar: global TX/RX activity lights (TrafficIndicator, hardware-style blink,
+  tooltip totals) + device strip with left/right scroll arrows.
+- Profiles: Local / mbmap Library / Community modes with hint text; manufacturer tiles
+  with drill-down and global search; View Profile pages incl. Datasheet (documents
+  list, Open datasheet, Copy link); Share to Community (one-click submission,
+  maintainer-reviewed; no account).
+- Tags: model/view table; tag groups start collapsed, click a group header to
+  collapse/expand; columns per DOCS chapter; write confirm dialog (default No).
+
+## Work log
+- Phase 0 done: audit table above, decisions recorded. Next: Phase 1 (Modbus Basics).
+
+## TODO (must resolve before leaving draft)
+- PR #21 (per-connection poll interval + min gap, offline back-off, cycle readout) is
+  NOT merged at branch time. If it merges before this PR leaves draft: document it in
+  Tags Monitoring + Overview + Settings reference and delete this TODO. Until then it
+  stays undocumented on purpose.
