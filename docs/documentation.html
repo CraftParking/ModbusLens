@@ -1327,12 +1327,15 @@ Session first if you might need them.</li>
 </ul>
 
 <h3>Device cards</h3>
-<p>Each device gets a card:</p>
+<p>Each device gets a card. The cards sit in a strip that scrolls sideways: when more cards
+exist than fit, <b>&#8592;</b> / <b>&#8594;</b> arrow buttons appear at the strip's edges
+(hold one down to keep scrolling). With everything visible, the arrows disappear:</p>
 <ul>
 <li>Its name and status: <b>Disconnected</b>, <b>Connection failed</b>, <b>Reconnecting...</b>,
 <b>Connected</b>, and while Tags monitoring is running <b>Waiting for first poll</b>,
 <b>Online</b>, <b>Device exception</b> (it answered with a Modbus exception), <b>Partly
-failing</b>, <b>No response</b>, <b>Paused</b> or <b>No tags</b>.</li>
+failing</b>, <b>No response</b>, <b>Not responding, retrying</b> (offline back-off - see
+below), <b>Paused</b> or <b>No tags</b>.</li>
 <li>Its connection, profile (if it was added from one), Unit ID and tag count.</li>
 <li>Up to six <b>pinned values</b> - its first four tags until you choose others with <b>Pin
 Values...</b>. A pinned tag shows its Engineering Value if it has scaling, else its Read Value.</li>
@@ -1347,7 +1350,10 @@ The last device can't be removed; edit it instead.</li>
 </ul>
 <p>The <b>Monitoring Controls</b> box at the top (Start/Stop Monitoring, Interval 100-10000 ms) is
 the same control as on the Tags tab - the two stay in sync - and shows "N device(s), M
-connected".</p>
+connected". While monitoring runs, a <b>Cycle</b> readout next to the interval shows how long
+one poll cycle actually took on the wire and the pace the fastest link really achieves
+(period = its interval + the cycle time it experiences), warning you when the interval you
+asked for is shorter than the wire time allows. See <b>Timing: How Fast Can I Poll?</b>.</p>
 
 <h3>Working with several devices</h3>
 <p>The bar at the top of the window shows every device with its status - click one to jump to
@@ -1357,10 +1363,18 @@ each have their own <b>Device</b> dropdown (shown once there are two or more dev
 work with a different device at the same time; Tags and Trend pens carry their own device, and
 the Raw Data tab has a Device column and filter. <b>Device Settings</b> edits a device's
 connection (pick which; it has to be disconnected). <b>Connect All</b> / <b>Disconnect All</b>
-act on every device. A link that drops is reconnected automatically with back-off.</p>
+act on every device. A link that drops is reconnected automatically with back-off. A device
+that stops answering is marked <b>Not responding, retrying every N s</b> on its card after a
+few failed cycles: retries then space themselves out (starting at 10 s, growing to 60 s) so a
+dead device costs the healthy ones almost nothing, and it rejoins automatically the moment it
+answers anything. See <b>Timing: How Fast Can I Poll?</b>.</p>
 <p>The device list is saved automatically (by the first ModbusLens window - see <b>Multiple
 Windows</b>) and in Sessions; an older session's single connection becomes a device called
 "Device 1".</p>
+<p>The status bar at the bottom carries the global <b>TX</b>/<b>RX</b> activity lights - two
+small pills that blink like hardware LEDs the moment any device sends or receives a frame.
+Hovering one shows its running totals (frames and bytes, sent or received). Next to them sits
+the "N of M device(s) connected" count.</p>
 </article>
 
 <article class="doc-section" id="tags-monitoring">

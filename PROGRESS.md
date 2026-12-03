@@ -104,3 +104,4 @@ Conventions, Appendices A–L, PDF manual.
 - Phase 2 infra: 3 SVG diagrams in docs/assets/diagrams/ (fig-address-layers, fig-register-array, fig-address-flow); in-app QSvgRenderer 2x support in documentation_dialog; build_exe/build_appimage ship diagrams + QtSvg hidden import; installer.iss covers via dist/* recursion
 - Phase 2 chapter: addressing-in-depth (Fig 1-3, Tables 1-4; full conversion table, 5/6-digit labels, hex, dialects, off-by-one sheet, worked example verified in code)
 - Phase 3: menus-and-toolbars updated (Restore Last Workspace on Startup documented)
+- Phase 3: overview updated (strip arrows, TX/RX lights, back-off status + card wording, Cycle readout)
