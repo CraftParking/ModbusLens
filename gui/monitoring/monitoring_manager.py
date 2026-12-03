@@ -14,10 +14,20 @@ from .write_poll_worker import WriteTagPollWorker
 class MonitoringManager:
     """Manages Tags monitoring functionality including data caching and synchronization."""
 
+    # Offline back-off: after this many consecutive no-response cycles a device is
+    # skipped by the automatic poll loop and retried only every backoff_s, doubling up
+    # to BACKOFF_MAX_S. A cycle where the device answered anything at all (online,
+    # partial, even a Modbus exception -- that's a live device talking) lifts the
+    # back-off. Manual Connect/Read never consult this state.
+    BACKOFF_AFTER = 3
+    BACKOFF_START_S = 10.0
+    BACKOFF_MAX_S = 60.0
+
     def __init__(self, parent_window):
         # Per-device poll health for the Overview tab, keyed by device name ("" = the
         # connection's own unit): ok/fail tag-read counts, last good read time, latency,
-        # last error and the latest cycle's status word.
+        # last error, the latest cycle's status word, and the offline back-off state
+        # (fail_streak / backoff_s / next_retry -- see _update_backoff).
         self.device_stats = {}
         self._cycle_device_results = {}
         self.parent = parent_window
@@ -408,7 +418,8 @@ class MonitoringManager:
 
         tags = [tag for tag in self.get_monitoring_tags()
                 if tag["mode"] == "Read" and tag["enabled"] and tag.get("client") is not None
-                and not self.parent._device_paused(tag.get("device", ""))]
+                and not self.parent._device_paused(tag.get("device", ""))
+                and not self._device_backed_off(tag.get("device", ""))]
         if not tags:
             return
 
@@ -537,8 +548,52 @@ class MonitoringManager:
                 status = "no_response"
             else:
                 status = "partial"
-            self.device_stats.setdefault(key, {"ok": 0, "fail": 0})["status"] = status
+            stats = self.device_stats.setdefault(key, {"ok": 0, "fail": 0})
+            stats["status"] = status
+            self._update_backoff(key, stats, status)
         self._cycle_device_results = {}
+
+    def _update_backoff(self, key, stats, status):
+        """Offline back-off bookkeeping, driven by the per-device cycle status word. A
+        no_response cycle extends the failure streak; from BACKOFF_AFTER consecutive
+        ones the device is only retried every backoff_s (10 s, doubling to 60 s). Any
+        cycle where the device answered -- even with a Modbus exception, which still
+        proves a live responder -- resets the streak and lifts the back-off. "busy"
+        results never get here (interlock contention says nothing about the device), and
+        a backed-off device skipped by the poll filter produces no results at all, so
+        its state simply persists until its next actual attempt."""
+        if status == "no_response":
+            streak = stats.get("fail_streak", 0) + 1
+            stats["fail_streak"] = streak
+            if streak < self.BACKOFF_AFTER:
+                return
+            was = stats.get("backoff_s") or 0.0
+            delay = self.BACKOFF_START_S if not was else min(was * 2, self.BACKOFF_MAX_S)
+            stats["backoff_s"] = delay
+            stats["next_retry"] = time.time() + delay
+            if not was:
+                self.parent._log(f"{key}: no response {streak} cycles in a row -- backing off, "
+                                 f"retrying every {delay:.0f} s")
+            elif delay != was:
+                self.parent._log(f"{key}: still no response -- retry interval now {delay:.0f} s")
+        else:
+            if stats.get("backoff_s"):
+                self.parent._log(f"{key}: responding again -- back-off lifted")
+            stats["fail_streak"] = 0
+            stats.pop("backoff_s", None)
+            stats.pop("next_retry", None)
+
+    def _device_backed_off(self, device):
+        """True while `device` is in its offline back-off window: it has hit
+        BACKOFF_AFTER consecutive no-response cycles and time.time() hasn't reached its
+        next_retry stamp yet. The automatic poll loops (read and write mode) filter such
+        devices out so their timeouts never delay healthy devices; once next_retry
+        arrives the device is polled again, which either lifts the back-off (first
+        success) or doubles the interval. Manual Connect/Read never call this."""
+        stats = self.device_stats.get(device or "")
+        if not stats or not stats.get("backoff_s"):
+            return False
+        return time.time() < stats.get("next_retry", 0)
 
     def _on_poll_device_unreachable(self, device=""):
         who = f"{device} unreachable" if device else "device unreachable"
@@ -610,7 +665,8 @@ class MonitoringManager:
 
         tags = [tag for tag in self.get_monitoring_tags()
                 if tag["mode"] == "Write" and tag["enabled"] and tag.get("client") is not None
-                and not self.parent._device_paused(tag.get("device", ""))]
+                and not self.parent._device_paused(tag.get("device", ""))
+                and not self._device_backed_off(tag.get("device", ""))]
         if not tags:
             return
 

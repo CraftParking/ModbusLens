@@ -30,6 +30,21 @@ interval + min gap, cycle readout, offline tests).
 - Filled in at Task 5.
 
 ## Task log
+- Task 2 DONE: offline back-off in monitoring_manager (_update_backoff/_device_backed_off
+  + constants BACKOFF_AFTER=3, BACKOFF_START_S=10, BACKOFF_MAX_S=60). Trigger = 3
+  consecutive "no_response" cycle statuses (a cycle where the device answered ANYTHING --
+  online/partial/even a Modbus exception -- lifts it, since an exception still proves a
+  live responder). Read-poll AND write-poll filters skip a device while time < next_retry;
+  on the next actual attempt the delay doubles (capped 60 s) on failure or clears on
+  first success. Manual Connect/Read untouched (they never call _device_backed_off).
+  Overview chip: new "backoff" status word (STATUS_LABELS + status_color), card label
+  "Not responding, retrying every N s" via new status_text override on DeviceCard.
+  Decision: if back-off filtering empties the tag list entirely (only device is dead),
+  monitoring stays ACTIVE and keeps ticking (retrying at the back-off cadence) instead of
+  tripping the all-tags-failed auto-stop -- the old auto-stop would have killed polling
+  forever on a one-device setup; this matches the handoff's "poll it only every backoff_s".
+  Verified: state-machine sanity script (3 strikes->10->20->40->60 cap; success lifts;
+  exception never backs off), 81/81 tests, gui_write_test identical.
 - Task 1 DONE (commit "Task 1: per-link interlock ..."): `_device_link_key()` helper in
   device_manager; tag dicts + `_operation_range` + poll_worker request ranges carry
   "link"; `_reserve_range` now loops `_ranges_conflict` over `_active_ranges` (same link =

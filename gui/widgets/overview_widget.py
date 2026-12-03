@@ -29,6 +29,7 @@ STATUS_LABELS = {
     "exception": "Device exception",
     "partial": "Partly failing",
     "no_response": "No response",
+    "backoff": "Not responding, retrying",
     "paused": "Paused",
     "idle": "Connected",
     "no_tags": "No tags",
@@ -45,13 +46,16 @@ def status_color(status, colors):
         "exception": colors.get("log_warning", "#EF6C00"),
         "partial": colors.get("log_warning", "#EF6C00"),
         "no_response": colors.get("log_error", "#C62828"),
+        "backoff": colors.get("log_error", "#C62828"),
     }.get(status, colors.get("text_disabled", "#999999"))
 
 
 def device_status(stats, monitoring_active, paused, tag_count, link_state="connected"):
     """The one status word a card/status-bar entry shows: the device's link state first
     ("disconnected" / "failed" / "reconnecting"), then poll health from
-    MonitoringManager.device_stats[key]."""
+    MonitoringManager.device_stats[key]. A device in its offline back-off window keeps
+    the "no_response" health word but is reported as "backoff" so the chip can say it's
+    being retried on a slower schedule rather than polled and failing every cycle."""
     if link_state != "connected":
         return link_state
     if paused:
@@ -62,6 +66,8 @@ def device_status(stats, monitoring_active, paused, tag_count, link_state="conne
         return "idle"
     if not stats or not stats.get("status"):
         return "waiting"
+    if stats.get("status") == "no_response" and stats.get("backoff_s"):
+        return "backoff"
     return stats["status"]
 
 
@@ -175,13 +181,17 @@ class DeviceCard(QFrame):
             f" QLabel {{ background: transparent; border: none; font-weight: normal; }}"
         )
 
-    def update_view(self, title, subtitle, status, detail, values, paused, connected=False):
+    def update_view(self, title, subtitle, status, detail, values, paused, connected=False,
+                    status_text=None):
         self.connect_btn.setText("Disconnect" if connected or status == "reconnecting" else "Connect")
         self.title.setText(title)
         self.subtitle.setText(subtitle)
         color = status_color(status, self.colors)
         self.dot.setStyleSheet(f"background-color: {color}; border-radius: 5px;")
-        self.status_label.setText(STATUS_LABELS.get(status, status))
+        # status_text overrides the static STATUS_LABELS word -- the back-off chip needs
+        # the live retry interval in its label ("Not responding, retrying every 10 s"),
+        # which no static table entry can carry.
+        self.status_label.setText(status_text or STATUS_LABELS.get(status, status))
         self.status_label.setStyleSheet(f"font-weight: 600; color: {color};")
         self.detail.setText(detail)
         self.pause_btn.setText("Resume" if paused else "Pause")
@@ -649,6 +659,9 @@ class OverviewWidget(QWidget):
             paused = bool(meta.get("paused"))
             link_state = self.mw._device_link_state(key)
             status = device_status(stats, active, paused, len(device_tags), link_state)
+            status_text = None
+            if status == "backoff":
+                status_text = f"Not responding, retrying every {stats.get('backoff_s', 0):.0f} s"
             title = key
             subtitle_parts = [describe(meta.get("connection")), f"Unit {meta.get('unit')}",
                               f"{len(device_tags)} tag(s)"]
@@ -670,7 +683,8 @@ class OverviewWidget(QWidget):
                 detail = "Not connected -- click Connect."
             card = self.cards[key]
             card.update_view(title, " · ".join(subtitle_parts), status, detail, values, paused,
-                             connected=link_state in ("connected", "reconnecting"))
+                             connected=link_state in ("connected", "reconnecting"),
+                             status_text=status_text)
 
     def _layout_cards(self, keys):
         columns = max(1, (self.scroll.viewport().width() - 12) // (DeviceCard.WIDTH + 12))
