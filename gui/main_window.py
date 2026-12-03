@@ -81,6 +81,11 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
     WATCHDOG_HEALTHY_INTERVAL_MS = 3000  # how often to check a connection that's currently fine
 
+    # Per-connection polling settings of the active device (None = Auto); kept in step by
+    # _sync_active_device. Class-level defaults so the settings dialog can always read them.
+    poll_interval_ms = None
+    min_gap_ms = None
+
     def __init__(self):
         super().__init__()
 
@@ -149,20 +154,14 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.find_devices = FindDevicesDialog(self)
         
         self._updating_tag_table = False
-        self._modbus_busy = False
         self._active_ranges = []
-        # Guards _active_ranges/_modbus_busy's check-then-mutate sequence in
-        # _reserve_range/_release_range. _modbus_busy is a single global flag -- any
-        # reservation attempt is rejected outright while it's set, regardless of whether
-        # the requested range actually overlaps anything active -- so despite the
-        # "range" framing this already acts as a de facto mutex around the one wire call
-        # each reservation brackets. That was safe with a plain bool as long as every
-        # caller ran on the GUI thread (Register Scanner/Serial Discovery are the only
-        # prior background-thread callers, and both fully pause every other poller before
-        # running, so they never actually raced this flag). Tag Monitoring's poll worker
-        # breaks that assumption -- it runs continuously alongside Address Table/Trend's
-        # GUI-thread polls, so the check-then-set here needs a real lock now, not just
-        # GIL-assisted luck.
+        # Guards _active_ranges' check-then-mutate sequence in
+        # _reserve_range/_release_range. Reservation decisions are made from more than
+        # one thread (Tag Monitoring's poll worker runs continuously alongside
+        # Address Table/Trend's GUI-thread polls), so the check-then-set here needs a
+        # real lock, not just GIL-assisted luck. (There used to be a global _modbus_busy
+        # flag here too -- one wire, one flag -- until the per-link interlock replaced
+        # it: see _reserve_range.)
         self._active_ranges_lock = threading.Lock()
         # Opt-out of the per-write confirm dialog, scoped to the current connection --
         # reset on every new connect() so it can't silently stay suppressed for months
@@ -573,6 +572,18 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.tag_monitoring_interval.setStyleSheet(self._get_input_style())
         self.tag_monitoring_interval.setMinimumWidth(80)
         buttons_layout.addWidget(self.tag_monitoring_interval)
+
+        # Live readout of what polling actually achieves (fed by MonitoringManager at
+        # each cycle's end): the last cycle's wire time and the resulting poll rate for
+        # the fastest link, plus a warning when the interval can't be met. "--" until
+        # the first cycle of a monitoring session has finished.
+        self._cycle_readout_label = QLabel("Cycle --")
+        self._cycle_readout_label.setStyleSheet(f"color: {self._c['text_secondary']}; font-weight: normal;")
+        self._cycle_readout_label.setToolTip(
+            "How long one poll cycle actually took on the wire and how often the\n"
+            "fastest link is really polled (period = cycle time + interval)."
+        )
+        buttons_layout.addWidget(self._cycle_readout_label)
 
         self.tag_offset_checkbox = QCheckBox("0-Based Addressing")
         self.tag_offset_checkbox.setToolTip("When enabled, use 0-based addressing (tag address 0 is sent as protocol offset 0)")
@@ -1089,6 +1100,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 "device": device,
                 "expression": rec.expression if rec.mode == "Calc" else "",
                 "unit": self._tag_device_unit(device),
+                "link": self._device_link_key(device),
                 "client": self._device_client(device),
             })
         return tags
@@ -2015,7 +2027,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 self._log(f"Write error for {display_name}: {e}")
         finally:
             if was_monitoring and self.monitoring_active:
-                self.monitoring_timer.start(self.tag_monitoring_interval.value())
+                self.monitoring_timer.start(self.monitoring_manager.effective_tick_ms())
                 self._log("Safety interlock: Tags monitoring resumed after write request")
 
     def _tag_scale_toggled(self, row, checked):
@@ -2174,6 +2186,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.tcp_framer = vals['tcp_framer']
         self.fast_lan_mode = vals['fast_lan_mode']
         self.interface_ip = vals['interface_ip']
+        self.poll_interval_ms = vals.get('poll_interval_ms')
+        self.min_gap_ms = vals.get('min_gap_ms')
         # These are the *active device's* settings now (Device Settings / Find Devices /
         # Recent Connections all land here) -- store them on it.
         device = self._device(self.active_device) if self.active_device else None
@@ -2837,7 +2851,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                     self._log(f"Write error for {tag['name']}: {e}")
         finally:
             if was_monitoring and self.monitoring_active:
-                self.monitoring_timer.start(self.tag_monitoring_interval.value())
+                self.monitoring_timer.start(self.monitoring_manager.effective_tick_ms())
                 self._log("Safety interlock: Tags monitoring resumed after write request")
 
         if wrote_count:
@@ -3182,6 +3196,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             "start": start_offset,
             "end": start_offset + tag["count"] - 1,
             "unit": tag.get("unit"),
+            "link": tag.get("link"),
             "tag": tag["name"],
         }
 
@@ -3190,16 +3205,19 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         rather than a Tags-table tag -- lets other features (Address Table, Register
         Scanner, Trend, Script, Tag Monitoring's poll worker) participate in the same
         interlock without going through _operation_range's Tags-specific addressing-mode
-        assumption. Locked because _modbus_busy is now checked and set from more than one
-        thread (see _active_ranges_lock's comment in __init__)."""
+        assumption. A range that carries a "link" (the link_key() tuple naming the wire
+        its request will travel) conflicts with every other range on the SAME link -- an
+        RS-485 line or a shared TCP gateway carries one request at a time -- and never
+        with a range on a DIFFERENT link (see _ranges_conflict). Ranges with no known
+        link (the legacy single connection and the tools that run through it: Address
+        Table, Trend, Script, Register Scanner, unit sweep) conflict with EVERYTHING,
+        which is exactly the old global-busy behavior, so no tool loses its interlock
+        guarantee. Locked because reservations are made from more than one thread (see
+        _active_ranges_lock's comment in __init__)."""
         with self._active_ranges_lock:
-            if self._modbus_busy:
-                return False
             for active_range in self._active_ranges:
-                if self._ranges_overlap(request_range, active_range):
+                if self._ranges_conflict(request_range, active_range):
                     return False
-
-            self._modbus_busy = True
             self._active_ranges.append(request_range)
             return True
 
@@ -3209,7 +3227,18 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 active_range for active_range in self._active_ranges
                 if active_range != request_range
             ]
-            self._modbus_busy = False
+
+    def _ranges_conflict(self, left, right):
+        """Two requests conflict when they share a wire: same link = always (one request
+        at a time on that wire), unknown link = conservatively with everything (the old
+        global-busy behavior). DIFFERENT links never conflict, even with identical
+        register ranges and unit ids -- two meters with the same address map on different
+        lines are the common case this per-link lock exists to run in parallel; there is
+        no shared wire and the shared read cache is keyed per client."""
+        left_link, right_link = left.get("link"), right.get("link")
+        if left_link is None or right_link is None:
+            return True
+        return left_link == right_link
 
     def _ranges_overlap(self, left, right):
         if left["space"] != right["space"]:
@@ -3265,7 +3294,15 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.monitoring_manager._monitoring_poll_in_progress = False
         self.monitoring_manager._write_poll_in_progress = False
         
-        interval = self.tag_monitoring_interval.value() if hasattr(self, 'tag_monitoring_interval') else 1000
+        # Fresh per-link schedule each start; the tick is the fastest link's interval
+        # (falls back to the Tags tab spin until the schedule is built on the first
+        # tick). Each tick polls only the links whose due time has arrived.
+        self.monitoring_manager._link_poll.clear()
+        self.monitoring_manager._cycle_links.clear()
+        self.monitoring_manager._link_cycle_ms.clear()
+        if hasattr(self, "_cycle_readout_label"):
+            self._cycle_readout_label.setText("Cycle --")
+        interval = self.monitoring_manager.effective_tick_ms()
         self._restart_monitoring_timers(interval)
 
         # Update correct button references for Tags tab
@@ -3333,6 +3370,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.monitoring_manager.stop_write_poll_worker(wait=False)
         self.monitoring_manager._monitoring_poll_in_progress = False
         self.monitoring_manager._write_poll_in_progress = False
+        self.monitoring_manager._link_poll.clear()
+        self.monitoring_manager._cycle_links.clear()
 
         # Clear monitoring results when stopping
         self.monitoring_manager.clear_monitoring_results()
@@ -4532,6 +4571,40 @@ class ConnectionSettingsDialog(QDialog):
         serial_grid.addWidget(scan_btn, 7, 0, 1, 2)
         layout.addWidget(self.serial_group)
 
+        # 3.5 Polling (applies to this connection/link, both modes)
+        poll_group = QGroupBox("Polling (this connection)")
+        poll_grid = QGridLayout(poll_group)
+        poll_grid.setSpacing(10)
+
+        poll_grid.addWidget(QLabel("Poll interval (ms):"), 0, 0)
+        self.poll_interval_input = QSpinBox()
+        self.poll_interval_input.setRange(-1, 60000)
+        self.poll_interval_input.setSpecialValueText("Auto (Tags tab interval)")
+        self.poll_interval_input.setSuffix(" ms")
+        self.poll_interval_input.setValue(current.poll_interval_ms if current.poll_interval_ms is not None else -1)
+        self.poll_interval_input.setToolTip(
+            "How long after a finished poll cycle this connection is polled again.\n"
+            "Auto = use the Tags tab's interval spin box. If several devices share one\n"
+            "link, the slowest device's interval wins."
+        )
+        self.poll_interval_input.setStyleSheet(parent._get_input_style())
+        poll_grid.addWidget(self.poll_interval_input, 0, 1)
+
+        poll_grid.addWidget(QLabel("Min. gap between requests (ms):"), 1, 0)
+        self.min_gap_input = QSpinBox()
+        self.min_gap_input.setRange(-1, 1000)
+        self.min_gap_input.setSpecialValueText("Auto (0 TCP / 5 serial)")
+        self.min_gap_input.setSuffix(" ms")
+        self.min_gap_input.setValue(current.min_gap_ms if current.min_gap_ms is not None else -1)
+        self.min_gap_input.setToolTip(
+            "Minimum quiet time between two requests on this link -- for slow meters\n"
+            "that need breathing room between polls. Auto = 0 ms for TCP, 5 ms for serial."
+        )
+        self.min_gap_input.setStyleSheet(parent._get_input_style())
+        poll_grid.addWidget(self.min_gap_input, 1, 1)
+
+        layout.addWidget(poll_group)
+
         # 4. History
         hist_group = QGroupBox("Recent Connections")
         hist_layout = QHBoxLayout(hist_group)
@@ -4749,6 +4822,12 @@ class ConnectionSettingsDialog(QDialog):
             'tcp_framer': self.tcp_framer_combo.currentData(),
             'fast_lan_mode': self.fast_lan_checkbox.isChecked(),
             'interface_ip': self.iface_combo.currentData(),
+            # The spin boxes' "Auto" special value (-1) means "not set" -> None -> the
+            # global Tags-tab interval / the mode-default gap.
+            'poll_interval_ms': (None if self.poll_interval_input.value() < 0
+                                 else self.poll_interval_input.value()),
+            'min_gap_ms': (None if self.min_gap_input.value() < 0
+                           else self.min_gap_input.value()),
             'history': self.history,
         }
 

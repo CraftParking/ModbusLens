@@ -62,7 +62,7 @@ class TagPollWorker(QThread):
             time.sleep(self.BUSY_POLL_S)
 
     def __init__(self, tags, modbus, offset_of, validate_tag, reserve_range, release_range,
-                 device_reachable, fast_lan_mode, shared_cache=None):
+                 device_reachable, fast_lan_mode, shared_cache=None, link_gaps=None):
         super().__init__()
         self.tags = tags
         self.modbus = modbus
@@ -73,6 +73,12 @@ class TagPollWorker(QThread):
         self.device_reachable = device_reachable
         self.fast_lan_mode = fast_lan_mode
         self.shared_cache = shared_cache
+        # {link_key: ms} -- minimum quiet time between two wire requests on the same
+        # link (slow meters need breathing room). Keyed by the same link_key tuple the
+        # request ranges carry. Cached-block reads never touch the wire, so they don't
+        # update (or wait for) the gap.
+        self.link_gaps = link_gaps or {}
+        self._link_last_request_end = {}  # link_key -> perf_counter() at the request's end
         self.should_stop = False
 
     def stop(self):
@@ -128,6 +134,12 @@ class TagPollWorker(QThread):
                 request_range = {
                     "operation": "read", "space": plan["type"], "start": block_start, "end": block_end,
                     "unit": plan.get("unit"), "tag": f"Merged[{plan['type']}] x{len(plan['members'])}",
+                    # The wire this block will travel -- tags built by
+                    # _monitoring_tags_from_store carry their device's link_key tuple, so
+                    # _reserve_range can serialize requests per link instead of globally.
+                    # None (legacy single-connection tags) keeps the conservative
+                    # conflict-with-everything behavior.
+                    "link": plan["members"][0][0].get("link"),
                 }
                 if not self._reserve_with_wait(request_range):
                     failed_count += len(plan["members"])
@@ -135,12 +147,24 @@ class TagPollWorker(QThread):
                         self.tag_result.emit(tag, None, 0.0, "busy", "", "busy", None, None)
                     continue
 
+                block_link = request_range.get("link")
+                gap_s = (self.link_gaps.get(block_link, 0) / 1000.0
+                         if block_link is not None else 0.0)
+                if gap_s:
+                    last_end = self._link_last_request_end.get(block_link)
+                    if last_end is not None:
+                        wait = last_end + gap_s - time.perf_counter()
+                        if wait > 0:
+                            time.sleep(wait)
+
                 start_time = time.perf_counter()
                 try:
                     block_values = _read_block(self.modbus, plan)
                 finally:
                     self.release_range(request_range)
                 elapsed_ms = (time.perf_counter() - start_time) * 1000
+                if block_link is not None:
+                    self._link_last_request_end[block_link] = time.perf_counter()
                 # Captured now, in this thread, right after the call that produced them --
                 # last_tx_bytes/last_rx_bytes (like last_error/last_error_category below)
                 # live on the shared modbus client, and by the time the GUI thread gets
