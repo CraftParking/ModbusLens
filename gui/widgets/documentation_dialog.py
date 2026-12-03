@@ -1482,6 +1482,8 @@ this stops a write and a read from overlapping on the same connection.</p>
 <p>The <b>Profiles</b> tab saves a device's Address Table range and Tags list together as one
 named, reusable template - build it out once for a device model (e.g. a specific VFD or PLC),
 then apply it to any device of that model instead of rebuilding it by hand every time.
+The tab has three modes - <b>Local</b>, <b>mbmap Library</b> and <b>Community</b> - switched
+with the buttons at the top; the hint text beside them describes whichever is active.
 Distinct from <b>File &gt; Save/Load Session</b>: a session also carries your devices' own
 IP/port/serial settings and Unit IDs, a profile deliberately doesn't (its tags carry no Device or
 Unit ID), since the same device model gets reused across many different installations. The
@@ -1491,7 +1493,9 @@ Overview's <b>Add from Profile...</b> creates a new device straight from a profi
 <p><b>Create New Profile</b> opens a page-navigated dialog: <b>Profile Info</b> (Name,
 Manufacturer, Type, Author), a <b>Tags</b> page where you check which of your currently
 configured Tags to capture into the profile (<b>Select All</b> / <b>Select None</b>; tags of every
-device are listed), and a placeholder <b>Datasheet</b> page. The
+device are listed), and a <b>Datasheet</b> page - for a hand-made profile it reads "No datasheet
+is recorded for this profile", while profiles from the mbmap Library list the documents they
+were built from (see below). The
 Address Table's current range is captured automatically. <b>Edit</b> reopens the same dialog
 pre-filled with the profile's own saved contents - not just whatever happens to be live right
 now - so editing a profile for a device you're not currently connected to doesn't wipe it out.
@@ -1506,8 +1510,27 @@ apply again, and the Address Table range is applied at the same time. Local prof
 under your own Documents folder (<code>Documents/ModbusLens/Profiles</code>), one file per
 profile, so they're easy to find, back up, or move by hand.</p>
 
+<h3>The mbmap Library</h3>
+<p>The <b>mbmap Library</b> mode browses the open <b>.mbmap</b> register-map library - maps of
+real devices (meters, drives, PLCs) built from manufacturers' documents. It opens on a grid of
+<b>manufacturer tiles</b>, each showing a name and how many maps it has ("Siemens (10)");
+click one to drill into that manufacturer's maps (a bar at the top shows "Name (N)" with a
+<b>Back</b> button), or type into the <b>search box</b>, which looks through every manufacturer
+at once across vendor, model and description (placeholder: "Search vendor or model, e.g.
+Janitza UMG 96"). The grid reflows to fit the window as it resizes, and a search that matches
+nothing says so.</p>
+<p>Double-clicking a map opens the same preview dialog the Community tab uses: <b>Apply</b>
+imports its tags into your live Tags list (and its Address Table range), <b>Download</b> saves
+it into your own Local profiles, and the two are independent - either, both, or neither. What
+makes a library map more than a tag list is its <b>Datasheet</b> page: the documents the map
+was built from, each with its title, version and date, a note on how the map was checked
+against the manufacturer's manual, a clickable link with <b>Open datasheet</b> and
+<b>Copy link</b> buttons, and the SHA-256 of the exact file used - so you can verify every
+register meaning against the same document the map's author read. Downloaded maps show a
+small <b>mbmap</b> badge on their Local card.</p>
+
 <h3>Community profiles</h3>
-<p>The <b>Local</b>/<b>Community</b> toggle at the top of the tab switches to profiles other
+<p>The <b>Community</b> mode (the rightmost of the tab's three mode buttons) shows profiles other
 ModbusLens users have shared and a maintainer has verified - fetched over the network the first
 time you open the Community tab (or click <b>Refresh</b>), no account or sign-in needed. Same as
 Local, double-clicking a card opens a preview - but here, <b>Apply</b> and a separate

@@ -105,3 +105,4 @@ Conventions, Appendices A–L, PDF manual.
 - Phase 2 chapter: addressing-in-depth (Fig 1-3, Tables 1-4; full conversion table, 5/6-digit labels, hex, dialects, off-by-one sheet, worked example verified in code)
 - Phase 3: menus-and-toolbars updated (Restore Last Workspace on Startup documented)
 - Phase 3: overview updated (strip arrows, TX/RX lights, back-off status + card wording, Cycle readout)
+- Phase 3: device-profiles updated (Local/mbmap Library/Community modes, manufacturer tiles + search + drill-in, Datasheet page, mbmap badge)
