@@ -152,6 +152,36 @@ class TagsTableCharacterization(unittest.TestCase):
         self.assertEqual([mgr.group_header_rows[r] for r in headers], ["", "Alpha", "Beta"])
         self.assertEqual(self._names_in_row_order(), ["U1", "A1", "A2", "B1"])
 
+    def test_clicking_group_header_collapses_and_expands(self):
+        """A REAL mouse click on a group header row (not a direct call) must collapse
+        the group's tag rows, and a second click must bring them back."""
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+        self._reset([
+            dict(tag_name="A1", tag_type="Holding Register", address=1, group="G1"),
+            dict(tag_name="A2", tag_type="Holding Register", address=2, group="G1"),
+            dict(tag_name="B1", tag_type="Holding Register", address=3, group="G2"),
+        ])
+        self.win.tag_group_names.extend(["G1", "G2"])
+        self.win._rebuild_tag_table_grouped()
+        self.app.processEvents()
+        table = self._table()
+        headers = self.win.monitoring_manager.group_header_rows
+        header_row = [r for r, g in headers.items() if g == "G1"][0]
+
+        def visible_tags():
+            return [self.win._tag_model.record(r).tag_name for r in self.win._tag_model.tag_rows()
+                    if not table.isRowHidden(r)]
+
+        self.assertEqual(sorted(visible_tags()), ["A1", "A2", "B1"])
+        pos = table.visualRect(table.model().index(header_row, 1)).center()
+        QTest.mouseClick(table.viewport(), Qt.LeftButton, pos=pos)
+        self.app.processEvents()
+        self.assertEqual(visible_tags(), ["B1"])
+        QTest.mouseClick(table.viewport(), Qt.LeftButton, pos=pos)
+        self.app.processEvents()
+        self.assertEqual(sorted(visible_tags()), ["A1", "A2", "B1"])
+
     def test_bit_rows_expand_collapse(self):
         self._reset([
             dict(tag_name="CW", mode="Read", tag_type="Holding Register", address=5,
