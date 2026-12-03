@@ -114,3 +114,16 @@ Conventions, Appendices A–L, PDF manual.
 - Phase 3: NEW what-modbuslens-never-does chapter (10 promises, each verified in code; honest no-lockout limitation)
 - Phase 3: NEW settings-reference chapter (all ranges/defaults code-verified)
 - Phase 3: NEW faq chapter (32 questions in 5 categories)
+
+## Phase 3 status (in progress)
+- DONE, updated stale chapters: menus-and-toolbars (Restore Last Workspace), overview
+  (strip arrows, TX/RX lights, back-off, Cycle readout), tags-monitoring (group collapse,
+  per-connection poll interval/min gap, write verify), device-profiles (mbmap Library,
+  Datasheet page, three-mode toggle), connecting-to-a-device (polling pace section).
+- DONE, new chapters: quick-start, keyboard-shortcuts, files-and-folders, faq (32 Q),
+  settings-reference, what-modbuslens-never-does (claims verified in code).
+- REMAINING: apply the What/When/Steps/See/Mistakes pattern to the remaining 13 chapters
+  (getting-started, address-table, raw-data, trend, server-mode, scripting, scanner,
+  serial-discovery, diagnostic-functions, data-decoder, multiple-windows, troubleshooting,
+  tips-and-safety). Existing text verified accurate during audit; this is a presentation pass.
+- Then Phase 4 (drift test + website furniture), Phase 5 (verification + screenshots + PDF).
