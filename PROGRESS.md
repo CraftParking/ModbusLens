@@ -199,3 +199,21 @@ Repo: CraftParking/ModbusLens. Brief: `docs/handoff-tags-table.md` (also in this
 - _move_tag_row still remove+re-add (new stable id) -- unchanged, see Decisions.
 - _monitoring_tags_from_store no longer calls _capture_tag_row per row via the widget
   path; the store is read directly (legacy walk deleted entirely in feature 2).
+
+## Stage-3 perf pass (kill the remaining O(N^2))
+- Model insert_row: O(1) append fast path (running _tag_count; mid-table inserts still
+  recompute); remove_row recomputes only for tag rows; reset_layout zeroes the count.
+- add_monitoring_row: callers pass the freshly relocated tag["row"] -- O(1) verify; the
+  store scan stays as fallback. Full 5,000-tag cycle: 1,622 ms -> 132 ms (26 us/tag).
+- _ensure_unique_monitoring_tag_address: iterates the store directly (same skip rules:
+  same type, not Calc, same effective device incl. active_device fallback).
+- Bulk loading (_apply_imported_tag_rows, _import_additional_tag_rows,
+  _rebuild_tag_table_grouped): _tag_bulk_loading flag skips per-row selection/header/
+  width work; _tag_bulk_finish() replays the exact end state once (last visible row
+  selected / cleared on hidden, Name column width, vertical-header labels).
+- _add_monitoring_tag: fresh non-Calc rows skip _apply_tag_mode_ui (Expression column
+  visibility depends only on whether ANY Calc row exists; Calc adds unhide directly;
+  the Calc->Read rescan still runs via _tag_mode_selected).
+- Numbers: build 5,000 tags 50.6 s -> 7.6 s; CSV-style import N=2000: 1.66 s (target
+  <= 3 s), RAM 1.9 KB/tag, ~0 widgets; N=100 import 0.01 s. 77/77 tests, gui_write_test
+  output identical to baseline.

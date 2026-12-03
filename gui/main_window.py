@@ -189,7 +189,9 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         # Redraws every expanded inline Bit View row's Read Value from tag_last_raw --
         # same 300ms cadence and independence from monitoring_active as BitViewDialog's own
         # timer, just shared across every expanded row instead of one timer per dialog.
-        self._bit_child_last_raw = {}  # parent row -> last raw seen, to skip no-op redraws
+        self._bit_child_last_raw = {}
+        self._tag_bulk_loading = False   # true while an import or grouped rebuild re-adds rows in bulk
+        self._tag_bulk_last_visible = None  # parent row -> last raw seen, to skip no-op redraws
         self._bit_child_refresh_timer = QTimer(self)
         self._bit_child_refresh_timer.timeout.connect(self._refresh_bit_child_rows)
         self._bit_child_refresh_timer.start(300)
@@ -937,11 +939,13 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         # An explicit insert_row is used when rebuilding a row that's being dragged to a new
         # position (see _move_tag_row) -- otherwise fall back to the normal Add Tag behavior.
         if insert_row is None:
-            selected_rows = self._get_selected_tag_rows()
+            if getattr(self, "_tag_bulk_loading", False):
+                insert_row = self._tag_model.rowCount()
+            selected_rows = None if insert_row is not None else self._get_selected_tag_rows()
             if selected_rows:
                 # Insert below the last selected row
                 insert_row = max(selected_rows) + 1
-            else:
+            elif insert_row is None:
                 # Append to end if no row selected
                 insert_row = self._tag_model.rowCount()
 
@@ -965,10 +969,14 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.tag_store.add(record, insert_row=pos)
         self.monitoring_manager.tag_groups[insert_row] = group
 
-        self._apply_tag_mode_ui(insert_row)
+        # A fresh non-Calc row can't change the Expression column's visibility (that
+        # depends only on whether ANY Calc row exists) -- only a Calc row needs the mode
+        # UI (pinning + unhide). The Calc->Read transition goes through
+        # _tag_mode_selected, which still runs the full rescan.
+        if self._row_mode(insert_row) == "Calc":
+            self._apply_tag_mode_ui(insert_row)
         self._coerce_monitoring_tag_count(insert_row)
         self._ensure_unique_monitoring_tag_address(insert_row)
-        self._update_tag_name_column_width()
 
         # A row for another device than the open device tab (an Add Device from Profile
         # while a different tab is open) or in a collapsed group starts hidden -- callers
@@ -979,17 +987,19 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.monitoring_tag_table.setRowHidden(insert_row, hidden)
 
         # Auto-select the newly inserted row -- unless it's hidden: a selected row the user
-        # can't see would be what Remove Tag/Write Selected act on next.
-        if hidden:
+        # can't see would be what Remove Tag/Write Selected act on next. During a bulk
+        # load (import / grouped rebuild) the per-row selection and header refreshes are
+        # O(N) each; _tag_bulk_finish() replays only their end state once, after the loop.
+        if getattr(self, "_tag_bulk_loading", False):
+            self._tag_bulk_last_visible = insert_row if not hidden else None
+        elif hidden:
             self.monitoring_tag_table.clearSelection()
         else:
             self.monitoring_tag_table.selectRow(insert_row)
             self.monitoring_tag_table.setCurrentCell(insert_row, 0)
-
-        # A row insertion shifts every later row's "▶/▼ N" vertical-header label -- refresh
-        # here, the one place every row insertion (Add Tag, drag-reorder, group rebuild,
-        # CSV/Session/Profile import) already funnels through.
-        self._refresh_bit_row_header_labels()
+            # A row insertion shifts every later row's arrow-N vertical-header label --
+            # refresh here, the one place every single-row insertion funnels through.
+            self._refresh_bit_row_header_labels()
 
     def _update_tag_name_column_width(self):
         """Tag Name (column 0) auto-sizes to whichever current tag name is widest, so a
@@ -1227,16 +1237,31 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         # the store in the new clustered order -- so it starts empty here.
         self.tag_store.clear()
 
+        was_bulk = self._tag_bulk_loading
+        self._tag_bulk_loading = True
+        try:
+            self._rebuild_tag_table_grouped_rows(clusters)
+        finally:
+            self._tag_bulk_loading = was_bulk
+        self._tag_bulk_finish()
+
+        self._apply_tag_row_visibility()
+
+        # A drag would just get visually undone by the next regroup -- see _move_tag_row.
+        self._apply_tag_row_drag_movable()
+
+    def _rebuild_tag_table_grouped_rows(self, clusters):
+        """The re-add half of _rebuild_tag_table_grouped (runs with _tag_bulk_loading set)."""
         for group_key, entries in clusters:
             if not entries:
                 continue
             header_row = self._tag_model.rowCount()
             self._tag_model.insert_row(header_row, ("header", group_key))
-            table.setSpan(header_row, 0, 1, self._tag_model.columnCount())
+            self.monitoring_tag_table.setSpan(header_row, 0, 1, self._tag_model.columnCount())
             self.monitoring_manager.group_header_rows[header_row] = group_key
 
             for data, alarm, scaling, bit_names, was_expanded in entries:
-                insert_row = table.rowCount()
+                insert_row = self._tag_model.rowCount()
                 self._add_monitoring_tag(insert_row=insert_row, **data)
                 if alarm:
                     self.monitoring_manager.tag_alarms[insert_row] = alarm
@@ -1247,12 +1272,6 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                     self._tag_model.refresh_row(insert_row)
                 if was_expanded:
                     self._insert_bit_child_rows(insert_row)
-
-        self._apply_tag_row_visibility()
-
-        # A drag would just get visually undone by the next regroup -- see _move_tag_row.
-        self._apply_tag_row_drag_movable()
-        self._refresh_bit_row_header_labels()
 
     def _set_group_rows_hidden(self, group_key, hidden):
         """Kept for callers that collapse/expand one group: visibility now has two
@@ -1489,7 +1508,9 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             finally:
                 self._updating_tag_table = False
             self._tag_model.refresh_row(row)
-        self._refresh_expression_column()
+            self.monitoring_tag_table.setColumnHidden(TAG_EXPRESSION_COLUMN, False)
+        else:
+            self._refresh_expression_column()
 
     def _refresh_expression_column(self):
         table = self.monitoring_tag_table
@@ -1525,13 +1546,12 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         # Per device: two meters on one line legitimately share the same register map.
         device = self._row_device(row)
         used = set()
-        for other_row in self._tag_model.tag_rows():
-            if other_row == row:
+        my_pos = self._tag_model.pos_of_row(row)
+        active = self.active_device if getattr(self, "active_device", None) else ""
+        for pos, other in enumerate(self.tag_store):
+            if pos == my_pos or other.tag_type != tag_type or other.mode == "Calc":
                 continue
-            other = self._tag_model.record(other_row)
-            if other.tag_type != tag_type or self._row_device(other_row) != device:
-                continue
-            if other.mode == "Calc":
+            if (other.device or active) != device:
                 continue
             used.add(int(other.address))
 
@@ -2234,6 +2254,21 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             return None
         return names if isinstance(names, dict) and names else None
 
+    def _tag_bulk_finish(self):
+        """Replay the end state of a bulk load once. The old per-row flow left the last
+        visible added row selected (a hidden add cleared the selection), the Name column
+        width reflected every added name, and the vertical-header labels were refreshed
+        per row -- same final state, O(N) once instead of per row."""
+        last = getattr(self, "_tag_bulk_last_visible", None)
+        if self._tag_model.rowCount():
+            if last is not None and not self.monitoring_tag_table.isRowHidden(last):
+                self.monitoring_tag_table.selectRow(last)
+                self.monitoring_tag_table.setCurrentCell(last, 0)
+            else:
+                self.monitoring_tag_table.clearSelection()
+        self._update_tag_name_column_width()
+        self._refresh_bit_row_header_labels()
+
     def _apply_imported_tag_rows(self, rows):
         """Clears the Tags table and repopulates it from `rows` (the same per-tag dict
         shape _build_tag_export_rows produces) -- shared by CSV import and Load Session,
@@ -2262,71 +2297,77 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         known_devices = {d["name"] for d in self.tag_devices}
 
         imported_count = 0
-        for row in rows:
-            try:
-                new_row = self.monitoring_tag_table.rowCount()
-                device = (row.get('Device') or '').strip()
-                # Older exports have no "Enabled"/"Group" column -- absent means every tag
-                # was implicitly enabled/ungrouped, since neither concept existed yet.
-                enabled = str(row.get('Enabled', 'True')).strip().lower() in ('true', '1', 'yes')
-                group = row.get('Group', '').strip()
-                if group and group not in self.tag_group_names:
-                    self.tag_group_names.append(group)
-                self._add_monitoring_tag(
-                    tag_name=row.get('Tag Name', '').strip(),
-                    mode=row.get('Mode', 'Read').strip(),
-                    tag_type=row.get('Type', 'Coil').strip(),
-                    address=int(row.get('Address', 0)),
-                    count=int(row.get('Count', 1)),
-                    value_format=row.get('Format', 'U16').strip(),
-                    comment=row.get('Comment', '').strip(),
-                    enabled=enabled,
-                    group=group,
-                    expression=(row.get('Expression') or '').strip(),
-                    # Not "" -- that means "the open device tab" for a new tag, which would
-                    # put a whole Device-less (older) import on whatever tab was open.
-                    device=device if device in known_devices else self.active_device,
-                )
-                imported_count += 1
-            except (ValueError, KeyError) as e:
-                self._log(f"Skipping invalid row: {e}")
-                continue
+        self._tag_bulk_loading = True
+        self._tag_bulk_last_visible = None
+        try:
+            for row in rows:
+                try:
+                    new_row = self.monitoring_tag_table.rowCount()
+                    device = (row.get('Device') or '').strip()
+                    # Older exports have no "Enabled"/"Group" column -- absent means every tag
+                    # was implicitly enabled/ungrouped, since neither concept existed yet.
+                    enabled = str(row.get('Enabled', 'True')).strip().lower() in ('true', '1', 'yes')
+                    group = row.get('Group', '').strip()
+                    if group and group not in self.tag_group_names:
+                        self.tag_group_names.append(group)
+                    self._add_monitoring_tag(
+                        tag_name=row.get('Tag Name', '').strip(),
+                        mode=row.get('Mode', 'Read').strip(),
+                        tag_type=row.get('Type', 'Coil').strip(),
+                        address=int(row.get('Address', 0)),
+                        count=int(row.get('Count', 1)),
+                        value_format=row.get('Format', 'U16').strip(),
+                        comment=row.get('Comment', '').strip(),
+                        enabled=enabled,
+                        group=group,
+                        expression=(row.get('Expression') or '').strip(),
+                        # Not "" -- that means "the open device tab" for a new tag, which would
+                        # put a whole Device-less (older) import on whatever tab was open.
+                        device=device if device in known_devices else self.active_device,
+                    )
+                    imported_count += 1
+                except (ValueError, KeyError) as e:
+                    self._log(f"Skipping invalid row: {e}")
+                    continue
 
-            bit_names = self._parse_bit_names(row.get('Bit Names', ''))
-            if bit_names:
-                self.monitoring_manager.tag_bits[new_row] = bit_names
+                bit_names = self._parse_bit_names(row.get('Bit Names', ''))
+                if bit_names:
+                    self.monitoring_manager.tag_bits[new_row] = bit_names
 
-            # Older exports have no scaling columns -- absent means "not scaled",
-            # not an error.
-            scale_enabled = str(row.get('Scale Enabled', '')).strip().lower() in ('true', '1', 'yes')
-            if not scale_enabled:
-                continue
-            # Older exports have no "Scale Mode" column -- linear was the only
-            # mode that existed when they were written.
-            scale_mode = (row.get('Scale Mode', '') or 'linear').strip().lower()
-            try:
-                if scale_mode == 'multiply':
-                    scaling = {
-                        'enabled': True,
-                        'mode': 'multiply',
-                        'factor': float(row.get('Factor', 1) or 1),
-                        'value_type': row.get('Value Type', '').strip() or 'Real',
-                    }
-                else:
-                    scaling = {
-                        'enabled': True,
-                        'mode': 'linear',
-                        'raw_min': float(row.get('Raw Min', 0) or 0),
-                        'raw_max': float(row.get('Raw Max', 0) or 0),
-                        'scaled_min': float(row.get('Scaled Min', 0) or 0),
-                        'scaled_max': float(row.get('Scaled Max', 0) or 0),
-                        'value_type': row.get('Value Type', '').strip() or 'Real',
-                    }
-            except (ValueError, TypeError) as e:
-                self._log(f"Skipping invalid scaling config on imported row: {e}")
-                continue
-            self.monitoring_manager.tag_scaling[new_row] = scaling
+                # Older exports have no scaling columns -- absent means "not scaled",
+                # not an error.
+                scale_enabled = str(row.get('Scale Enabled', '')).strip().lower() in ('true', '1', 'yes')
+                if not scale_enabled:
+                    continue
+                # Older exports have no "Scale Mode" column -- linear was the only
+                # mode that existed when they were written.
+                scale_mode = (row.get('Scale Mode', '') or 'linear').strip().lower()
+                try:
+                    if scale_mode == 'multiply':
+                        scaling = {
+                            'enabled': True,
+                            'mode': 'multiply',
+                            'factor': float(row.get('Factor', 1) or 1),
+                            'value_type': row.get('Value Type', '').strip() or 'Real',
+                        }
+                    else:
+                        scaling = {
+                            'enabled': True,
+                            'mode': 'linear',
+                            'raw_min': float(row.get('Raw Min', 0) or 0),
+                            'raw_max': float(row.get('Raw Max', 0) or 0),
+                            'scaled_min': float(row.get('Scaled Min', 0) or 0),
+                            'scaled_max': float(row.get('Scaled Max', 0) or 0),
+                            'value_type': row.get('Value Type', '').strip() or 'Real',
+                        }
+                except (ValueError, TypeError) as e:
+                    self._log(f"Skipping invalid scaling config on imported row: {e}")
+                    continue
+                self.monitoring_manager.tag_scaling[new_row] = scaling
 
+        finally:
+            self._tag_bulk_loading = False
+        self._tag_bulk_finish()
         # Import order doesn't reflect group clustering -- lay it out properly in one
         # pass now that every tag/group is in place, instead of per-row during the loop.
         if self.tag_group_names:
@@ -2371,67 +2412,73 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
         imported_count = 0
         skipped_count = 0
-        for row in rows:
-            name = row.get('Tag Name', '').strip()
-            if name and (name, target_device) in existing_names:
-                skipped_count += 1
-                continue
+        self._tag_bulk_loading = True
+        self._tag_bulk_last_visible = None
+        try:
+            for row in rows:
+                name = row.get('Tag Name', '').strip()
+                if name and (name, target_device) in existing_names:
+                    skipped_count += 1
+                    continue
 
-            new_row = self.monitoring_tag_table.rowCount()
-            try:
-                group = row.get('Group', '').strip()
-                if group and group not in self.tag_group_names:
-                    self.tag_group_names.append(group)
-                self._add_monitoring_tag(
-                    tag_name=name,
-                    mode=row.get('Mode', 'Read').strip(),
-                    tag_type=row.get('Type', 'Coil').strip(),
-                    address=int(row.get('Address', 0)),
-                    count=int(row.get('Count', 1)),
-                    value_format=row.get('Format', 'U16').strip(),
-                    comment=row.get('Comment', '').strip(),
-                    enabled=str(row.get('Enabled', 'True')).strip().lower() in ('true', '1', 'yes'),
-                    group=group,
-                    expression=(row.get('Expression') or '').strip(),
-                    device=target_device,
-                )
-                existing_names.add((name, target_device))
-                imported_count += 1
-            except (ValueError, KeyError) as e:
-                self._log(f"Skipping invalid row: {e}")
-                continue
+                new_row = self.monitoring_tag_table.rowCount()
+                try:
+                    group = row.get('Group', '').strip()
+                    if group and group not in self.tag_group_names:
+                        self.tag_group_names.append(group)
+                    self._add_monitoring_tag(
+                        tag_name=name,
+                        mode=row.get('Mode', 'Read').strip(),
+                        tag_type=row.get('Type', 'Coil').strip(),
+                        address=int(row.get('Address', 0)),
+                        count=int(row.get('Count', 1)),
+                        value_format=row.get('Format', 'U16').strip(),
+                        comment=row.get('Comment', '').strip(),
+                        enabled=str(row.get('Enabled', 'True')).strip().lower() in ('true', '1', 'yes'),
+                        group=group,
+                        expression=(row.get('Expression') or '').strip(),
+                        device=target_device,
+                    )
+                    existing_names.add((name, target_device))
+                    imported_count += 1
+                except (ValueError, KeyError) as e:
+                    self._log(f"Skipping invalid row: {e}")
+                    continue
 
-            bit_names = self._parse_bit_names(row.get('Bit Names', ''))
-            if bit_names:
-                self.monitoring_manager.tag_bits[new_row] = bit_names
+                bit_names = self._parse_bit_names(row.get('Bit Names', ''))
+                if bit_names:
+                    self.monitoring_manager.tag_bits[new_row] = bit_names
 
-            scale_enabled = str(row.get('Scale Enabled', '')).strip().lower() in ('true', '1', 'yes')
-            if not scale_enabled:
-                continue
-            scale_mode = (row.get('Scale Mode', '') or 'linear').strip().lower()
-            try:
-                if scale_mode == 'multiply':
-                    scaling = {
-                        'enabled': True,
-                        'mode': 'multiply',
-                        'factor': float(row.get('Factor', 1) or 1),
-                        'value_type': row.get('Value Type', '').strip() or 'Real',
-                    }
-                else:
-                    scaling = {
-                        'enabled': True,
-                        'mode': 'linear',
-                        'raw_min': float(row.get('Raw Min', 0) or 0),
-                        'raw_max': float(row.get('Raw Max', 0) or 0),
-                        'scaled_min': float(row.get('Scaled Min', 0) or 0),
-                        'scaled_max': float(row.get('Scaled Max', 0) or 0),
-                        'value_type': row.get('Value Type', '').strip() or 'Real',
-                    }
-            except (ValueError, TypeError) as e:
-                self._log(f"Skipping invalid scaling config on imported row: {e}")
-                continue
-            self.monitoring_manager.tag_scaling[new_row] = scaling
+                scale_enabled = str(row.get('Scale Enabled', '')).strip().lower() in ('true', '1', 'yes')
+                if not scale_enabled:
+                    continue
+                scale_mode = (row.get('Scale Mode', '') or 'linear').strip().lower()
+                try:
+                    if scale_mode == 'multiply':
+                        scaling = {
+                            'enabled': True,
+                            'mode': 'multiply',
+                            'factor': float(row.get('Factor', 1) or 1),
+                            'value_type': row.get('Value Type', '').strip() or 'Real',
+                        }
+                    else:
+                        scaling = {
+                            'enabled': True,
+                            'mode': 'linear',
+                            'raw_min': float(row.get('Raw Min', 0) or 0),
+                            'raw_max': float(row.get('Raw Max', 0) or 0),
+                            'scaled_min': float(row.get('Scaled Min', 0) or 0),
+                            'scaled_max': float(row.get('Scaled Max', 0) or 0),
+                            'value_type': row.get('Value Type', '').strip() or 'Real',
+                        }
+                except (ValueError, TypeError) as e:
+                    self._log(f"Skipping invalid scaling config on imported row: {e}")
+                    continue
+                self.monitoring_manager.tag_scaling[new_row] = scaling
 
+        finally:
+            self._tag_bulk_loading = False
+        self._tag_bulk_finish()
         if self.tag_group_names:
             self._rebuild_tag_table_grouped()
 
