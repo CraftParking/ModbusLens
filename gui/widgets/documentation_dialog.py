@@ -2529,6 +2529,52 @@ causes are configuration mismatches on this end (addressing mode, word order, Un
 than a fault on the device.</li>
 </ul>
 """),
+
+    ("Keyboard Shortcuts", """
+<h2>Keyboard Shortcuts</h2>
+<p>ModbusLens deliberately keeps its keyboard surface small - most work is pointer-driven - but
+the keys it does bind are the ones repeated work needs. Everything below is the complete list;
+nothing else is bound, so no shortcut can surprise you.</p>
+
+<h3>Tags table</h3>
+<table cellspacing="6">
+<tr><td><b>Key</b></td><td><b>Does</b></td></tr>
+<tr><td><b>Enter</b> (in a Write Value cell)</td><td>Writes that row immediately - the type-and-Enter workflow; same confirmation and safety interlock as Write Selected.</td></tr>
+<tr><td><b>Enter</b> (in an edit box)</td><td>Confirms the edit (tag name, expression, ...). An invalid name shows a warning and reverts rather than sticking.</td></tr>
+<tr><td><b>Delete</b></td><td>Removes the selected tag rows (only while monitoring is stopped).</td></tr>
+<tr><td><b>Ctrl+C</b></td><td>Copies the selected rows (tab-separated, pasteable into a spreadsheet).</td></tr>
+</table>
+
+<h3>Tables and logs everywhere</h3>
+<table cellspacing="6">
+<tr><td><b>Key</b></td><td><b>Does</b></td></tr>
+<tr><td><b>Ctrl+C</b></td><td>Copies the current selection in the Raw Data tab and the diagnostics tables (Find Devices results, frame viewer, ...).</td></tr>
+<tr><td><b>Ctrl + scroll wheel</b></td><td>Zooms the text size of log and table views - the System Logs dialog, Raw Data and similar views - larger or smaller. The setting is per view; ordinary scrolling is never hijacked.</td></tr>
+<tr><td><b>Scroll wheel</b></td><td>Only ever scrolls. ModbusLens specifically prevents the wheel from changing a dropdown or number the pointer happens to hover over.</td></tr>
+</table>
+
+<h3>Documentation dialog</h3>
+<table cellspacing="6">
+<tr><td><b>Key</b></td><td><b>Does</b></td></tr>
+<tr><td><b>Enter</b></td><td>Finds the next match of the search text (in the current topic, or every topic with <b>Full search</b> ticked).</td></tr>
+<tr><td><b>Shift+Enter</b></td><td>Finds the previous match.</td></tr>
+</table>
+
+<h3>Script tab</h3>
+<table cellspacing="6">
+<tr><td><b>Key</b></td><td><b>Does</b></td></tr>
+<tr><td><b>Enter</b> (console)</td><td>Sends the console line - the same as the send button.</td></tr>
+<tr><td><b>Ctrl+C / Ctrl+A</b></td><td>Standard clipboard and select-all inside the console and editor.</td></tr>
+</table>
+
+<h3>Values in tables</h3>
+<p>Not keys, but the keyboard-adjacent habit worth knowing: in the Address Table and the Server
+tab's value view, <b>double-click</b> a value cell to edit it; pressing <b>Enter</b> sends it
+(a write on the Address Table, a datastore update on the Server tab).</p>
+
+<p>See <b>Tags Monitoring</b> for the workflows behind the Tags keys, <b>Raw Data</b> for what
+copying captures, and <b>Tips &amp; Safety</b> for why writes always ask before they send.</p>
+"""),
 ]
 
 
