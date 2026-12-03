@@ -1001,6 +1001,22 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             # refresh here, the one place every single-row insertion funnels through.
             self._refresh_bit_row_header_labels()
 
+    def _note_tag_name_changed(self, old_name, new_name):
+        """Incremental Tag Name column width after one name edit: growing is O(1);
+        shrinking only needs the exact recompute when the edited name might have been
+        the unique widest one (its width equaled the current column). Same final width
+        as _update_tag_name_column_width, without the per-keystroke O(N) measure."""
+        min_width, padding = 90, 24
+        metrics = self.monitoring_tag_table.fontMetrics()
+        table = self.monitoring_tag_table
+        current = table.columnWidth(0)
+        new_w = metrics.horizontalAdvance(new_name or "") + padding
+        if new_w > current:
+            table.setColumnWidth(0, new_w)
+        elif current > min_width and \
+                metrics.horizontalAdvance(old_name or "") + padding >= current:
+            self._update_tag_name_column_width()
+
     def _update_tag_name_column_width(self):
         """Tag Name (column 0) auto-sizes to whichever current tag name is widest, so a
         long name is never truncated and a table of short names doesn't waste horizontal

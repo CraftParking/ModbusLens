@@ -58,8 +58,8 @@ class FakeMainWindow:
     def _tag_count_editor_bounds(self, row):
         return (1, 125, 1)
 
-    def _update_tag_name_column_width(self):
-        self.calls.append(("name_width",))
+    def _note_tag_name_changed(self, old_name, new_name):
+        self.calls.append(("name_width", old_name, new_name))
 
     def _on_tag_row_header_clicked(self, row):
         self.calls.append(("header_clicked", row))
@@ -274,7 +274,7 @@ class TestTagTableModelEdits(unittest.TestCase):
         self.assertTrue(model.setData(model.index(0, 0), "Pump"))
         self.assertEqual(mw.tag_store.record_at(0).tag_name, "Pump")
         self.assertIn(("_tag_name_edited", 0, "Pump"), mw.calls)
-        self.assertIn(("name_width",), mw.calls)
+        self.assertIn(("name_width", "T1", "Pump"), mw.calls)
 
     def test_set_data_name_revert_returns_false(self):
         mw, model = make_model(rows=1)
