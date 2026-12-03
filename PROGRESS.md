@@ -107,3 +107,4 @@ Conventions, Appendices A–L, PDF manual.
 - Phase 3: overview updated (strip arrows, TX/RX lights, back-off status + card wording, Cycle readout)
 - Phase 3: device-profiles updated (Local/mbmap Library/Community modes, manufacturer tiles + search + drill-in, Datasheet page, mbmap badge)
 - Phase 3: tags-monitoring updated (group collapse, per-connection poll interval + min gap, Cycle readout, write verify + per-link scheduling)
+- Phase 3: connecting-to-a-device updated (polling pace per connection: poll interval + min gap + Auto)

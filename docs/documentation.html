@@ -1219,6 +1219,23 @@ as: the connection itself was the problem, not one bad tag), it resumes automati
 the connection recovers - you don't have to click Start Monitoring again. This only applies to an
 unexpected drop; disconnecting yourself never triggers a reconnect attempt.</p>
 
+<h3>Polling pace (per connection)</h3>
+<p>Two settings in Connection Settings control how often this connection is polled once Tags
+monitoring is running:</p>
+<ul>
+<li><b>Poll interval (ms)</b> - how long after a finished poll cycle this connection is polled
+again (0-60000). The default <b>Auto</b> uses the Tags tab's interval spin box. If several
+devices share one link, the slowest device's interval wins - one shared line polls at one pace.</li>
+<li><b>Min. gap between requests (ms)</b> - the minimum quiet time between two requests on this
+link (0-1000). <b>Auto</b> means 0 ms for TCP and 5 ms for serial. Raise it for slow meters that
+need breathing room between requests.</li>
+</ul>
+<p>Devices on <i>separate</i> links are polled independently - a slow device never delays a fast
+one. While monitoring runs, the <b>Cycle</b> readout next to the Tags tab's interval shows the
+pace you're actually achieving, and a device that stops answering goes into offline back-off
+(see <b>Overview</b>). The arithmetic behind all of this - and when a poll rate is physically
+impossible - is in <b>Timing: How Fast Can I Poll?</b></p>
+
 <h3>0-based vs 1-based addressing</h3>
 <p>Modbus devices are documented two different ways: some vendors say "register 40001" meaning
 protocol offset 0 (1-based/traditional), others say "register 0" meaning the same offset
