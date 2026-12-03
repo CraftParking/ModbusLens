@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="430" viewBox="0 0 640 430" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="428" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">The Trend tab: multi-pen live graphing</text>
+<rect x="20" y="44" width="600" height="22" rx="4" fill="#e4e9f0" stroke="#8aa4c4" stroke-width="1"/>
+<text x="32" y="59" font-size="11" fill="#33475b" text-anchor="start" font-weight="bold">ModbusLens</text>
+<rect x="590" y="51" width="10" height="8" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="572" y="51" width="10" height="8" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="554" y="51" width="10" height="8" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="20" y="70" width="600" height="30" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="28" y="76" width="200" height="18" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="36" y="89" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">device: /dev/ttyUSB0  9600 8N1</text>
+<rect x="240" y="76" width="62" height="18" rx="3" fill="#eaf4ec" stroke="#3f7d4e" stroke-width="1"/>
+<text x="271" y="89" font-size="9" fill="#3f7d4e" text-anchor="middle">Connect</text>
+<rect x="560" y="76" width="14" height="8" rx="2" fill="#eaf4ec" stroke="#3f7d4e" stroke-width="1"/>
+<rect x="580" y="76" width="14" height="8" rx="2" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<rect x="24" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="56" y="118" font-size="7" fill="#666666" text-anchor="middle">Overview</text>
+<rect x="90" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="122" y="118" font-size="7" fill="#666666" text-anchor="middle">Address Table</text>
+<rect x="156" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="188" y="118" font-size="7" fill="#666666" text-anchor="middle">Profiles</text>
+<rect x="222" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="254" y="118" font-size="7" fill="#666666" text-anchor="middle">Tags</text>
+<rect x="288" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="320" y="118" font-size="7" fill="#666666" text-anchor="middle">Raw Data</text>
+<rect x="354" y="104" width="64" height="20" rx="3" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="386" y="118" font-size="7" fill="#33475b" text-anchor="middle" font-weight="bold">Trend</text>
+<rect x="420" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="452" y="118" font-size="7" fill="#666666" text-anchor="middle">Server</text>
+<rect x="486" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="518" y="118" font-size="7" fill="#666666" text-anchor="middle">Script</text>
+<rect x="552" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="584" y="118" font-size="7" fill="#666666" text-anchor="middle">Scanner</text>
+<rect x="20" y="128" width="600" height="206" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="320" y="386" font-size="9" fill="#666666" text-anchor="middle" font-style="italic">Graph pages let you keep several chart layouts at once.</text>
+<rect x="36" y="142" width="568" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="46" y="160" font-size="11" fill="#33475b" text-anchor="start" font-weight="bold">Trend Controls</text>
+<rect x="180" y="150" width="60" height="22" rx="3" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="210" y="165" font-size="9" fill="#5b83ad" text-anchor="middle">Add Pen</text>
+<rect x="246" y="150" width="110" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="301" y="165" font-size="9" fill="#666666" text-anchor="middle">Graph Properties</text>
+<rect x="362" y="150" width="80" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="402" y="165" font-size="9" fill="#666666" text-anchor="middle">Interval (ms)</text>
+<rect x="448" y="150" width="70" height="22" rx="3" fill="#eaf4ec" stroke="#3f7d4e" stroke-width="1"/>
+<text x="483" y="165" font-size="9" fill="#3f7d4e" text-anchor="middle">Start Trend</text>
+<rect x="524" y="150" width="70" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="559" y="165" font-size="9" fill="#666666" text-anchor="middle">Stop Trend</text>
+<rect x="36" y="190" width="568" height="182" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="46" y="208" font-size="10" fill="#666666" text-anchor="start">graph page 1</text>
+<line x1="60" y1="340" x2="580" y2="340" stroke="#8aa4c4" stroke-width="1.5"/>
+<line x1="60" y1="220" x2="60" y2="340" stroke="#8aa4c4" stroke-width="1.5"/>
+<line x1="60" y1="320" x2="160" y2="290" stroke="#5b83ad" stroke-width="2"/>
+<line x1="160" y1="290" x2="260" y2="300" stroke="#5b83ad" stroke-width="2"/>
+<line x1="260" y1="300" x2="360" y2="250" stroke="#5b83ad" stroke-width="2"/>
+<line x1="360" y1="250" x2="460" y2="262" stroke="#5b83ad" stroke-width="2"/>
+<line x1="460" y1="262" x2="560" y2="230" stroke="#5b83ad" stroke-width="2"/>
+<line x1="60" y1="330" x2="160" y2="326" stroke="#b07d2b" stroke-width="2"/>
+<line x1="160" y1="326" x2="260" y2="310" stroke="#b07d2b" stroke-width="2"/>
+<line x1="260" y1="310" x2="360" y2="312" stroke="#b07d2b" stroke-width="2"/>
+<line x1="360" y1="312" x2="460" y2="296" stroke="#b07d2b" stroke-width="2"/>
+<line x1="460" y1="296" x2="560" y2="300" stroke="#b07d2b" stroke-width="2"/>
+<text x="96" y="356" font-size="9" fill="#5b83ad" text-anchor="start">pen 1: tag 'flow'</text>
+<text x="216" y="356" font-size="9" fill="#b07d2b" text-anchor="start">pen 2: tag 'pressure'</text>
+<rect x="33" y="375" width="18" height="18" rx="9" fill="#5b83ad" stroke="#5b83ad" stroke-width="1"/>
+<text x="42" y="388" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">1</text>
+<text x="58" y="388" font-size="10" fill="#33475b" text-anchor="start">Pens: one tag per pen, its own color</text>
+<rect x="327" y="375" width="18" height="18" rx="9" fill="#5b83ad" stroke="#5b83ad" stroke-width="1"/>
+<text x="336" y="388" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">2</text>
+<text x="352" y="388" font-size="10" fill="#33475b" text-anchor="start">Interval and graph look &amp; feel</text>
+<rect x="33" y="397" width="18" height="18" rx="9" fill="#5b83ad" stroke="#5b83ad" stroke-width="1"/>
+<text x="42" y="410" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+<text x="58" y="410" font-size="10" fill="#33475b" text-anchor="start">Start / stop the live plot</text>
+</svg>

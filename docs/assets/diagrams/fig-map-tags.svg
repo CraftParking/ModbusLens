@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="430" viewBox="0 0 640 430" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="428" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">The Tags tab: named values you care about, polled together</text>
+<rect x="20" y="44" width="600" height="22" rx="4" fill="#e4e9f0" stroke="#8aa4c4" stroke-width="1"/>
+<text x="32" y="59" font-size="11" fill="#33475b" text-anchor="start" font-weight="bold">ModbusLens</text>
+<rect x="590" y="51" width="10" height="8" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="572" y="51" width="10" height="8" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="554" y="51" width="10" height="8" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="20" y="70" width="600" height="30" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="28" y="76" width="200" height="18" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="36" y="89" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">device: /dev/ttyUSB0  9600 8N1</text>
+<rect x="240" y="76" width="62" height="18" rx="3" fill="#eaf4ec" stroke="#3f7d4e" stroke-width="1"/>
+<text x="271" y="89" font-size="9" fill="#3f7d4e" text-anchor="middle">Connect</text>
+<rect x="560" y="76" width="14" height="8" rx="2" fill="#eaf4ec" stroke="#3f7d4e" stroke-width="1"/>
+<rect x="580" y="76" width="14" height="8" rx="2" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<rect x="24" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="56" y="118" font-size="7" fill="#666666" text-anchor="middle">Overview</text>
+<rect x="90" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="122" y="118" font-size="7" fill="#666666" text-anchor="middle">Address Table</text>
+<rect x="156" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="188" y="118" font-size="7" fill="#666666" text-anchor="middle">Profiles</text>
+<rect x="222" y="104" width="64" height="20" rx="3" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="254" y="118" font-size="7" fill="#33475b" text-anchor="middle" font-weight="bold">Tags</text>
+<rect x="288" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="320" y="118" font-size="7" fill="#666666" text-anchor="middle">Raw Data</text>
+<rect x="354" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="386" y="118" font-size="7" fill="#666666" text-anchor="middle">Trend</text>
+<rect x="420" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="452" y="118" font-size="7" fill="#666666" text-anchor="middle">Server</text>
+<rect x="486" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="518" y="118" font-size="7" fill="#666666" text-anchor="middle">Script</text>
+<rect x="552" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="584" y="118" font-size="7" fill="#666666" text-anchor="middle">Scanner</text>
+<rect x="20" y="128" width="600" height="206" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="320" y="386" font-size="9" fill="#666666" text-anchor="middle" font-style="italic">Tags survive restarts; CSV export/import moves them between machines.</text>
+<rect x="36" y="142" width="568" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="46" y="160" font-size="11" fill="#33475b" text-anchor="start" font-weight="bold">Monitoring Controls</text>
+<rect x="290" y="150" width="76" height="22" rx="3" fill="#eaf4ec" stroke="#3f7d4e" stroke-width="1"/>
+<text x="328" y="165" font-size="8" fill="#3f7d4e" text-anchor="middle">Start Monitoring</text>
+<rect x="372" y="150" width="72" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="408" y="165" font-size="9" fill="#666666" text-anchor="middle">Export CSV</text>
+<rect x="450" y="150" width="72" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="486" y="165" font-size="9" fill="#666666" text-anchor="middle">Import CSV</text>
+<rect x="528" y="150" width="66" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="561" y="165" font-size="9" fill="#666666" text-anchor="middle">Remove All</text>
+<rect x="36" y="190" width="568" height="132" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="46" y="208" font-size="11" fill="#33475b" text-anchor="start" font-weight="bold">Tags table</text>
+<rect x="46" y="216" width="100" height="18" rx="2" fill="#eef3f9" stroke="#8aa4c4" stroke-width="1"/>
+<text x="96" y="229" font-size="9" fill="#5b83ad" text-anchor="middle">name</text>
+<rect x="152" y="216" width="100" height="18" rx="2" fill="#eef3f9" stroke="#8aa4c4" stroke-width="1"/>
+<text x="202" y="229" font-size="9" fill="#5b83ad" text-anchor="middle">device</text>
+<rect x="258" y="216" width="100" height="18" rx="2" fill="#eef3f9" stroke="#8aa4c4" stroke-width="1"/>
+<text x="308" y="229" font-size="9" fill="#5b83ad" text-anchor="middle">address</text>
+<rect x="364" y="216" width="100" height="18" rx="2" fill="#eef3f9" stroke="#8aa4c4" stroke-width="1"/>
+<text x="414" y="229" font-size="9" fill="#5b83ad" text-anchor="middle">raw</text>
+<rect x="470" y="216" width="100" height="18" rx="2" fill="#eef3f9" stroke="#8aa4c4" stroke-width="1"/>
+<text x="520" y="229" font-size="9" fill="#5b83ad" text-anchor="middle">scaled</text>
+<rect x="46" y="238" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="152" y="238" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="258" y="238" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="364" y="238" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="470" y="238" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="46" y="256" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="152" y="256" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="258" y="256" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="364" y="256" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="470" y="256" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="46" y="274" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="152" y="274" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="258" y="274" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="364" y="274" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="470" y="274" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="46" y="292" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="152" y="292" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="258" y="292" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="364" y="292" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="470" y="292" width="100" height="15" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="36" y="330" width="568" height="46" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="46" y="348" font-size="10" fill="#33475b" text-anchor="start" font-weight="bold">Add Tag</text>
+<text x="46" y="364" font-size="9" fill="#666666" text-anchor="start">name + device + function + address (+ scale factor) per row</text>
+<rect x="33" y="387" width="18" height="18" rx="9" fill="#5b83ad" stroke="#5b83ad" stroke-width="1"/>
+<text x="42" y="400" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">1</text>
+<text x="58" y="400" font-size="10" fill="#33475b" text-anchor="start">Poll loop and CSV in/out for the whole table</text>
+<rect x="327" y="387" width="18" height="18" rx="9" fill="#5b83ad" stroke="#5b83ad" stroke-width="1"/>
+<text x="336" y="400" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">2</text>
+<text x="352" y="400" font-size="10" fill="#33475b" text-anchor="start">One row per tag: raw and scaled side by side</text>
+<rect x="33" y="409" width="18" height="18" rx="9" fill="#5b83ad" stroke="#5b83ad" stroke-width="1"/>
+<text x="42" y="422" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+<text x="58" y="422" font-size="10" fill="#33475b" text-anchor="start">Define each tag here</text>
+</svg>

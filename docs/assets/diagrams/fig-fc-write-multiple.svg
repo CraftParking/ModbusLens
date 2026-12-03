@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="252" viewBox="0 0 640 252" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="250" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">FC 16 (0x10) Write Multiple Registers</text>
+<rect x="20" y="56" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="52" y="70" font-size="10" fill="#666666" text-anchor="middle"></text>
+<rect x="86" y="56" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="118" y="70" font-size="10" fill="#666666" text-anchor="middle">func</text>
+<rect x="152" y="56" width="64" height="40" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="2"/>
+<text x="184" y="70" font-size="10" fill="#666666" text-anchor="middle">start reg</text>
+<rect x="218" y="56" width="64" height="40" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="2"/>
+<text x="250" y="70" font-size="10" fill="#666666" text-anchor="middle">quantity</text>
+<rect x="284" y="56" width="64" height="40" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="2"/>
+<text x="316" y="70" font-size="10" fill="#666666" text-anchor="middle">byte count</text>
+<rect x="350" y="56" width="64" height="40" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="2"/>
+<text x="382" y="70" font-size="10" fill="#666666" text-anchor="middle">reg 0</text>
+<rect x="416" y="56" width="64" height="40" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="2"/>
+<text x="448" y="70" font-size="10" fill="#666666" text-anchor="middle">reg 1</text>
+<text x="20" y="124" font-size="11" fill="#666666" text-anchor="start">writes 0x0FA0 (4000) and 0x1F40 (8000) to registers 100-101</text>
+<text x="20" y="152" font-size="12" fill="#33475b" text-anchor="start" font-weight="bold">Reply is short - just echo of start and quantity:</text>
+<rect x="20" y="166" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="52" y="180" font-size="10" fill="#666666" text-anchor="middle"></text>
+<rect x="86" y="166" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="118" y="180" font-size="10" fill="#666666" text-anchor="middle">func</text>
+<rect x="152" y="166" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="184" y="180" font-size="10" fill="#666666" text-anchor="middle">start reg</text>
+<rect x="218" y="166" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="250" y="180" font-size="10" fill="#666666" text-anchor="middle">quantity</text>
+<text x="20" y="226" font-size="11" fill="#666666" text-anchor="start">Max 123 registers per write. Some devices only accept FC 16 in blocks matching their map -</text>
+<text x="20" y="242" font-size="11" fill="#666666" text-anchor="start">split writes along the block edges the datasheet shows.</text>
+</svg>

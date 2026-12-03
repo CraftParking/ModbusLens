@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240" viewBox="0 0 640 240" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="238" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">Text in registers: "PUMP 1" packed two characters per register</text>
+<rect x="40" y="66" width="68" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="74" y="80" font-size="10" fill="#666666" text-anchor="middle">reg 10: 'P'</text>
+<rect x="110" y="66" width="68" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="144" y="80" font-size="10" fill="#666666" text-anchor="middle">'U'</text>
+<rect x="180" y="66" width="68" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="214" y="80" font-size="10" fill="#666666" text-anchor="middle">reg 11: 'M'</text>
+<rect x="250" y="66" width="68" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="284" y="80" font-size="10" fill="#666666" text-anchor="middle">'P'</text>
+<rect x="180" y="64" width="142" height="44" rx="6" fill="none" stroke="#5b83ad" stroke-width="2" stroke-dasharray="5,4"/>
+<text x="40" y="132" font-size="12" fill="#33475b" text-anchor="start" font-weight="bold" font-family="monospace">register 10 = 0x5055 = 'P''U',  register 11 = 0x4D50 = 'M''P'</text>
+<text x="40" y="160" font-size="11" fill="#666666" text-anchor="start">Two characters per 16-bit register, usually ASCII, often padded with spaces or NULs.</text>
+<text x="40" y="178" font-size="11" fill="#666666" text-anchor="start">Endianness matters for text too: CDAB order scrambles the pair inside each register.</text>
+<text x="40" y="206" font-size="11" fill="#33475b" text-anchor="start">In ModbusLens choose the ASCII / STRING format on a tag or in the Data Decoder to see it;</text>
+<text x="40" y="222" font-size="11" fill="#33475b" text-anchor="start">some devices use 1 char per register instead - check the datasheet.</text>
+</svg>

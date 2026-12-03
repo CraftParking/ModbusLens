@@ -87,6 +87,9 @@ it asks, devices answer. It can also play the slave/server side itself (the <b>S
 you can test other people's software. Read <b>Masters, Slaves, Clients and Servers</b> next for
 what those words mean, or jump straight to <b>Getting Started</b> to connect to your first
 device.</p>
+
+<p align="center"><img src="assets/diagrams/fig-master-slave-sequence.svg" alt="A master polls a slave: request, reply, then the next request" width="640"></p>
+<p align="center"><i>Figure 1 - Sequence diagram: the master sends request 1, slave 1 replies, then request 2 goes to slave 2..</i></p>
 """),
 
     ("Masters, Slaves, Clients and Servers", """
@@ -142,6 +145,8 @@ separated by about 3.5 character times of silence, and both ends must agree on p
 parity and stop bits (see <b>Timing: How Fast Can I Poll?</b> and <b>RS-485 Wiring and Serial
 Settings</b>).</p>
 
+<p align="center"><img src="assets/diagrams/fig-rtu-frame.svg" alt="Modbus RTU frame anatomy: address, function, data, CRC" width="640"></p>
+<p align="center"><i>Figure 2 - A real Modbus RTU request with slave address, function code, data bytes and CRC..</i></p>
 <h3>Modbus ASCII - the museum piece</h3>
 <p>The same protocol in a human-readable wrapper: every data byte is sent as two ASCII
 hexadecimal characters, frames start with a colon and end with carriage return/line feed, and
@@ -150,6 +155,8 @@ and is rare today; it survives mostly in very old installations. ModbusLens's cl
 speak Modbus TCP and Modbus RTU over serial; ASCII appears only as an option for the serial
 framing when the <b>Server</b> tab acts as a serial gateway.</p>
 
+<p align="center"><img src="assets/diagrams/fig-ascii-frame.svg" alt="Modbus ASCII frame: every byte as two readable characters" width="640"></p>
+<p align="center"><i>Figure 3 - The same request encoded in Modbus ASCII with start/end markers..</i></p>
 <h3>Modbus TCP - the modern one</h3>
 <p>The same commands packed into Ethernet frames: a small MBAP header (containing a transaction
 number and the Unit ID) replaces the slave address and CRC, and TCP itself takes care of
@@ -158,6 +165,8 @@ conversations at once, and a <b>gateway</b> can translate between TCP on one sid
 other - the gateway uses the Unit ID inside the TCP frame to decide which serial slave to ask
 (see <b>Modbus TCP Specifics</b>).</p>
 
+<p align="center"><img src="assets/diagrams/fig-mbap-frame.svg" alt="Modbus TCP frame anatomy: MBAP header plus PDU, byte by byte" width="640"></p>
+<p align="center"><i>Figure 4 - A real Modbus TCP request split into MBAP header and PDU bytes with labels..</i></p>
 <h3>Which one do I have?</h3>
 <ul>
 <li>A device with screw terminals labelled A/B (or D+/D-) and a baud rate in the manual:
@@ -170,6 +179,12 @@ before assuming.</li>
 <p>In ModbusLens you pick the flavour in the connection settings of each device: switch between
 <b>Modbus TCP</b> (IP address + port) and <b>Modbus Serial</b> (COM port + baud rate + parity).
 See <b>Connecting to a Device</b> for the step-by-step.</p>
+
+<p align="center"><img src="assets/diagrams/fig-rtu-over-tcp.svg" alt="RTU over TCP: raw RTU bytes inside a plain TCP connection" width="640"></p>
+<p align="center"><i>Figure 5 - ModbusLens sends raw RTU bytes over TCP to a serial-to-Ethernet gateway..</i></p>
+
+<p align="center"><img src="assets/diagrams/fig-tcp-vs-rtu.svg" alt="The same request as Modbus TCP and as Modbus RTU, side by side" width="640"></p>
+<p align="center"><i>Figure 6 - Side-by-side comparison of one request encoded as TCP and RTU..</i></p>
 """),
 
     ("Unit IDs (Slave Addresses)", """
@@ -201,6 +216,8 @@ the meter's serial address as the Unit ID.</li>
 use different Unit IDs to select between them.</li>
 </ul>
 
+<p align="center"><img src="assets/diagrams/fig-unit-id-gateways.svg" alt="Unit ID: the routing number behind a gateway" width="640"></p>
+<p align="center"><i>Figure 7 - A request carrying Unit ID 3 and the gateway routing it to slave 3..</i></p>
 <h3>Common mistakes</h3>
 <ul>
 <li><b>Wrong Unit ID on RTU:</b> the device hears the request but stays silent - it looks
@@ -232,6 +249,8 @@ temperature, in tenths of a degree".</p>
 <tr><td>Input Registers</td><td>16-bit words</td><td>read only</td><td>measurements and counters produced by the device: temperatures, flows, energy totals</td></tr>
 </table>
 
+<p align="center"><img src="assets/diagrams/fig-four-tables.svg" alt="The four Modbus data tables and their function codes" width="640"></p>
+<p align="center"><i>Figure 8 - Coils, discrete inputs, holding registers and input registers with sizes and function codes..</i></p>
 <h3>The two rules that follow from this</h3>
 <ul>
 <li><b>Read-only is not a suggestion.</b> Discrete Inputs and Input Registers cannot be written
@@ -262,6 +281,9 @@ conversion tables.</p>
 implements only a slice of that - often a few dozen registers. Asking for an address the device
 does not have returns exception 02, "illegal data address". A single read can span at most 2000
 bits or 125 registers, which is also the maximum ModbusLens will request in one go.</p>
+
+<p align="center"><img src="assets/diagrams/fig-bits-of-register.svg" alt="One 16-bit register shown as bits, unsigned and signed" width="640"></p>
+<p align="center"><i>Figure 9 - Register bits with weights, unsigned and signed interpretation..</i></p>
 """),
 
     ("Function Codes and Exception Responses", """
@@ -272,6 +294,8 @@ same function code, or turns the code into an <b>exception</b>: function code + 
 one byte naming the problem. Learning to read those two numbers turns "the device won't talk to
 me" into a precise sentence like "you asked for an address this device doesn't have".</p>
 
+<p align="center"><img src="assets/diagrams/fig-flow-which-function.svg" alt="Which function code do I need?" width="640"></p>
+<p align="center"><i>Figure 10 - Decision flow: writable or read-only, single bit or register, leading to the right function code..</i></p>
 <h3>The function codes you will actually meet</h3>
 <table cellspacing="6">
 <tr><td><b>Code</b></td><td><b>Name</b></td><td><b>What it does</b></td></tr>
@@ -293,6 +317,14 @@ me" into a precise sentence like "you asked for an address this device doesn't h
 the rarer ones (07, 08, 11, 12, 17, 20, 21, 22, 24 and 43) for interoperability testing - see
 <b>Diagnostic Functions</b>.</p>
 
+<p align="center"><img src="assets/diagrams/fig-fc-read-holding.svg" alt="FC 03 Read Holding Registers: request and reply layout" width="640"></p>
+<p align="center"><i>Figure 11 - FC 03 request for two registers and the byte-level reply..</i></p>
+<p align="center"><img src="assets/diagrams/fig-fc-write-single.svg" alt="FC 06 Write Single Register: the reply echoes the request" width="640"></p>
+<p align="center"><i>Figure 12 - FC 06 request writing 4000 to register 100 and the identical reply..</i></p>
+<p align="center"><img src="assets/diagrams/fig-fc-write-multiple.svg" alt="FC 16 (0x10) Write Multiple Registers" width="640"></p>
+<p align="center"><i>Figure 13 - FC 16 request writing two registers and its short confirmation reply..</i></p>
+<p align="center"><img src="assets/diagrams/fig-fc-bits.svg" alt="Bit functions: FC 01/02 read coils and inputs, FC 05 writes a coil" width="640"></p>
+<p align="center"><i>Figure 14 - FC 01 request for 8 coils and the packed single-byte reply..</i></p>
 <h3>Exception codes: what the device is trying to tell you</h3>
 <table cellspacing="6">
 <tr><td><b>Code</b></td><td><b>Spec name</b></td><td><b>In plain language</b></td></tr>
@@ -311,6 +343,8 @@ see one, the device's manual is the authority. In ModbusLens every exception is 
 <b>Raw Data</b> tab with its code, and tools that hit one report it inline (see
 <b>Troubleshooting</b> for the decision table that maps exceptions to causes).</p>
 
+<p align="center"><img src="assets/diagrams/fig-exception-reply.svg" alt="The exception reply: function + 0x80, then a reason code" width="640"></p>
+<p align="center"><i>Figure 15 - Exception reply structure with the most common exception codes..</i></p>
 <h3>Limits: whose rule is it?</h3>
 <p>The specification caps request sizes: a read carries at most 2000 bits or 125 registers, a
 multiple-write at most 1968 coils or 123 registers. These are <i>protocol</i> limits. A device
@@ -359,6 +393,8 @@ temperature, not 5,7-digits of garbage - you likely have it.</li>
 trust the mapping or write anything.</li>
 </ol>
 
+<p align="center"><img src="assets/diagrams/fig-flow-what-to-type.svg" alt="What address do I type? (the 40001-style decoders)" width="640"></p>
+<p align="center"><i>Figure 16 - Flow: strip the table prefix from a 40001-style datasheet address, try it, and adjust if needed..</i></p>
 <h3>Reading a value is safe; writing needs certainty</h3>
 <p>An off-by-one on a read costs you nothing. The same mistake on a write changes a neighbouring
 value - possibly a setpoint on real equipment. See <b>Writing Safely</b> before your first
@@ -380,6 +416,8 @@ integer the same bits run -32768 to 32767. 0xFFFF is either 65535 or -1. If a va
 go slightly negative shows up as something near 65535 (or vice versa), the device meant it
 signed and your viewer read it unsigned.</p>
 
+<p align="center"><img src="assets/diagrams/fig-32-64-bit-regs.svg" alt="Wide values span several registers: 32-bit uses 2, 64-bit uses 4" width="640"></p>
+<p align="center"><i>Figure 17 - A 32-bit float stored across two registers and a 64-bit double across four..</i></p>
 <h3>Two registers, four orders</h3>
 <p>A 32-bit value spans two registers. The protocol sends register N, then N+1 - but which
 <i>half</i> of the value goes in which register, and how the two bytes inside each register are
@@ -398,6 +436,8 @@ significant), the value 0x12345678 (= 305,419,896) can appear as:</p>
 registers <b>0x3F80, 0x0000</b> in ABCD and <b>0x0000, 0x3F80</b> in CDAB - a value of 1.0 that
 shows up as "0.0 and a big number" is a word-swap symptom, not a broken device.</p>
 
+<p align="center"><img src="assets/diagrams/fig-byte-order-abcd.svg" alt="The same float 10.0 in the four byte/word orders (0x41200000)" width="640"></p>
+<p align="center"><i>Figure 18 - ABCD, CDAB, BADC and DCBA byte orders of the same value..</i></p>
 <h3>Larger and stranger types</h3>
 <ul>
 <li><b>64-bit integers and double floats</b> span four registers, with the same four word
@@ -409,6 +449,8 @@ pair of characters swapped.</li>
 need the register map's bit list, and a hex view.</li>
 </ul>
 
+<p align="center"><img src="assets/diagrams/fig-string-in-registers.svg" alt="Text in registers: characters packed two per register" width="640"></p>
+<p align="center"><i>Figure 19 - The string PUMP 1 packed two characters per register..</i></p>
 <h3>Tools for sorting it out</h3>
 <p>ModbusLens shows the raw bytes behind every value in the Address Table's <b>Raw (Hex)</b>
 column and, in full transaction detail, in the <b>Raw Data</b> tab. The <b>Data Decoder</b> tab
@@ -440,6 +482,8 @@ here.</li>
 separately in the register map.</li>
 </ul>
 
+<p align="center"><img src="assets/diagrams/fig-scaling-example.svg" alt="Scaling: raw register value times a factor = engineering units" width="640"></p>
+<p align="center"><i>Figure 20 - Raw value 2305 scaled by 0.1 becomes 230.5 V..</i></p>
 <h3>How to find the scale when the manual is vague</h3>
 <ol>
 <li>Find a physical value you can verify - a temperature you can also feel or measure with
@@ -487,6 +531,8 @@ processor becomes the limit - anything from under a millisecond to tens of milli
 request. Behind a TCP-to-serial gateway, the serial side's arithmetic applies again, and the
 gateway handles one serial transaction at a time no matter how many clients are knocking.</p>
 
+<p align="center"><img src="assets/diagrams/fig-polling-timeline.svg" alt="Polling timeline: each cycle must finish before the next starts" width="640"></p>
+<p align="center"><i>Figure 21 - Fast and slow devices on a timeline showing overlap when the interval is too short..</i></p>
 <h3>Practical polling advice</h3>
 <ul>
 <li><b>Poll at the slowest rate you can accept.</b> A pressure that matters every 5 seconds
@@ -540,6 +586,12 @@ Usually built into one device or the master adapter. Without bias, some adapters
 phantom start bits.</li>
 </ul>
 
+<p align="center"><img src="assets/diagrams/fig-usb-adapter.svg" alt="A typical USB-to-RS-485 adapter: what the LEDs mean" width="640"></p>
+<p align="center"><i>Figure 22 - USB adapter with TX, RX and power LEDs on the serial side..</i></p>
+<p align="center"><img src="assets/diagrams/fig-rs485-daisychain.svg" alt="RS-485 daisy chain: one pair, devices tapped in along the line" width="640"></p>
+<p align="center"><i>Figure 23 - Correct RS-485 wiring with 120 ohm termination at both ends..</i></p>
+<p align="center"><img src="assets/diagrams/fig-rs485-wrong-star.svg" alt="Wrong: star or tree wiring creates reflections and ghosts" width="640"></p>
+<p align="center"><i>Figure 24 - Incorrect star-wired RS-485 topology with stubs..</i></p>
 <h3>The settings - every one must match</h3>
 <p>Serial framing only works when both ends agree on all four parameters. ModbusLens's serial
 connection settings offer exactly these:</p>
@@ -551,6 +603,8 @@ connection settings offer exactly these:</p>
 <tr><td>Stop bits</td><td>1 (2 when parity is None)</td><td>The spec's convention: with no parity, use 2 stop bits. Many devices accept either.</td></tr>
 </table>
 
+<p align="center"><img src="assets/diagrams/fig-ab-naming.svg" alt="A and B are not standardized - vendors disagree" width="640"></p>
+<p align="center"><i>Figure 25 - Different vendors label the RS-485 A and B lines oppositely..</i></p>
 <h3>Diagnosing a serial line</h3>
 <ul>
 <li><b>No reply at all, every time:</b> wrong COM port, wrong baud, swapped A/B, or the device's
@@ -603,6 +657,8 @@ serial side, or the serial slave didn't answer (see <b>Function Codes and Except
 Responses</b>). A gateway serializes everything: ten TCP clients still share one serial line's
 speed, and one impatient client's timeouts can clog the queue for everyone.</p>
 
+<p align="center"><img src="assets/diagrams/fig-gateway-topology.svg" alt="Modbus TCP to RTU through a gateway" width="640"></p>
+<p align="center"><i>Figure 26 - ModbusLens as TCP client talks to a gateway that relays to RS-485 slaves..</i></p>
 <h3>Firewalls and addresses</h3>
 <p>TCP problems tend to be IP problems: wrong address, device on a different subnet, a firewall
 dropping port 502, or a device that only accepts connections from configured client IPs. A quick
@@ -642,6 +698,12 @@ decoded - end every argument about what actually happened. See <b>Raw Data</b>.<
 decision table only works when the symptom you started from is still the symptom you are
 fixing.</li>
 </ul>
+
+<p align="center"><img src="assets/diagrams/fig-flow-no-response.svg" alt="No response at all - work through this list" width="640"></p>
+<p align="center"><i>Figure 27 - Checklist flow for a device that never answers: port, serial settings, wiring, unit id, master conflicts..</i></p>
+
+<p align="center"><img src="assets/diagrams/fig-flow-value-wrong.svg" alt="A reply arrives, but the value looks wrong" width="640"></p>
+<p align="center"><i>Figure 28 - Flow for absurd values: check scale factor, then byte order, then table and address..</i></p>
 """),
 
     ("Writing Safely", """
@@ -762,13 +824,13 @@ carries it. The protocol itself counts from zero - a request literally says "sta
 number 101". ModbusLens sits between the two and translates:</p>
 
 <p align="center"><img src="assets/diagrams/fig-address-layers.svg" alt="Four layers: datasheet label 40101, ModbusLens address 101, wire offset 100, device value at offset 100" width="640"></p>
-<p align="center"><i>Figure 1 - The same register at every layer: datasheet label, what you type, what the wire carries, what the device holds.</i></p>
+<p align="center"><i>Figure 29 - The same register at every layer: datasheet label, what you type, what the wire carries, what the device holds.</i></p>
 
 <p>The same entry in a table can therefore be called by at least three names. For the fourth
 entry of the holding-register table:</p>
 
 <p align="center"><img src="assets/diagrams/fig-register-array.svg" alt="A row of register boxes with offsets 0-5 on top, register numbers 1-6 below, and datasheet labels 40001-40006 at the bottom" width="640"></p>
-<p align="center"><i>Figure 2 - One table, three namings: wire offset, 1-based register number, and the datasheet label with its block digit.</i></p>
+<p align="center"><i>Figure 30 - One table, three namings: wire offset, 1-based register number, and the datasheet label with its block digit.</i></p>
 
 <h3>The full conversion table</h3>
 <p>Memorize the first and last rows; everything between follows. "ModbusLens (default)" is the
@@ -888,7 +950,7 @@ about who said what.</li>
 
 <h3>Mapping it in ModbusLens</h3>
 <p align="center"><img src="assets/diagrams/fig-address-flow.svg" alt="Flow chart: datasheet style 40101 leads to typing 101 in 1-based mode; style offset 100 leads to 0-based mode and typing 100; unsure means read both ways and compare" width="640"></p>
-<p align="center"><i>Figure 3 - Choosing the addressing mode from what the datasheet says.</i></p>
+<p align="center"><i>Figure 31 - Choosing the addressing mode from what the datasheet says.</i></p>
 
 <ol>
 <li><b>Address Table</b> for interactive checks: pick the table type, type the address, set the
@@ -1162,6 +1224,8 @@ two different gateways is fine. Devices with identical connection settings autom
 one link - see <b>Overview</b>. A serial port can only carry one set of line settings, so a second
 device on a COM port that's already in use with different baud/parity/framing is refused.</p>
 
+<p align="center"><img src="assets/diagrams/fig-connection-settings-map.svg" alt="The Connection Settings dialog" width="640"></p>
+<p align="center"><i>Figure 32 - Wireframe of the Connection Settings dialog with callouts for connection type, TCP and serial groups and polling..</i></p>
 <h3>Modbus TCP (Target Device (TCP))</h3>
 <ul>
 <li><b>IP Address</b> - the target device, PLC, or gateway's Modbus TCP address.</li>
@@ -1285,6 +1349,8 @@ toggle the checkbox and compare. See <b>Troubleshooting</b> for more on diagnosi
 tools like ModScan. This is usually the fastest way to sanity-check a connection or probe an
 unfamiliar register map before setting up named Tags.</p>
 
+<p align="center"><img src="assets/diagrams/fig-map-address-table.svg" alt="The Address Table tab at a glance" width="640"></p>
+<p align="center"><i>Figure 33 - Wireframe of the Address Table tab with callouts for range configuration, live grid and status log..</i></p>
 <h3>Device</h3>
 <p>With two or more devices, a <b>Device</b> dropdown ("Name (Unit N)") sits above the range
 settings - the table reads and writes that device only, independently of what the other tabs are
@@ -1368,6 +1434,8 @@ its baud rate and framing) and its Unit ID. Devices with identical connection se
 meters behind one gateway, or on one RS-485 port - automatically share one link, and are polled
 one at a time over it; a serial port can only carry one set of line settings.</p>
 
+<p align="center"><img src="assets/diagrams/fig-map-overview.svg" alt="The Overview tab at a glance" width="640"></p>
+<p align="center"><i>Figure 34 - Wireframe of the Overview tab with numbered callouts for device strip, monitoring controls and per-device actions..</i></p>
 <h3>Adding and removing devices</h3>
 <ul>
 <li><b>Add Device</b> - the device dialog: Name, Connection (<b>Connection Settings...</b> opens
@@ -1452,6 +1520,8 @@ and watch or write them all at once - unlike the Address Table, which is one con
 This is the tab you'll spend the most time in once you've mapped out a device: build the list
 once, then monitor it continuously.</p>
 
+<p align="center"><img src="assets/diagrams/fig-map-tags.svg" alt="The Tags tab at a glance" width="640"></p>
+<p align="center"><i>Figure 35 - Wireframe of the Tags tab with callouts for monitoring controls, tags table and tag definition..</i></p>
 <h3>Adding tags</h3>
 <p><b>Add Tag</b> appends a new row (or inserts just below the selected row, so you're never stuck
 adding things only at the end). Once a list is built, drag a row's number in the left-hand gutter
@@ -1629,6 +1699,8 @@ IP/port/serial settings and Unit IDs, a profile deliberately doesn't (its tags c
 Unit ID), since the same device model gets reused across many different installations. The
 Overview's <b>Add from Profile...</b> creates a new device straight from a profile.</p>
 
+<p align="center"><img src="assets/diagrams/fig-map-profiles.svg" alt="The Profiles tab at a glance" width="640"></p>
+<p align="center"><i>Figure 36 - Wireframe of the Profiles tab with callouts for the profile library and profile actions..</i></p>
 <h3>Local profiles</h3>
 <p><b>Create New Profile</b> opens a page-navigated dialog: <b>Profile Info</b> (Name,
 Manufacturer, Type, Author), a <b>Tags</b> page where you check which of your currently
@@ -1696,6 +1768,8 @@ and you want to see exactly what came back before ModbusLens interpreted it as U
 anything else, and for spotting a device that's responding but slow.
 <b>Ctrl+scroll wheel</b> over the table zooms its text size in and out.</p>
 
+<p align="center"><img src="assets/diagrams/fig-map-raw-data.svg" alt="The Raw Data tab at a glance" width="640"></p>
+<p align="center"><i>Figure 37 - Wireframe of the Raw Data tab with callouts for the filter, frame log and buttons..</i></p>
 <h3>Columns</h3>
 <ul>
 <li><b>Time</b> and <b>Operation</b> - when it happened and what it was (which Tag, Address
@@ -1792,6 +1866,8 @@ reviewing history. Useful
 for spotting slow drift, verifying a control loop is actually responding, or capturing a transient
 you can't watch a numeric table fast enough to catch.</p>
 
+<p align="center"><img src="assets/diagrams/fig-map-trend.svg" alt="The Trend tab at a glance" width="640"></p>
+<p align="center"><i>Figure 38 - Wireframe of the Trend tab with callouts for trend controls and the multi-pen graph..</i></p>
 <h3>Pages</h3>
 <p>The tabs above the graph are <b>pages</b>, each its own graph with its own 20 pens - e.g. one
 page per meter. <b>+</b> adds a page (up to 10); double-click a page tab, or right-click it, to
@@ -1882,6 +1958,8 @@ useful for testing your own SCADA/PLC program against a fake device, without nee
 hardware on hand, or for validating a Script or Tag configuration before pointing it at
 production equipment.</p>
 
+<p align="center"><img src="assets/diagrams/fig-map-server.svg" alt="The Server tab at a glance" width="640"></p>
+<p align="center"><i>Figure 39 - Wireframe of the Server tab with callouts for server configuration, gateway settings, data space view and gateway activity..</i></p>
 <h3>Starting the server</h3>
 <ol>
 <li>Pick the <b>Mode</b>: <b>Simulate</b> (default) or <b>Gateway</b> (see below).</li>
@@ -1958,6 +2036,8 @@ command language - not a general-purpose one, just enough to write values, wait,
 and repeat. It's meant for repeatable acceptance tests, burn-in sequences, and quick automated
 checks you'd otherwise click through by hand every time.</p>
 
+<p align="center"><img src="assets/diagrams/fig-map-scripting.svg" alt="The Script tab at a glance" width="640"></p>
+<p align="center"><i>Figure 40 - Wireframe of the Script tab with callouts for the editor, controls and console..</i></p>
 <h3>Commands</h3>
 <table cellspacing="6">
 <tr><td><code>WRITE COIL &lt;addr&gt; = ON|OFF</code></td><td>Write a coil.</td></tr>
@@ -2244,6 +2324,8 @@ round-trip. If a scan seems to be missing an address you know exists, try a long
 <p>Don't know the serial connection parameters (baud rate, parity, stop bits) for a device in
 the first place? See <b>Serial Discovery</b>.</p>
 
+<p align="center"><img src="assets/diagrams/fig-map-scanner.svg" alt="The Scanner tab at a glance" width="640"></p>
+<p align="center"><i>Figure 41 - Wireframe of the Scanner tab with callouts for scan configuration, results and tag creation..</i></p>
 <h3>Create Tags From Scan</h3>
 <p>Once a scan finds responding addresses, <b>Create Tags...</b> opens a dialog listing the
 merged ranges found - check the ones you want and click <b>Create Tags</b> to generate one new
@@ -2306,6 +2388,9 @@ might have it open. If the port can't be opened at all, the scan stops immediate
 message rather than repeating the same failure for every remaining combination.</p>
 <p>Keep the Unit ID range narrow (it defaults to just 1) unless you actually need it wider -
 each additional Unit ID multiplies the total combination count by 48.</p>
+
+<p align="center"><img src="assets/diagrams/fig-serial-discovery-map.svg" alt="The Serial Discovery dialog: find what is on the wire" width="640"></p>
+<p align="center"><i>Figure 42 - Wireframe of the Serial Discovery dialog with scan setup, match list and apply button..</i></p>
 """),
 
     ("Diagnostic Functions", """
@@ -2387,6 +2472,8 @@ sense for text or packed-decimal data the way it does for a number.</p>
 <p>It doesn't block the main window (like Find Devices and Serial Discovery) - it's meant to sit
 alongside the Raw Data tab or an external datasheet while you work.</p>
 
+<p align="center"><img src="assets/diagrams/fig-data-decoder-map.svg" alt="The Data Decoder (Decode Registers) dialog" width="640"></p>
+<p align="center"><i>Figure 43 - Wireframe of the Decode Registers dialog with hex input, byte order and interpretation table..</i></p>
 <h3>Related topics</h3>
 <p><b>Addressing In Depth</b> explains word order and why the same bytes read as different
 numbers; <b>Data Types and Byte Order</b> covers the theory behind each type; and <b>Raw

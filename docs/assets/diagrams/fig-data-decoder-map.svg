@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="330" viewBox="0 0 640 330" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="328" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">The Data Decoder (Decode Registers) dialog</text>
+<rect x="20" y="44" width="600" height="240" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="32" y="62" font-size="11" fill="#33475b" text-anchor="start" font-weight="bold">Decode Registers</text>
+<text x="32" y="84" font-size="9" fill="#33475b" text-anchor="start">Raw hex bytes (spaces, commas, 0x prefixes all fine):</text>
+<rect x="32" y="90" width="560" height="24" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="42" y="106" font-size="10" fill="#666666" text-anchor="start" font-family="monospace">41 48 00 00</text>
+<text x="32" y="134" font-size="9" fill="#33475b" text-anchor="start">Byte/word order:</text>
+<rect x="130" y="122" width="110" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="185" y="136" font-size="9" fill="#666666" text-anchor="middle">ABCD (big-endian)</text>
+<rect x="32" y="150" width="560" height="120" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="40" y="156" width="264" height="18" rx="2" fill="#eef3f9" stroke="#8aa4c4" stroke-width="1"/>
+<text x="172" y="169" font-size="9" fill="#5b83ad" text-anchor="middle">Interpretation</text>
+<rect x="310" y="156" width="264" height="18" rx="2" fill="#eef3f9" stroke="#8aa4c4" stroke-width="1"/>
+<text x="442" y="169" font-size="9" fill="#5b83ad" text-anchor="middle">Value</text>
+<text x="52" y="190" font-size="9" fill="#33475b" text-anchor="start">uint16 (per register)</text>
+<text x="322" y="190" font-size="9" fill="#33475b" text-anchor="start" font-family="monospace">16680, 0</text>
+<text x="52" y="212" font-size="9" fill="#33475b" text-anchor="start">int16 (per register)</text>
+<text x="322" y="212" font-size="9" fill="#33475b" text-anchor="start" font-family="monospace">16680, 0</text>
+<text x="52" y="234" font-size="9" fill="#33475b" text-anchor="start">float32 (2 registers)</text>
+<text x="322" y="234" font-size="9" fill="#33475b" text-anchor="start" font-family="monospace">12.5</text>
+<text x="52" y="256" font-size="9" fill="#33475b" text-anchor="start">text (2 registers)</text>
+<text x="322" y="256" font-size="9" fill="#33475b" text-anchor="start" font-family="monospace">AH\x00\x00</text>
+<text x="320" y="306" font-size="10" fill="#666666" text-anchor="middle">Same decode math as the Tags table - paste bytes from Raw Data and compare.</text>
+<text x="320" y="322" font-size="10" fill="#666666" text-anchor="middle">Modeless on purpose: keep it open beside Raw Data or a datasheet.</text>
+</svg>

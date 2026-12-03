@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="430" viewBox="0 0 640 430" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="428" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">The Profiles tab: saved templates of ranges + tags for a device model</text>
+<rect x="20" y="44" width="600" height="22" rx="4" fill="#e4e9f0" stroke="#8aa4c4" stroke-width="1"/>
+<text x="32" y="59" font-size="11" fill="#33475b" text-anchor="start" font-weight="bold">ModbusLens</text>
+<rect x="590" y="51" width="10" height="8" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="572" y="51" width="10" height="8" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="554" y="51" width="10" height="8" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="20" y="70" width="600" height="30" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="28" y="76" width="200" height="18" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="36" y="89" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">device: /dev/ttyUSB0  9600 8N1</text>
+<rect x="240" y="76" width="62" height="18" rx="3" fill="#eaf4ec" stroke="#3f7d4e" stroke-width="1"/>
+<text x="271" y="89" font-size="9" fill="#3f7d4e" text-anchor="middle">Connect</text>
+<rect x="560" y="76" width="14" height="8" rx="2" fill="#eaf4ec" stroke="#3f7d4e" stroke-width="1"/>
+<rect x="580" y="76" width="14" height="8" rx="2" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<rect x="24" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="56" y="118" font-size="7" fill="#666666" text-anchor="middle">Overview</text>
+<rect x="90" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="122" y="118" font-size="7" fill="#666666" text-anchor="middle">Address Table</text>
+<rect x="156" y="104" width="64" height="20" rx="3" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="188" y="118" font-size="7" fill="#33475b" text-anchor="middle" font-weight="bold">Profiles</text>
+<rect x="222" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="254" y="118" font-size="7" fill="#666666" text-anchor="middle">Tags</text>
+<rect x="288" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="320" y="118" font-size="7" fill="#666666" text-anchor="middle">Raw Data</text>
+<rect x="354" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="386" y="118" font-size="7" fill="#666666" text-anchor="middle">Trend</text>
+<rect x="420" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="452" y="118" font-size="7" fill="#666666" text-anchor="middle">Server</text>
+<rect x="486" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="518" y="118" font-size="7" fill="#666666" text-anchor="middle">Script</text>
+<rect x="552" y="104" width="64" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="584" y="118" font-size="7" fill="#666666" text-anchor="middle">Scanner</text>
+<rect x="20" y="128" width="600" height="206" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="320" y="386" font-size="9" fill="#666666" text-anchor="middle" font-style="italic">Local profiles live on disk; Community and .mbmap are other sources.</text>
+<rect x="36" y="142" width="200" height="180" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="46" y="160" font-size="11" fill="#33475b" text-anchor="start" font-weight="bold">Profile Library</text>
+<rect x="46" y="172" width="170" height="22" rx="3" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="131" y="187" font-size="9" fill="#5b83ad" text-anchor="middle">Local</text>
+<rect x="46" y="200" width="170" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="131" y="215" font-size="9" fill="#666666" text-anchor="middle">Community</text>
+<rect x="46" y="228" width="170" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="131" y="243" font-size="9" fill="#666666" text-anchor="middle">mbmap Library</text>
+<rect x="46" y="262" width="170" height="50" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="56" y="282" font-size="9" fill="#666666" text-anchor="start">Import .mbmap</text>
+<text x="56" y="300" font-size="9" fill="#666666" text-anchor="start">Share to Community</text>
+<rect x="250" y="142" width="354" height="180" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="260" y="160" font-size="11" fill="#33475b" text-anchor="start" font-weight="bold">Local Profiles</text>
+<rect x="260" y="172" width="334" height="22" rx="3" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="270" y="187" font-size="9" fill="#33475b" text-anchor="start">Pump station ABC - sensor map</text>
+<rect x="260" y="198" width="334" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="270" y="213" font-size="9" fill="#666666" text-anchor="start">Compressor DC-12</text>
+<rect x="260" y="224" width="334" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="270" y="239" font-size="9" fill="#666666" text-anchor="start">Flow meter template</text>
+<rect x="260" y="254" width="70" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="295" y="269" font-size="7" fill="#666666" text-anchor="middle">Create New Profile</text>
+<rect x="336" y="254" width="50" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="361" y="269" font-size="9" fill="#666666" text-anchor="middle">Edit</text>
+<rect x="392" y="254" width="56" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="420" y="269" font-size="9" fill="#666666" text-anchor="middle">Delete</text>
+<rect x="454" y="254" width="60" height="22" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="484" y="269" font-size="9" fill="#666666" text-anchor="middle">Refresh</text>
+<rect x="260" y="282" width="334" height="34" rx="3" fill="#f7f1e4" stroke="#b07d2b" stroke-width="1"/>
+<text x="270" y="296" font-size="9" fill="#33475b" text-anchor="start">Applying a profile recreates its Address Table ranges and its</text>
+<text x="270" y="310" font-size="9" fill="#33475b" text-anchor="start">Tags on the current connection in one step.</text>
+<rect x="33" y="375" width="18" height="18" rx="9" fill="#5b83ad" stroke="#5b83ad" stroke-width="1"/>
+<text x="42" y="388" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">1</text>
+<text x="58" y="388" font-size="10" fill="#33475b" text-anchor="start">Choose where profiles come from</text>
+<rect x="327" y="375" width="18" height="18" rx="9" fill="#5b83ad" stroke="#5b83ad" stroke-width="1"/>
+<text x="336" y="388" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">2</text>
+<text x="352" y="388" font-size="10" fill="#33475b" text-anchor="start">Pick a profile, then Edit / Delete / Refresh</text>
+<rect x="33" y="397" width="18" height="18" rx="9" fill="#5b83ad" stroke="#5b83ad" stroke-width="1"/>
+<text x="42" y="410" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+<text x="58" y="410" font-size="10" fill="#33475b" text-anchor="start">Apply = build ranges + tags in one step</text>
+</svg>

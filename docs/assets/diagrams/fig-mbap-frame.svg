@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="330" viewBox="0 0 640 330" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="328" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">Modbus TCP frame: MBAP header (7 bytes) + PDU, byte by byte</text>
+<text x="20" y="52" font-size="12" fill="#33475b" text-anchor="start">A real request: read 2 holding registers from unit 5, registers 100-101</text>
+<rect x="20" y="66" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="52" y="80" font-size="10" fill="#666666" text-anchor="middle">txn id</text>
+<rect x="86" y="66" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="118" y="80" font-size="10" fill="#666666" text-anchor="middle">proto id</text>
+<rect x="152" y="66" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="184" y="80" font-size="10" fill="#666666" text-anchor="middle">length</text>
+<rect x="218" y="66" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="250" y="80" font-size="10" fill="#666666" text-anchor="middle">unit id</text>
+<rect x="284" y="66" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="316" y="80" font-size="10" fill="#666666" text-anchor="middle">function</text>
+<rect x="350" y="66" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="382" y="80" font-size="10" fill="#666666" text-anchor="middle">start reg (hi)</text>
+<rect x="416" y="66" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="448" y="80" font-size="10" fill="#666666" text-anchor="middle">start reg (lo)</text>
+<rect x="482" y="66" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="514" y="80" font-size="10" fill="#666666" text-anchor="middle">count (hi)</text>
+<rect x="548" y="66" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="580" y="80" font-size="10" fill="#666666" text-anchor="middle">count (lo)</text>
+<rect x="18" y="64" width="400" height="44" rx="6" fill="none" stroke="#5b83ad" stroke-width="2" stroke-dasharray="5,4"/>
+<text x="20" y="128" font-size="11" fill="#5b83ad" text-anchor="start">MBAP header - 7 bytes: where the reply goes, which protocol, how long the rest is, which unit</text>
+<rect x="414" y="64" width="200" height="44" rx="6" fill="none" stroke="#3f7d4e" stroke-width="2" stroke-dasharray="5,4"/>
+<text x="416" y="128" font-size="11" fill="#3f7d4e" text-anchor="start">PDU - function + data</text>
+<text x="20" y="156" font-size="12" fill="#33475b" text-anchor="start">Reply (same MBAP layout, echoed transaction id):</text>
+<rect x="20" y="170" width="58" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="49" y="184" font-size="10" fill="#666666" text-anchor="middle">txn id</text>
+<rect x="80" y="170" width="58" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="109" y="184" font-size="10" fill="#666666" text-anchor="middle">proto id</text>
+<rect x="140" y="170" width="58" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="169" y="184" font-size="10" fill="#666666" text-anchor="middle">length</text>
+<rect x="200" y="170" width="58" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="229" y="184" font-size="10" fill="#666666" text-anchor="middle">unit id</text>
+<rect x="260" y="170" width="58" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="289" y="184" font-size="10" fill="#666666" text-anchor="middle">function</text>
+<rect x="320" y="170" width="58" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="349" y="184" font-size="10" fill="#666666" text-anchor="middle">byte count</text>
+<rect x="380" y="170" width="58" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="409" y="184" font-size="10" fill="#666666" text-anchor="middle">reg 100 hi</text>
+<rect x="440" y="170" width="58" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="469" y="184" font-size="10" fill="#666666" text-anchor="middle">reg 100 lo</text>
+<rect x="500" y="170" width="58" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="529" y="184" font-size="10" fill="#666666" text-anchor="middle">reg 101 hi</text>
+<rect x="560" y="170" width="58" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="589" y="184" font-size="10" fill="#666666" text-anchor="middle">reg 101 lo</text>
+<text x="20" y="238" font-size="11" fill="#666666" text-anchor="start">registers 100-101 hold 0x01F4 = 500 and 0x02BC = 700</text>
+<text x="20" y="266" font-size="11" fill="#666666" text-anchor="start">The transaction id lets several requests be in flight at once on one TCP connection -</text>
+<text x="20" y="282" font-size="11" fill="#666666" text-anchor="start">the reply is matched by id, not by order. Unit id travels inside the frame for gateways.</text>
+<text x="20" y="306" font-size="11" fill="#a0433d" text-anchor="start">Port 502. No CRC: TCP already checks delivery.</text>
+</svg>

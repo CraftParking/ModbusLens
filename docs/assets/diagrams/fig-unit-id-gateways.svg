@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="298" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">Unit ID: the routing number behind a gateway</text>
+<text x="30" y="55" font-size="11" fill="#33475b" text-anchor="start" font-weight="bold">Request sent to the gateway's IP:</text>
+<rect x="30" y="65" width="88" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="74" y="93" font-size="12" fill="#33475b" text-anchor="middle" font-family="monospace">3</text>
+<rect x="120" y="65" width="88" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="164" y="93" font-size="12" fill="#33475b" text-anchor="middle" font-family="monospace">03</text>
+<rect x="210" y="65" width="88" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="254" y="93" font-size="12" fill="#33475b" text-anchor="middle" font-family="monospace">00</text>
+<rect x="300" y="65" width="88" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="344" y="93" font-size="12" fill="#33475b" text-anchor="middle" font-family="monospace">64</text>
+<rect x="390" y="65" width="88" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="434" y="93" font-size="12" fill="#33475b" text-anchor="middle" font-family="monospace">00</text>
+<rect x="480" y="65" width="88" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="524" y="93" font-size="12" fill="#33475b" text-anchor="middle" font-family="monospace">02</text>
+<text x="75" y="120" font-size="10" fill="#5b83ad" text-anchor="middle" font-weight="bold">Unit ID 3</text>
+<text x="320" y="130" font-size="10" fill="#666666" text-anchor="middle">Only the Unit ID field changes from slave to slave -</text>
+<text x="320" y="144" font-size="10" fill="#666666" text-anchor="middle">the IP address is always the gateway's.</text>
+<line x1="320" y1="160" x2="320" y2="195" stroke="#5b83ad" stroke-width="2"/>
+<line x1="320" y1="195" x2="315" y2="201" stroke="#5b83ad" stroke-width="2"/>
+<line x1="320" y1="195" x2="324" y2="201" stroke="#5b83ad" stroke-width="2"/>
+<text x="330" y="182" font-size="10" fill="#666666" text-anchor="start">gateway forwards, Unit ID kept</text>
+<rect x="120" y="200" width="400" height="80" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="320" y="220" font-size="11" fill="#33475b" text-anchor="middle" font-weight="bold">Who answers:</text>
+<text x="150" y="239" font-size="10" fill="#33475b" text-anchor="start" font-family="monospace">Unit ID 1</text>
+<text x="260" y="239" font-size="10" fill="#33475b" text-anchor="start">Slave 1 answers</text>
+<text x="150" y="257" font-size="10" fill="#33475b" text-anchor="start" font-family="monospace">Unit ID 2</text>
+<text x="260" y="257" font-size="10" fill="#33475b" text-anchor="start">Slave 2 answers</text>
+<rect x="125" y="262" width="390" height="17" rx="4" fill="#eef3f9" stroke="#eef3f9" stroke-width="1"/>
+<text x="150" y="275" font-size="10" fill="#5b83ad" text-anchor="start" font-weight="bold" font-family="monospace">Unit ID 3</text>
+<text x="260" y="275" font-size="10" fill="#5b83ad" text-anchor="start" font-weight="bold">Slave 3 answers  &lt;- this request</text>
+</svg>

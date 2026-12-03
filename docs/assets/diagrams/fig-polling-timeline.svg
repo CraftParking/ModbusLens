@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="298" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">Polling timeline: each cycle must finish before the next starts</text>
+<line x1="40" y1="260" x2="610" y2="260" stroke="#666666" stroke-width="1.5"/>
+<line x1="610" y1="260" x2="616" y2="264" stroke="#666666" stroke-width="1.5"/>
+<line x1="610" y1="260" x2="616" y2="255" stroke="#666666" stroke-width="1.5"/>
+<text x="612" y="264" font-size="12" fill="#666666" text-anchor="start" font-style="italic">t</text>
+<rect x="60" y="70" width="90" height="30" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="105" y="89" font-size="10" fill="#33475b" text-anchor="middle">request 1</text>
+<rect x="150" y="70" width="70" height="30" rx="4" fill="#eaf4ec" stroke="#3f7d4e" stroke-width="1"/>
+<text x="185" y="89" font-size="10" fill="#3f7d4e" text-anchor="middle">reply</text>
+<line x1="60" y1="120" x2="220" y2="120" stroke="#666666" stroke-width="1"/>
+<line x1="220" y1="120" x2="226" y2="124" stroke="#666666" stroke-width="1"/>
+<line x1="220" y1="120" x2="226" y2="115" stroke="#666666" stroke-width="1"/>
+<text x="140" y="136" font-size="10" fill="#666666" text-anchor="middle">one cycle: 30 ms</text>
+<rect x="260" y="70" width="90" height="30" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="305" y="89" font-size="10" fill="#33475b" text-anchor="middle">request 2</text>
+<rect x="350" y="70" width="70" height="30" rx="4" fill="#eaf4ec" stroke="#3f7d4e" stroke-width="1"/>
+<text x="385" y="89" font-size="10" fill="#3f7d4e" text-anchor="middle">reply</text>
+<text x="305" y="55" font-size="10" fill="#3f7d4e" text-anchor="middle" font-weight="bold">interval (ms) &gt; response time</text>
+<text x="40" y="200" font-size="11" fill="#a0433d" text-anchor="start" font-weight="bold">slow device:</text>
+<rect x="60" y="210" width="90" height="30" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="105" y="229" font-size="10" fill="#33475b" text-anchor="middle">request 1</text>
+<rect x="150" y="210" width="200" height="30" rx="4" fill="#f7ecec" stroke="#a0433d" stroke-width="1"/>
+<text x="250" y="229" font-size="10" fill="#a0433d" text-anchor="middle">reply arrives after 900 ms ...</text>
+<rect x="330" y="210" width="90" height="30" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="375" y="229" font-size="10" fill="#33475b" text-anchor="middle">request 2</text>
+<text x="505" y="229" font-size="10" fill="#a0433d" text-anchor="middle" font-weight="bold">overlaps:</text>
+<text x="505" y="243" font-size="10" fill="#a0433d" text-anchor="middle">timeouts pile up</text>
+<text x="320" y="290" font-size="10" fill="#666666" text-anchor="middle">Set the poll interval above the worst-case response time, not the typical one.</text>
+</svg>
