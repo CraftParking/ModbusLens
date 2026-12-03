@@ -56,6 +56,7 @@
 </div>
 <nav class="doc-nav" aria-label="Documentation topics">
 <a href="#what-is-modbus" data-doc-nav>What is Modbus?</a>
+<a href="#masters-and-slaves" data-doc-nav>Masters, Slaves, Clients and Servers</a>
 <a href="#getting-started" data-doc-nav>Getting Started</a>
 <a href="#menus-and-toolbars" data-doc-nav>Menus &amp; Toolbars</a>
 <a href="#connecting-to-a-device" data-doc-nav>Connecting to a Device</a>
@@ -119,6 +120,43 @@ it asks, devices answer. It can also play the slave/server side itself (the <b>S
 you can test other people's software. Read <b>Masters, Slaves, Clients and Servers</b> next for
 what those words mean, or jump straight to <b>Getting Started</b> to connect to your first
 device.</p>
+</article>
+
+<article class="doc-section" id="masters-and-slaves">
+<h2>Masters, Slaves, Clients and Servers</h2>
+<p>Modbus is strictly one-directional at any moment: the <b>master</b> sends a request, and the
+<b>slave</b> sends exactly one response. A slave never speaks unless spoken to - it cannot push a
+value, announce an alarm or interrupt. On Modbus TCP the same roles are called <b>client</b>
+(master) and <b>server</b> (slave). The word pairs are interchangeable and both appear in
+manuals; this documentation uses master/slave and client/server to mean the same thing.</p>
+
+<h3>What this means in practice</h3>
+<ul>
+<li><b>Everything is polling.</b> If a value changes on the device, your screen keeps showing
+the old value until you ask again. There is no "push". How often ModbusLens asks is set per
+connection - see <b>Connecting to a Device</b>.</li>
+<li><b>One conversation at a time per link.</b> A slave answers one request before starting the
+next. On a serial line all devices share that single conversation channel; on TCP each
+connection is its own. ModbusLens queues requests per connection and never sends a second
+request over the same link before the answer (or timeout) comes back.</li>
+<li><b>A serial line has one master.</b> Two masters on one RS-485 line will fight over the
+slaves. TCP is more forgiving - a server can accept several client connections - but many small
+devices still serve one connection at a time.</li>
+<li><b>Broadcasts get no answer.</b> On RTU, slave address 0 means "all of you": every slave
+executes a broadcast write, and none of them replies. Useful for commands where you don't need
+confirmation; useless for reading anything.</li>
+<li><b>Timeouts are normal.</b> Because the master drives everything, a dead or slow device shows
+up as requests that simply get no answer. How a master reacts to that (retry, give up, mark the
+device offline) is its own policy - ModbusLens backs off politely and marks the device, see
+<b>Overview</b>.</li>
+</ul>
+
+<h3>Where ModbusLens fits</h3>
+<p>ModbusLens is normally the master/client: it reads and writes values on PLCs, meters, drives
+and gateways. The <b>Server</b> tab flips the roles - ModbusLens then acts as a slave/server, so
+you can test SCADA software, historians or a colleague's script against something you fully
+control. <b>Script</b> and <b>Trend</b> automate the asking. See <b>Server Mode</b> for the
+slave side and <b>Scripting</b> for repeatable test sequences.</p>
 </article>
 
 <article class="doc-section" id="getting-started">

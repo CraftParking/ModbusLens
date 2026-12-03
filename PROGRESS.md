@@ -86,3 +86,4 @@ Conventions, Appendices A–L, PDF manual.
   behaviour). The old serial-polling PROGRESS.md is preserved as
   PROGRESS-serial-polling.md so both handoffs keep their logs.
 - Phase 1 sec 1: what-is-modbus (app + web, drift-checked)
+- Phase 1 sec 2: masters-and-slaves
