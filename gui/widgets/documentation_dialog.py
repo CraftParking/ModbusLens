@@ -280,6 +280,52 @@ bits / 125 registers, block writes 1968 coils / 123 registers) and lets you dial
 there; see <b>Address Table</b> and <b>Tags Monitoring</b>.</p>
 """),
 
+    ("Addressing Basics", """
+<h2>Addressing Basics</h2>
+<p>Addressing is where most Modbus confusion lives, so here is the short version. The full
+conversion tables, the vendor dialects and a worked example are in <b>Addressing In Depth</b>.</p>
+
+<h3>One address, two numbers</h3>
+<p>The protocol on the wire counts from <b>zero</b>: the first entry in each table is offset 0,
+and a request says "starting at offset N, give me M values". But the human-facing convention
+counts from <b>one</b>: register "number 1" is the first register. To make it worse, datasheets
+mix both styles, sometimes within one table. So the same physical register may be called:</p>
+<ul>
+<li><b>offset 10</b> - what the wire carries (0-based);</li>
+<li><b>register 40111</b> - datasheet label, holding-register block (4) + 1-based number 111;</li>
+<li><b>register 40110</b> - the same datasheet label written in a different vendor's dialect.</li>
+</ul>
+<p>All three can name the same register. This is why "the device returns the wrong value" is
+so often "both ends counted from a different corner".</p>
+
+<h3>How ModbusLens handles it</h3>
+<p>The <b>Address Table</b> defaults to 1-based addressing: the address you type (1-65536) is
+converted to the wire offset by subtracting one, so "address 1" reads the first value in the
+table - matching the "register number" style of most datasheets. Tick <b>0-Based Addressing</b>
+if your datasheet speaks in raw protocol offsets (0-65535) instead. The choice affects the
+Address Table session you are working in, and ModbusLens logs which mode is active. Whichever
+mode you are in, the <b>Raw (Hex)</b> column and the <b>Raw Data</b> tab always show the
+untouched bytes, so a disagreement between you and the device is visible immediately.</p>
+
+<h3>The practical method</h3>
+<ol>
+<li>Find the value in the datasheet and note its label <i>and</i> its block (4xxxx holding
+register, 3xxxx input register, etc.).</li>
+<li>Start with the obvious reading. If the value is plausible - temperature near room
+temperature, not 5,7-digits of garbage - you likely have it.</li>
+<li>If the value is shifted by one (e.g. you see your neighbour's value), flip the
+0/1-based assumption and re-read.</li>
+<li>Sanity-check with a second related address (the datasheet usually groups them) before you
+trust the mapping or write anything.</li>
+</ol>
+
+<h3>Reading a value is safe; writing needs certainty</h3>
+<p>An off-by-one on a read costs you nothing. The same mistake on a write changes a neighbouring
+value - possibly a setpoint on real equipment. See <b>Writing Safely</b> before your first
+write, and <b>Data Types and Byte Order</b> for why even a correctly-addressed 16-bit read can
+still look like garbage.</p>
+"""),
+
     ("Getting Started", """
 <h2>Getting Started</h2>
 <p>ModbusLens is a Modbus TCP and RTU client built for testing, commissioning, and troubleshooting

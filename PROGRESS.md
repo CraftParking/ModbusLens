@@ -91,3 +91,4 @@ Conventions, Appendices A–L, PDF manual.
 - Phase 1 sec 4: unit-ids
 - Phase 1 sec 5: modbus-data-model
 - Phase 1 sec 6: function-codes
+- Phase 1 sec 7: addressing-basics
