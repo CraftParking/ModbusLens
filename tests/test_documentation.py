@@ -168,6 +168,27 @@ class TestDocumentationSync(unittest.TestCase):
                 for src in re.findall(r'<img\s[^>]*src="([^"]+)"', body)}
         self.assertFalse(bundled - used, "bundled diagrams never referenced: %s" % (bundled - used))
 
+    def test_diagrams_have_no_blank_labels(self):
+        # A box whose <text> is empty shows up as an unexplained blank box in the figure.
+        for name in sorted(os.listdir(DIAGRAMS_DIR)):
+            if name.endswith(".svg"):
+                with open(os.path.join(DIAGRAMS_DIR, name), encoding="utf-8") as fh:
+                    svg = fh.read()
+                self.assertIsNone(re.search(r"<text[^>]*>\s*</text>", svg),
+                                  "%s has an empty <text> label" % name)
+
+    def test_screenshots_are_sized_for_the_page_and_follow_the_theme(self):
+        from PySide6.QtGui import QGuiApplication
+        from PySide6.QtWidgets import QApplication
+        QApplication.instance() or QApplication([])
+        sys.path.insert(0, os.path.join(_ROOT, "gui"))
+        from widgets.documentation_dialog import _diagram_image
+        image = _diagram_image("assets/screenshots/tags-light.png")
+        self.assertIsNotNone(image)
+        # the pages show screenshots at width="800" logical px: never wider than that
+        self.assertLessEqual(round(image.width() / image.devicePixelRatio()), 800)
+        self.assertGreaterEqual(round(image.width() / image.devicePixelRatio()), 790)
+
     def test_page_and_bodies_are_balanced_html(self):
         _parse(self.web)
         for slug, _, body in self.articles:

@@ -2,7 +2,7 @@
 <rect x="1" y="1" width="638" height="250" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
 <text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">FC 16 (0x10) Write Multiple Registers</text>
 <rect x="20" y="56" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="52" y="70" font-size="10" fill="#666666" text-anchor="middle"></text>
+<text x="52" y="70" font-size="10" fill="#666666" text-anchor="middle">unit</text>
 <rect x="86" y="56" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
 <text x="118" y="70" font-size="10" fill="#666666" text-anchor="middle">func</text>
 <rect x="152" y="56" width="64" height="40" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="2"/>
@@ -18,7 +18,7 @@
 <text x="20" y="124" font-size="11" fill="#666666" text-anchor="start">writes 0x0FA0 (4000) and 0x1F40 (8000) to registers 100-101</text>
 <text x="20" y="152" font-size="12" fill="#33475b" text-anchor="start" font-weight="bold">Reply is short - just echo of start and quantity:</text>
 <rect x="20" y="166" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="52" y="180" font-size="10" fill="#666666" text-anchor="middle"></text>
+<text x="52" y="180" font-size="10" fill="#666666" text-anchor="middle">unit</text>
 <rect x="86" y="166" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
 <text x="118" y="180" font-size="10" fill="#666666" text-anchor="middle">func</text>
 <rect x="152" y="166" width="64" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>

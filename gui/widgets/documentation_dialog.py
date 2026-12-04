@@ -1,7 +1,7 @@
 import re
 
 from PySide6.QtCore import QEvent, QRectF, QUrl, Qt
-from PySide6.QtGui import QImage, QPainter, QTextCursor, QTextDocument
+from PySide6.QtGui import QGuiApplication, QImage, QPainter, QTextCursor, QTextDocument
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QListWidget, QTextBrowser, QPushButton, QSplitter,
@@ -28,20 +28,26 @@ def _diagram_image(rel_src):
     img's alt text -- documentation stays readable, just not illustrated.
     """
     path = resource_path("docs", *rel_src.split("/"))
+    if path.suffix.lower() == ".png" and path.stem.endswith("-light"):
+        # Screenshots come in a light and a dark capture; show the one that matches the
+        # app's current theme (the page markup always names the light one).
+        app = QGuiApplication.instance()
+        if app is not None and app.palette().window().color().lightness() < 128:
+            dark = path.with_name(path.stem[:-len("-light")] + "-dark.png")
+            if dark.is_file():
+                path = dark
     if not path.is_file():
         return None
     if path.suffix.lower() != ".svg":
         image = QImage(str(path))
         if image.isNull():
             return None
-        dpr = 2.0
-        scaled = QImage(image.width() // 2, image.height() // 2, QImage.Format_ARGB32_Premultiplied)
-        scaled.setDevicePixelRatio(dpr)
-        painter = QPainter(scaled)
-        painter.setRenderHint(QPainter.SmoothPixmapTransform)
-        painter.drawImage(scaled.rect(), image)
-        painter.end()
-        return scaled
+        # The page markup shows screenshots at a logical width of 800 px (width="800").
+        # Hand the viewer the full-resolution pixels at the device-pixel ratio that makes
+        # that logical size exact, so it is sharp and never wider than the page says.
+        image = image.convertToFormat(QImage.Format_ARGB32_Premultiplied)
+        image.setDevicePixelRatio(max(1.0, image.width() / 800.0))
+        return image
     renderer = QSvgRenderer(str(path))
     if not renderer.isValid():
         return None

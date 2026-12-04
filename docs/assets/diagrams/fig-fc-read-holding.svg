@@ -3,7 +3,7 @@
 <text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">FC 03 Read Holding Registers: request and reply layout</text>
 <text x="20" y="52" font-size="12" fill="#33475b" text-anchor="start" font-weight="bold">Request: unit id + function + 4 payload bytes</text>
 <rect x="20" y="64" width="68" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="54" y="78" font-size="10" fill="#666666" text-anchor="middle"></text>
+<text x="54" y="78" font-size="10" fill="#666666" text-anchor="middle">unit</text>
 <rect x="90" y="64" width="68" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
 <text x="124" y="78" font-size="10" fill="#666666" text-anchor="middle">func</text>
 <rect x="160" y="64" width="68" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
@@ -12,7 +12,7 @@
 <text x="264" y="78" font-size="10" fill="#666666" text-anchor="middle">how many</text>
 <text x="20" y="134" font-size="12" fill="#33475b" text-anchor="start" font-weight="bold">Reply: byte count, then 2 bytes per register</text>
 <rect x="20" y="148" width="74" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="57" y="162" font-size="10" fill="#666666" text-anchor="middle"></text>
+<text x="57" y="162" font-size="10" fill="#666666" text-anchor="middle">unit</text>
 <rect x="96" y="148" width="74" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
 <text x="133" y="162" font-size="10" fill="#666666" text-anchor="middle">func</text>
 <rect x="172" y="148" width="74" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>

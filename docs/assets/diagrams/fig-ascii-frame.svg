@@ -1,41 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="210" viewBox="0 0 640 210" font-family="sans-serif">
-<rect x="1" y="1" width="638" height="208" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="224" viewBox="0 0 640 224" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="222" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
 <text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">Modbus ASCII frame: every byte as two readable characters</text>
 <text x="20" y="52" font-size="11" fill="#666666" text-anchor="start" font-family="monospace">same request in RTU:  05 03 00 64 00 02 + CRC   (6 raw bytes + CRC)</text>
-<rect x="20" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="39" y="80" font-size="10" fill="#666666" text-anchor="middle">start</text>
-<rect x="60" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="79" y="80" font-size="10" fill="#666666" text-anchor="middle">addr</text>
-<rect x="100" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="119" y="80" font-size="10" fill="#666666" text-anchor="middle"></text>
-<rect x="140" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="159" y="80" font-size="10" fill="#666666" text-anchor="middle">func</text>
-<rect x="180" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="199" y="80" font-size="10" fill="#666666" text-anchor="middle">start hi</text>
-<rect x="220" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="239" y="80" font-size="10" fill="#666666" text-anchor="middle"></text>
-<rect x="260" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="279" y="80" font-size="10" fill="#666666" text-anchor="middle">start lo</text>
-<rect x="300" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="319" y="80" font-size="10" fill="#666666" text-anchor="middle"></text>
-<rect x="340" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="359" y="80" font-size="10" fill="#666666" text-anchor="middle">count</text>
-<rect x="380" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="399" y="80" font-size="10" fill="#666666" text-anchor="middle">LRC</text>
-<rect x="420" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="439" y="80" font-size="10" fill="#666666" text-anchor="middle"></text>
-<rect x="460" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="479" y="80" font-size="10" fill="#666666" text-anchor="middle">end</text>
-<rect x="500" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="519" y="80" font-size="10" fill="#666666" text-anchor="middle"></text>
-<rect x="540" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="559" y="80" font-size="10" fill="#666666" text-anchor="middle"></text>
-<rect x="580" y="66" width="38" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="599" y="80" font-size="10" fill="#666666" text-anchor="middle"></text>
-<rect x="460" y="64" width="82" height="38" rx="6" fill="none" stroke="#a0433d" stroke-width="2" stroke-dasharray="5,4"/>
-<text x="20" y="122" font-size="11" fill="#666666" text-anchor="start">The leading ":" (0x3A) and trailing CR/LF frame the message - no timing silence needed,</text>
-<text x="20" y="138" font-size="11" fill="#666666" text-anchor="start">so terminals and loggers can follow along. The LRC is a simple byte sum check (weaker than RTU's CRC).</text>
-<text x="20" y="162" font-size="11" fill="#666666" text-anchor="start">ASCII mode carries half the data per second of RTU at the same baud rate (2 characters per byte)</text>
-<text x="20" y="178" font-size="11" fill="#666666" text-anchor="start">and is rare today - most "ASCII" devices really want plain RTU.</text>
-<text x="20" y="198" font-size="11" fill="#33475b" text-anchor="start">In ModbusLens pick RTU unless the device's manual explicitly says ASCII.</text>
+<rect x="14" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="31.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">:</text>
+<rect x="50" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="67.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">0</text>
+<rect x="86" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="103.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">5</text>
+<rect x="122" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="139.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">0</text>
+<rect x="158" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="175.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">3</text>
+<rect x="194" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="211.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">0</text>
+<rect x="230" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="247.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">0</text>
+<rect x="266" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="283.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">6</text>
+<rect x="302" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="319.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">4</text>
+<rect x="338" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="355.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">0</text>
+<rect x="374" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="391.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">0</text>
+<rect x="410" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="427.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">0</text>
+<rect x="446" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="463.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">2</text>
+<rect x="482" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="499.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">9</text>
+<rect x="518" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="535.0" y="88" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">2</text>
+<rect x="554" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="571.0" y="88" font-size="10" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">CR</text>
+<rect x="590" y="66" width="34" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="607.0" y="88" font-size="10" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">LF</text>
+<line x1="14" y1="106" x2="48" y2="106" stroke="#666666" stroke-width="2"/>
+<text x="31.0" y="118" font-size="10" fill="#666666" text-anchor="middle">start</text>
+<line x1="50" y1="106" x2="120" y2="106" stroke="#3f7d4e" stroke-width="2"/>
+<text x="85.0" y="118" font-size="10" fill="#3f7d4e" text-anchor="middle">addr</text>
+<line x1="122" y1="106" x2="192" y2="106" stroke="#666666" stroke-width="2"/>
+<text x="157.0" y="118" font-size="10" fill="#666666" text-anchor="middle">func</text>
+<line x1="194" y1="106" x2="336" y2="106" stroke="#666666" stroke-width="2"/>
+<text x="265.0" y="118" font-size="10" fill="#666666" text-anchor="middle">start address</text>
+<line x1="338" y1="106" x2="480" y2="106" stroke="#666666" stroke-width="2"/>
+<text x="409.0" y="118" font-size="10" fill="#666666" text-anchor="middle">count</text>
+<line x1="482" y1="106" x2="552" y2="106" stroke="#a0433d" stroke-width="2"/>
+<text x="517.0" y="118" font-size="10" fill="#a0433d" text-anchor="middle">LRC</text>
+<line x1="554" y1="106" x2="624" y2="106" stroke="#666666" stroke-width="2"/>
+<text x="589.0" y="118" font-size="10" fill="#666666" text-anchor="middle">end</text>
+<text x="20" y="136" font-size="11" fill="#666666" text-anchor="start">The leading ":" (0x3A) and trailing CR/LF frame the message - no timing silence needed,</text>
+<text x="20" y="152" font-size="11" fill="#666666" text-anchor="start">so terminals and loggers can follow along. The LRC is a simple byte sum check (weaker than RTU's CRC).</text>
+<text x="20" y="176" font-size="11" fill="#666666" text-anchor="start">ASCII mode carries half the data per second of RTU at the same baud rate (2 characters per byte)</text>
+<text x="20" y="192" font-size="11" fill="#666666" text-anchor="start">and is rare today - most "ASCII" devices really want plain RTU.</text>
+<text x="20" y="212" font-size="11" fill="#33475b" text-anchor="start">In ModbusLens pick RTU unless the device's manual explicitly says ASCII.</text>
 </svg>
