@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="260" viewBox="0 0 640 260" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="258" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">The same request in Modbus TCP and Modbus RTU</text>
+<text x="160" y="50" font-size="13" fill="#5b83ad" text-anchor="middle" font-weight="bold">Modbus TCP</text>
+<text x="480" y="50" font-size="13" fill="#3f7d4e" text-anchor="middle" font-weight="bold">Modbus RTU</text>
+<text x="160" y="70" font-size="10" fill="#666666" text-anchor="middle">(Ethernet, port 502)</text>
+<text x="480" y="70" font-size="10" fill="#666666" text-anchor="middle">(serial RS-485/RS-232)</text>
+<rect x="30" y="84" width="58" height="36" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="59" y="98" font-size="10" fill="#666666" text-anchor="middle">trans</text>
+<rect x="90" y="84" width="58" height="36" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="119" y="98" font-size="10" fill="#666666" text-anchor="middle">proto</text>
+<rect x="150" y="84" width="58" height="36" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="179" y="98" font-size="10" fill="#666666" text-anchor="middle">len</text>
+<rect x="210" y="84" width="58" height="36" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="239" y="98" font-size="10" fill="#666666" text-anchor="middle">unit</text>
+<rect x="270" y="84" width="58" height="36" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="299" y="98" font-size="10" fill="#666666" text-anchor="middle">func</text>
+<rect x="330" y="84" width="58" height="36" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="359" y="98" font-size="10" fill="#666666" text-anchor="middle">start</text>
+<rect x="390" y="84" width="58" height="36" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="419" y="98" font-size="10" fill="#666666" text-anchor="middle">qty</text>
+<text x="270" y="102" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">05</text>
+<text x="316" y="102" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">03</text>
+<text x="362" y="102" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">00 64</text>
+<text x="408" y="102" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold" font-family="monospace">00 02</text>
+<text x="454" y="102" font-size="12" fill="#a0433d" text-anchor="middle" font-weight="bold" font-family="monospace">CRC</text>
+<rect x="266" y="82" width="228" height="36" rx="4" fill="none" stroke="#8aa4c4" stroke-width="1"/>
+<text x="480" y="138" font-size="10" fill="#666666" text-anchor="middle">addr | func | data | CRC</text>
+<text x="160" y="176" font-size="11" fill="#5b83ad" text-anchor="middle">unit id in MBAP header</text>
+<text x="480" y="176" font-size="11" fill="#3f7d4e" text-anchor="middle">unit id is the first byte</text>
+<text x="160" y="196" font-size="11" fill="#666666" text-anchor="middle">no CRC (TCP checks)</text>
+<text x="480" y="196" font-size="11" fill="#666666" text-anchor="middle">CRC-16 required</text>
+<text x="160" y="216" font-size="11" fill="#666666" text-anchor="middle">several requests in flight</text>
+<text x="480" y="216" font-size="11" fill="#666666" text-anchor="middle">one request at a time</text>
+<text x="160" y="236" font-size="11" fill="#666666" text-anchor="middle">silence not needed</text>
+<text x="480" y="236" font-size="11" fill="#666666" text-anchor="middle">3.5-char silence frames frames</text>
+<text x="320" y="250" font-size="11" fill="#33475b" text-anchor="middle">Identical function codes, identical data payload - only the envelope differs.</text>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="298" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">A reply arrives, but the value looks wrong</text>
+<rect x="190" y="46" width="260" height="36" rx="4" fill="#f7f1e4" stroke="#b07d2b" stroke-width="1"/>
+<text x="320" y="68" font-size="10" fill="#33475b" text-anchor="middle" font-weight="bold">reply OK, value absurd</text>
+<line x1="320" y1="82" x2="320" y2="106" stroke="#5b83ad" stroke-width="1.5"/>
+<line x1="320" y1="106" x2="315" y2="112" stroke="#5b83ad" stroke-width="1.5"/>
+<line x1="320" y1="106" x2="324" y2="112" stroke="#5b83ad" stroke-width="1.5"/>
+<polygon points="320,107 460,130 320,153 180,130" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.5"/>
+<text x="320" y="134" font-size="10" fill="#33475b" text-anchor="middle" font-weight="bold">way too large / odd powers of 10?</text>
+<text x="470" y="122" font-size="10" fill="#b07d2b" text-anchor="start" font-weight="bold">yes</text>
+<rect x="400" y="176" width="220" height="40" rx="4" fill="#f7f1e4" stroke="#b07d2b" stroke-width="1"/>
+<text x="510" y="200" font-size="10" fill="#33475b" text-anchor="middle" font-weight="bold">scale factor: 2305 x 0.1 = 230.5 V</text>
+<text x="170" y="122" font-size="10" fill="#666666" text-anchor="start" font-weight="bold">no</text>
+<line x1="180" y1="130" x2="130" y2="130" stroke="#5b83ad" stroke-width="1.5"/>
+<line x1="130" y1="130" x2="123" y2="125" stroke="#5b83ad" stroke-width="1.5"/>
+<line x1="130" y1="130" x2="123" y2="134" stroke="#5b83ad" stroke-width="1.5"/>
+<line x1="130" y1="130" x2="130" y2="200" stroke="#5b83ad" stroke-width="1.5"/>
+<line x1="130" y1="200" x2="125" y2="206" stroke="#5b83ad" stroke-width="1.5"/>
+<line x1="130" y1="200" x2="134" y2="206" stroke="#5b83ad" stroke-width="1.5"/>
+<polygon points="130,201 240,224 130,247 20,224" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.5"/>
+<text x="130" y="228" font-size="10" fill="#33475b" text-anchor="middle" font-weight="bold">plausible but nonsensical?</text>
+<text x="250" y="258" font-size="10" fill="#b07d2b" text-anchor="start" font-weight="bold">yes: bytes swapped</text>
+<text x="320" y="262" font-size="10" fill="#33475b" text-anchor="start">try another byte order (ABCD / CDAB / BADC / DCBA)</text>
+<text x="130" y="262" font-size="10" fill="#666666" text-anchor="start" font-weight="bold">still wrong?</text>
+<text x="320" y="282" font-size="10" fill="#666666" text-anchor="middle">wrong table (input vs holding) or off-by-one address - compare with Raw Data</text>
+</svg>

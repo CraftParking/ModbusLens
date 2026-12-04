@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="298" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">RTU over TCP: an RTU frame inside a plain TCP connection</text>
+<rect x="40" y="60" width="130" height="60" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="2"/>
+<text x="105" y="84" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold">ModbusLens</text>
+<text x="105" y="102" font-size="10" fill="#666666" text-anchor="middle">"RTU over TCP" mode</text>
+<rect x="470" y="60" width="140" height="60" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="540" y="84" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold">Serial-to-Ethernet</text>
+<text x="540" y="102" font-size="10" fill="#666666" text-anchor="middle">gateway (e.g. Waveshare)</text>
+<rect x="470" y="170" width="140" height="50" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="540" y="190" font-size="12" fill="#33475b" text-anchor="middle">RS-485 line</text>
+<text x="540" y="208" font-size="10" fill="#666666" text-anchor="middle">devices 1..N</text>
+<line x1="172" y1="90" x2="468" y2="90" stroke="#5b83ad" stroke-width="1.5"/>
+<line x1="468" y1="90" x2="474" y2="94" stroke="#5b83ad" stroke-width="1.5"/>
+<line x1="468" y1="90" x2="474" y2="85" stroke="#5b83ad" stroke-width="1.5"/>
+<text x="320" y="82" font-size="11" fill="#5b83ad" text-anchor="middle">raw RTU bytes over TCP (any port, often 502 or 8899)</text>
+<line x1="540" y1="122" x2="540" y2="168" stroke="#3f7d4e" stroke-width="1.5"/>
+<line x1="540" y1="168" x2="535" y2="174" stroke="#3f7d4e" stroke-width="1.5"/>
+<line x1="540" y1="168" x2="544" y2="174" stroke="#3f7d4e" stroke-width="1.5"/>
+<text x="560" y="150" font-size="10" fill="#3f7d4e" text-anchor="start">serial side</text>
+<text x="320" y="152" font-size="11" fill="#666666" text-anchor="middle">the gateway does NOT build MBAP headers - it just wires the serial line to TCP</text>
+<text x="320" y="262" font-size="11" fill="#666666" text-anchor="middle">Because there is no MBAP header, there is no transaction id: one request at a time on the connection,</text>
+<text x="320" y="278" font-size="11" fill="#666666" text-anchor="middle">and the unit id inside the RTU frame picks the device behind the gateway. No CRC check by the gateway -</text>
+<text x="320" y="294" font-size="11" fill="#666666" text-anchor="middle">it forwards whatever you send, CRC included.</text>
+</svg>

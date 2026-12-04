@@ -224,7 +224,7 @@ __marimo__/
 .streamlit/secrets.toml
 notes.md
 
-# AI/dev reports are never committed
+# Working notes from development sessions (never part of the product)
 PROGRESS*.md
 TEST_ITEMS.md
 NOTES*.md

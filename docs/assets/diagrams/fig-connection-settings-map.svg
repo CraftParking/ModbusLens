@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="418" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">The Connection Settings dialog</text>
+<rect x="20" y="44" width="600" height="330" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="32" y="62" font-size="11" fill="#33475b" text-anchor="start" font-weight="bold">Connection Settings - Device 1</text>
+<rect x="36" y="74" width="568" height="34" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="46" y="92" font-size="10" fill="#33475b" text-anchor="start" font-weight="bold">Connection Type</text>
+<rect x="200" y="80" width="60" height="18" rx="9" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="230" y="93" font-size="9" fill="#5b83ad" text-anchor="middle">Serial</text>
+<rect x="268" y="80" width="50" height="18" rx="9" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="293" y="93" font-size="9" fill="#666666" text-anchor="middle">TCP</text>
+<rect x="36" y="116" width="276" height="130" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="46" y="134" font-size="10" fill="#33475b" text-anchor="start" font-weight="bold">Target Device (Serial)</text>
+<text x="52" y="152" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">COM Port:  /dev/ttyUSB0</text>
+<text x="52" y="165" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">Baud Rate:  9600</text>
+<text x="52" y="178" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">Parity:  None</text>
+<text x="52" y="191" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">Stop Bits:  1</text>
+<text x="52" y="204" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">Byte Size:  8</text>
+<text x="52" y="217" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">Framing:  RTU</text>
+<text x="52" y="230" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">Unit ID:  1</text>
+<rect x="324" y="116" width="280" height="130" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="334" y="134" font-size="10" fill="#33475b" text-anchor="start" font-weight="bold">Target Device (TCP)</text>
+<text x="340" y="152" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">IP Address:  192.168.0.10</text>
+<text x="340" y="165" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">Port:  502</text>
+<text x="340" y="178" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">Unit ID:  1</text>
+<text x="340" y="191" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">Framing:  Modbus TCP</text>
+<text x="340" y="204" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">Network Interface:  any</text>
+
+<rect x="36" y="254" width="568" height="60" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="46" y="272" font-size="10" fill="#33475b" text-anchor="start" font-weight="bold">Polling (this connection)</text>
+<text x="52" y="292" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">Poll interval (ms):  100</text>
+<text x="240" y="292" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">Min. gap between requests (ms):  0</text>
+<text x="52" y="306" font-size="9" fill="#666666" text-anchor="start" font-style="italic">applies to every tab that polls this connection</text>
+<rect x="460" y="322" width="70" height="24" rx="3" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="495" y="338" font-size="9" fill="#5b83ad" text-anchor="middle">OK</text>
+<rect x="536" y="322" width="70" height="24" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="571" y="338" font-size="9" fill="#666666" text-anchor="middle">Cancel</text>
+<rect x="33" y="377" width="18" height="18" rx="9" fill="#5b83ad" stroke="#5b83ad" stroke-width="1"/>
+<text x="42" y="390" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">1</text>
+<text x="58" y="390" font-size="10" fill="#33475b" text-anchor="start">Serial or TCP - the other group greys out</text>
+<rect x="327" y="377" width="18" height="18" rx="9" fill="#5b83ad" stroke="#5b83ad" stroke-width="1"/>
+<text x="336" y="390" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">2</text>
+<text x="352" y="390" font-size="10" fill="#33475b" text-anchor="start">Serial: port, 9600 8N1 by default, RTU framing</text>
+<rect x="33" y="399" width="18" height="18" rx="9" fill="#5b83ad" stroke="#5b83ad" stroke-width="1"/>
+<text x="42" y="412" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+<text x="58" y="412" font-size="10" fill="#33475b" text-anchor="start">TCP: IP, port (502), unit id</text>
+<rect x="327" y="399" width="18" height="18" rx="9" fill="#5b83ad" stroke="#5b83ad" stroke-width="1"/>
+<text x="336" y="412" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">4</text>
+<text x="352" y="412" font-size="10" fill="#33475b" text-anchor="start">Polling applies to the whole connection</text>
+</svg>

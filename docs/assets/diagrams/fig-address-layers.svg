@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240" viewBox="0 0 640 240" font-family="sans-serif">
+  <rect x="1" y="1" width="638" height="238" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+  <rect x="120" y="18" width="400" height="36" rx="6" fill="#ffffff" stroke="#8aa4c4"/>
+  <text x="320" y="41" text-anchor="middle" font-size="14" fill="#33475b">Datasheet: "holding register 40101"</text>
+  <line x1="320" y1="54" x2="320" y2="72" stroke="#7a7a7a" stroke-width="1.5"/>
+  <polygon points="320,76 315,68 325,68" fill="#7a7a7a"/>
+  <rect x="120" y="76" width="400" height="36" rx="6" fill="#ffffff" stroke="#8aa4c4"/>
+  <text x="320" y="99" text-anchor="middle" font-size="14" fill="#33475b">You type address 101 in ModbusLens (1-based mode)</text>
+  <line x1="320" y1="112" x2="320" y2="130" stroke="#7a7a7a" stroke-width="1.5"/>
+  <polygon points="320,134 315,126 325,126" fill="#7a7a7a"/>
+  <rect x="120" y="134" width="400" height="36" rx="6" fill="#eef3f9" stroke="#5b83ad"/>
+  <text x="320" y="157" text-anchor="middle" font-size="14" fill="#2a435e">ModbusLens sends FC 03, starting offset 100</text>
+  <line x1="320" y1="170" x2="320" y2="188" stroke="#7a7a7a" stroke-width="1.5"/>
+  <polygon points="320,192 315,184 325,184" fill="#7a7a7a"/>
+  <rect x="120" y="192" width="400" height="36" rx="6" fill="#ffffff" stroke="#8aa4c4"/>
+  <text x="320" y="215" text-anchor="middle" font-size="14" fill="#33475b">Device answers with the value it keeps at offset 100</text>
+</svg>

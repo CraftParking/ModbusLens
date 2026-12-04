@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380" viewBox="0 0 640 380" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="378" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">No response at all - work through this list</text>
+<rect x="190" y="46" width="260" height="36" rx="4" fill="#f7ecec" stroke="#a0433d" stroke-width="1"/>
+<text x="320" y="68" font-size="10" fill="#33475b" text-anchor="middle" font-weight="bold">every request times out</text>
+<rect x="36" y="108" width="568" height="30" rx="4" fill="#f7ecec" stroke="#a0433d" stroke-width="1"/>
+<text x="48" y="128" font-size="9" fill="#33475b" text-anchor="start">1. Right COM port / IP and port? Device manager or netstat, not the label.</text>
+<rect x="36" y="144" width="568" height="30" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="48" y="164" font-size="9" fill="#33475b" text-anchor="start">2. Serial settings match the device? (baud, parity, stop bits - one bit off kills every frame)</text>
+<rect x="36" y="180" width="568" height="30" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="48" y="200" font-size="9" fill="#33475b" text-anchor="start">3. RS-485 A/B swapped? Try swapping the pair; check the adapter's TX/RX lights.</text>
+<rect x="36" y="216" width="568" height="30" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="48" y="236" font-size="9" fill="#33475b" text-anchor="start">4. Unit ID correct? 1 is common, 255 on some TCP devices; try the Scanner tab.</text>
+<rect x="36" y="252" width="568" height="30" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="48" y="272" font-size="9" fill="#33475b" text-anchor="start">5. Only one master on the wire - another tool still polling? Close it.</text>
+<rect x="36" y="288" width="568" height="30" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="48" y="308" font-size="9" fill="#33475b" text-anchor="start">6. TCP: ping the device; check firewalls. Gateway: is the serial side even wired?</text>
+<rect x="36" y="324" width="568" height="30" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="48" y="344" font-size="9" fill="#33475b" text-anchor="start">7. Still nothing: power-cycle the device, then try a slower baud with a short cable.</text>
+</svg>

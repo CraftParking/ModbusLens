@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="358" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">The Serial Discovery dialog: find what is on the wire</text>
+<rect x="20" y="44" width="600" height="270" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="32" y="62" font-size="11" fill="#33475b" text-anchor="start" font-weight="bold">Serial Discovery</text>
+<rect x="36" y="74" width="568" height="62" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="46" y="92" font-size="10" fill="#33475b" text-anchor="start" font-weight="bold">Scan setup</text>
+<text x="52" y="110" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">COM Port: /dev/ttyUSB0      Framing: RTU 8N1 9600</text>
+<text x="52" y="124" font-size="9" fill="#666666" text-anchor="start" font-family="monospace">Start Unit ID: 1    End Unit ID: 10    Per-trial timeout (ms): 100</text>
+<rect x="46" y="144" width="80" height="20" rx="3" fill="#eaf4ec" stroke="#3f7d4e" stroke-width="1"/>
+<text x="86" y="158" font-size="9" fill="#3f7d4e" text-anchor="middle">Start Scan</text>
+<rect x="132" y="144" width="50" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="157" y="158" font-size="9" fill="#666666" text-anchor="middle">Stop</text>
+<rect x="36" y="190" width="568" height="90" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="46" y="208" font-size="10" fill="#33475b" text-anchor="start" font-weight="bold">Matches found (select one, then Apply):</text>
+<rect x="46" y="216" width="548" height="18" rx="2" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="56" y="229" font-size="9" fill="#33475b" text-anchor="start">unit 1 - responds, holding regs 0..99</text>
+<rect x="46" y="238" width="548" height="18" rx="2" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="56" y="251" font-size="9" fill="#666666" text-anchor="start">unit 3 - responds, exception on FC 03</text>
+<rect x="46" y="262" width="90" height="20" rx="3" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="91" y="276" font-size="9" fill="#666666" text-anchor="middle">Export CSV...</text>
+<rect x="142" y="262" width="120" height="20" rx="3" fill="#eef3f9" stroke="#5b83ad" stroke-width="1"/>
+<text x="202" y="276" font-size="9" fill="#5b83ad" text-anchor="middle">Apply to Device...</text>
+<text x="320" y="340" font-size="10" fill="#666666" text-anchor="middle">Apply copies the found device onto the connection settings - no typing of unit ids.</text>
+</svg>

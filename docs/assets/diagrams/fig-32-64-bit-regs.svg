@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="298" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">Wide values span several registers: U32/S32/F32 use 2, U64/S64/F64 use 4</text>
+<text x="20" y="56" font-size="12" fill="#33475b" text-anchor="start">32-bit value 0x41 20 00 00 (float 10.0) in two consecutive registers:</text>
+<rect x="20" y="70" width="88" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="64" y="84" font-size="10" fill="#666666" text-anchor="middle">reg 100 (hi)</text>
+<rect x="110" y="70" width="88" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="154" y="84" font-size="10" fill="#666666" text-anchor="middle">reg 101 (lo)</text>
+<text x="20" y="138" font-size="12" fill="#33475b" text-anchor="start">64-bit value 0x40 08 00 00 00 00 00 00 (double 3.0) in four registers:</text>
+<rect x="20" y="152" width="88" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="64" y="166" font-size="10" fill="#666666" text-anchor="middle">reg 200 (MSW)</text>
+<rect x="110" y="152" width="88" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="154" y="166" font-size="10" fill="#666666" text-anchor="middle">reg 201</text>
+<rect x="200" y="152" width="88" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="244" y="166" font-size="10" fill="#666666" text-anchor="middle">reg 202</text>
+<rect x="290" y="152" width="88" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="334" y="166" font-size="10" fill="#666666" text-anchor="middle">reg 203 (LSW)</text>
+<text x="20" y="224" font-size="11" fill="#666666" text-anchor="start">Reading a 32-bit value is ONE read of 2 registers starting at 100 - ModbusLens stitches the</text>
+<text x="20" y="240" font-size="11" fill="#666666" text-anchor="start">words together. It is never two separate 1-register reads: the pair must come back from</text>
+<text x="20" y="256" font-size="11" fill="#666666" text-anchor="start">the same moment in time, or a value changing between reads looks corrupted.</text>
+<text x="20" y="284" font-size="11" fill="#33475b" text-anchor="start">Count limits: one request carries at most 125 registers, so a 64-bit value is always safe.</text>
+</svg>

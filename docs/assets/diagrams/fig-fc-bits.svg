@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240" viewBox="0 0 640 240" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="238" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">Bit functions: FC 01/02 read coils and inputs, FC 05 writes a coil</text>
+<text x="20" y="52" font-size="12" fill="#33475b" text-anchor="start" font-weight="bold">FC 01 request: read 8 coils from 20-27</text>
+<rect x="20" y="64" width="64" height="38" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="52" y="78" font-size="10" fill="#666666" text-anchor="middle">unit</text>
+<rect x="86" y="64" width="64" height="38" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="118" y="78" font-size="10" fill="#666666" text-anchor="middle">func</text>
+<rect x="152" y="64" width="64" height="38" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="184" y="78" font-size="10" fill="#666666" text-anchor="middle">first coil</text>
+<rect x="218" y="64" width="64" height="38" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="250" y="78" font-size="10" fill="#666666" text-anchor="middle">how many</text>
+<text x="20" y="128" font-size="12" fill="#33475b" text-anchor="start" font-weight="bold">Reply: one data byte, coils packed LSB-first</text>
+<rect x="20" y="142" width="74" height="38" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="57" y="156" font-size="10" fill="#666666" text-anchor="middle">unit</text>
+<rect x="96" y="142" width="74" height="38" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="133" y="156" font-size="10" fill="#666666" text-anchor="middle">func</text>
+<rect x="172" y="142" width="74" height="38" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
+<text x="209" y="156" font-size="10" fill="#666666" text-anchor="middle">1 byte</text>
+<rect x="248" y="142" width="74" height="38" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="2"/>
+<text x="285" y="156" font-size="10" fill="#666666" text-anchor="middle">bits, LSB first</text>
+<text x="40" y="206" font-size="11" fill="#33475b" text-anchor="start">coil 20 = bit 0 (rightmost): coil 20=ON, 21=OFF, 22=ON, 23=ON, 24-27=OFF.</text>
+<text x="40" y="224" font-size="11" fill="#666666" text-anchor="start">FC 05 write single coil: value 0xFF00 = ON, 0x0000 = OFF (anything else is illegal).</text>
+</svg>
