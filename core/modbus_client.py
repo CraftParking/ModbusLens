@@ -201,29 +201,50 @@ class ModbusClient:
           reply from the same unit was being returned as this request's result -- e.g. a
           30-register reply to a 2-register read, shown as Success with the wrong data."""
         client = self.client
-        framer = getattr(client, "framer", None)
-        original_handle = getattr(framer, "handleFrame", None)
-        original_execute = getattr(client, "execute", None)
-        if original_handle is None or original_execute is None:
-            return
+        async_client = getattr(client, "_async_client", None)
+        owners = (
+            client,
+            getattr(client, "transaction", None),
+            async_client,
+            getattr(async_client, "ctx", None),
+        )
+        framers = []
+        for owner in owners:
+            framer = getattr(owner, "framer", None)
+            if framer is not None and all(framer is not existing for existing in framers):
+                framers.append(framer)
 
-        def handle_frame(data, exp_devid, exp_tid):
-            used_total = 0
-            while True:
-                used, pdu = original_handle(data[used_total:], exp_devid, exp_tid)
-                used_total += used
-                if pdu is None or self._reply_matches(pdu):
-                    if pdu is not None:
-                        self.last_rx_bytes = self._frame_bytes(framer, pdu, data, used_total)
-                    return used_total, pdu
-                self._foreign_replies_this_request += 1
-                self.foreign_replies_skipped += 1
-                logger.info(
-                    f"Skipped a reply that doesn't match the pending request "
-                    f"(function 0x{pdu.function_code:02X}) -- another master's traffic"
-                )
-                if not used:
-                    return used_total, None
+        def wrap_framer(framer):
+            original_handle = getattr(framer, "handleFrame", None)
+            if original_handle is None:
+                return
+
+            def handle_frame(data, exp_devid, exp_tid):
+                used_total = 0
+                while True:
+                    used, pdu = original_handle(data[used_total:], exp_devid, exp_tid)
+                    used_total += used
+                    if pdu is None or self._reply_matches(pdu):
+                        if pdu is not None:
+                            self.last_rx_bytes = self._frame_bytes(framer, pdu, data, used_total)
+                        return used_total, pdu
+                    self._foreign_replies_this_request += 1
+                    self.foreign_replies_skipped += 1
+                    logger.info(
+                        f"Skipped a reply that doesn't match the pending request "
+                        f"(function 0x{pdu.function_code:02X}) -- another master's traffic"
+                    )
+                    if not used:
+                        return used_total, None
+
+            framer.handleFrame = handle_frame
+
+        for framer in framers:
+            wrap_framer(framer)
+
+        original_execute = getattr(client, "execute", None)
+        if original_execute is None:
+            return
 
         def execute(no_response_expected, request):
             self._discard_stale_input()
@@ -234,7 +255,6 @@ class ModbusClient:
             finally:
                 self._pending_request = None
 
-        framer.handleFrame = handle_frame
         client.execute = execute
 
     def _reply_matches(self, pdu):
@@ -256,7 +276,11 @@ class ModbusClient:
             # A write response echoes the request's address (and, for 15/16, its count).
             if getattr(pdu, "address", None) != request.address:
                 return False
-            return fc in (5, 6) or getattr(pdu, "count", None) == count
+            if fc in (5, 6):
+                attribute = "bits" if fc == 5 else "registers"
+                expected = getattr(request, attribute, None)
+                return expected is not None and getattr(pdu, attribute, None) == expected
+            return getattr(pdu, "count", None) == count
         return True
 
     @staticmethod
@@ -337,8 +361,8 @@ class ModbusClient:
                     source_address=(self.source_address, 0) if self.source_address else None,
                 )
 
-            self._install_reply_guard()
             self._connected = self.client.connect()
+            self._install_reply_guard()
             if self._connected:
                 self.last_error = None
                 logger.info(f"Connected to Modbus server at {self.target_description()}")
