@@ -3,7 +3,10 @@ from typing import Optional, Union
 from pymodbus import FramerType
 from pymodbus.client import ModbusTcpClient, ModbusSerialClient
 from pymodbus.exceptions import ConnectionException, ModbusIOException
-from pymodbus.pdu.file_message import FileRecord
+try:
+    from pymodbus.pdu.file_message import FileRecord
+except ImportError:
+    from pymodbus.pdu.other_message import FileRecord
 
 from core.traffic import traffic
 
