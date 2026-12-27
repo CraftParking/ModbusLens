@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="189" viewBox="0 0 640 189" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="187" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="46.0" y="56.0" width="88.0" height="62.9" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="138.0" y="56.0" width="88.0" height="62.9" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="230.0" y="56.0" width="88.0" height="62.9" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.8"/>
+<rect x="322.0" y="56.0" width="88.0" height="62.9" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="414.0" y="56.0" width="88.0" height="62.9" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="506.0" y="56.0" width="88.0" height="62.9" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">One holding-register table, three ways of naming its entries</text>
+<text x="90.0" y="75.5" font-size="11.0" fill="#5f6b76" text-anchor="middle">offset 0</text>
+<text x="90.0" y="90.0" font-size="11.0" fill="#33475b" text-anchor="middle">register 1</text>
+<text x="90.0" y="105.4" font-size="12.0" fill="#33475b" text-anchor="middle" font-weight="bold">40001</text>
+<text x="182.0" y="75.5" font-size="11.0" fill="#5f6b76" text-anchor="middle">offset 1</text>
+<text x="182.0" y="90.0" font-size="11.0" fill="#33475b" text-anchor="middle">register 2</text>
+<text x="182.0" y="105.4" font-size="12.0" fill="#33475b" text-anchor="middle" font-weight="bold">40002</text>
+<text x="274.0" y="75.5" font-size="11.0" fill="#33475b" text-anchor="middle" font-weight="bold">offset 2</text>
+<text x="274.0" y="90.0" font-size="11.0" fill="#33475b" text-anchor="middle" font-weight="bold">register 3</text>
+<text x="274.0" y="105.4" font-size="12.0" fill="#4f77a3" text-anchor="middle" font-weight="bold">40003</text>
+<text x="366.0" y="75.5" font-size="11.0" fill="#5f6b76" text-anchor="middle">offset 3</text>
+<text x="366.0" y="90.0" font-size="11.0" fill="#33475b" text-anchor="middle">register 4</text>
+<text x="366.0" y="105.4" font-size="12.0" fill="#33475b" text-anchor="middle" font-weight="bold">40004</text>
+<text x="458.0" y="75.5" font-size="11.0" fill="#5f6b76" text-anchor="middle">offset 4</text>
+<text x="458.0" y="90.0" font-size="11.0" fill="#33475b" text-anchor="middle">register 5</text>
+<text x="458.0" y="105.4" font-size="12.0" fill="#33475b" text-anchor="middle" font-weight="bold">40005</text>
+<text x="550.0" y="75.5" font-size="11.0" fill="#5f6b76" text-anchor="middle">offset 5</text>
+<text x="550.0" y="90.0" font-size="11.0" fill="#33475b" text-anchor="middle">register 6</text>
+<text x="550.0" y="105.4" font-size="12.0" fill="#33475b" text-anchor="middle" font-weight="bold">40006</text>
+<text x="320.0" y="142.3" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold">The same entry: wire offset 2, register 3, datasheet label 40003.</text>
+<text x="320.0" y="162.1" font-size="12" fill="#5f6b76" text-anchor="middle">1-based mode: type 3 | 0-based mode: type 2</text>
+</svg>

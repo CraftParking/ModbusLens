@@ -212,6 +212,7 @@ CHANGELOG_HTML = """
 <li>Export CSV... on the Scanner, Find Devices and Serial Discovery - save what a scan found to a file you can open in Excel</li>
 <li>Theme switching (View &gt; Theme) no longer force-disconnects a live device to restart - it queues the switch and asks "Restart now?" only once every device is manually disconnected, reverting cleanly if you say no</li>
 <li>Profiles tab relaid out like the other tabs; documentation rewritten for multiple devices</li>
+<li>Documentation rebuilt: a Modbus basics course (the protocol, addressing, data types, byte order, timing, RS-485 wiring), a Quick Start walkthrough, a full Settings Reference and an FAQ - the same manual in the app and on the website, with diagrams and in-chapter search</li>
 </ul>
 <p><u>Fixed</u></p>
 <ul>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="276" viewBox="0 0 640 276" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="274" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="197.4" y="54.0" width="245.3" height="31.8" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<rect x="143.3" y="111.8" width="353.4" height="31.8" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<rect x="144.4" y="169.7" width="351.2" height="31.8" rx="6" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.4"/>
+<rect x="134.9" y="227.5" width="370.1" height="31.8" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<polyline points="320.0,85.8 320.0,104.8" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,111.8 316.4,103.8 323.6,103.8" fill="#5f6b76"/>
+<polyline points="320.0,143.7 320.0,162.7" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,169.7 316.4,161.7 323.6,161.7" fill="#5f6b76"/>
+<polyline points="320.0,201.5 320.0,220.5" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,227.5 316.4,219.5 323.6,219.5" fill="#5f6b76"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">The same register at every layer</text>
+<text x="320.0" y="73.4" font-size="12" fill="#33475b" text-anchor="middle">Datasheet: &quot;holding register 40101&quot;</text>
+<text x="320.0" y="131.2" font-size="12" fill="#33475b" text-anchor="middle">You type address 101 in ModbusLens (1-based mode)</text>
+<text x="320.0" y="189.1" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold">ModbusLens sends FC 03, starting at offset 100</text>
+<text x="320.0" y="246.9" font-size="12" fill="#33475b" text-anchor="middle">The device answers with the value it keeps at offset 100</text>
+</svg>

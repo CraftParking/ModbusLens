@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="386" viewBox="0 0 640 386" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="384" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="22.0" y="56.0" width="596.0" height="56.3" rx="7" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.4"/>
+<rect x="22.0" y="120.3" width="596.0" height="56.3" rx="7" fill="#f8ecec" stroke="#a23b3b" stroke-width="1.4"/>
+<rect x="22.0" y="184.6" width="596.0" height="70.8" rx="7" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.4"/>
+<rect x="22.0" y="263.5" width="596.0" height="56.3" rx="7" fill="#f8ecec" stroke="#a23b3b" stroke-width="1.4"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">The four Modbus data tables</text>
+<text x="34.0" y="80.3" font-size="14" fill="#3a7648" text-anchor="start" font-weight="bold">Coils</text>
+<text x="34.0" y="96.9" font-size="12" fill="#33475b" text-anchor="start">1 bit each per entry</text>
+<text x="232.0" y="80.0" font-size="13" fill="#3a7648" text-anchor="start" font-weight="bold">read / write</text>
+<text x="232.0" y="96.2" font-size="12" fill="#33475b" text-anchor="start">function codes: 01 read, 05 write one, 15 write many</text>
+<text x="34.0" y="144.6" font-size="14" fill="#a23b3b" text-anchor="start" font-weight="bold">Discrete Inputs</text>
+<text x="34.0" y="161.2" font-size="12" fill="#33475b" text-anchor="start">1 bit each per entry</text>
+<text x="232.0" y="144.3" font-size="13" fill="#a23b3b" text-anchor="start" font-weight="bold">read-only</text>
+<text x="232.0" y="160.5" font-size="12" fill="#33475b" text-anchor="start">function codes: 02 read</text>
+<text x="34.0" y="216.2" font-size="14" fill="#3a7648" text-anchor="start" font-weight="bold">Holding Registers</text>
+<text x="34.0" y="232.8" font-size="12" fill="#33475b" text-anchor="start">16 bits each per entry</text>
+<text x="232.0" y="208.0" font-size="13" fill="#3a7648" text-anchor="start" font-weight="bold">read / write</text>
+<text x="232.0" y="224.2" font-size="12" fill="#33475b" text-anchor="start">function codes: 03 read, 06 write one, 16</text>
+<text x="232.0" y="240.0" font-size="12" fill="#33475b" text-anchor="start">write many, 22 mask write, 23 read+write</text>
+<text x="34.0" y="287.8" font-size="14" fill="#a23b3b" text-anchor="start" font-weight="bold">Input Registers</text>
+<text x="34.0" y="304.4" font-size="12" fill="#33475b" text-anchor="start">16 bits each per entry</text>
+<text x="232.0" y="287.5" font-size="13" fill="#a23b3b" text-anchor="start" font-weight="bold">read-only</text>
+<text x="232.0" y="303.7" font-size="12" fill="#33475b" text-anchor="start">function codes: 04 read</text>
+<text x="320.0" y="343.2" font-size="12" fill="#5f6b76" text-anchor="middle">Each table is numbered from 0. The four tables are completely</text>
+<text x="320.0" y="359.0" font-size="12" fill="#5f6b76" text-anchor="middle">independent: coil 5 and register 5 are different things.</text>
+</svg>

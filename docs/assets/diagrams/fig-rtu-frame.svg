@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="318" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="24.4" y="77.8" width="56.4" height="39.9" rx="5" fill="#f8f0e0" stroke="#9a6a1c" stroke-width="1.2" stroke-dasharray="4 3"/>
+<rect x="83.8" y="77.8" width="56.4" height="39.9" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="143.3" y="77.8" width="56.4" height="39.9" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="202.7" y="77.8" width="56.4" height="39.9" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="262.1" y="77.8" width="56.4" height="39.9" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="321.5" y="77.8" width="56.4" height="39.9" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="380.9" y="77.8" width="56.4" height="39.9" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="440.3" y="77.8" width="56.4" height="39.9" rx="5" fill="#f8ecec" stroke="#a23b3b" stroke-width="1.2"/>
+<rect x="499.7" y="77.8" width="56.4" height="39.9" rx="5" fill="#f8ecec" stroke="#a23b3b" stroke-width="1.2"/>
+<rect x="559.2" y="77.8" width="56.4" height="39.9" rx="5" fill="#f8f0e0" stroke="#9a6a1c" stroke-width="1.2" stroke-dasharray="4 3"/>
+<polyline points="84.8,125.8 198.7,125.8" fill="none" stroke="#3a7648" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="203.7,125.8 436.3,125.8" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="441.3,125.8 555.2,125.8" fill="none" stroke="#a23b3b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">Modbus RTU frame: silence, address, function, data, CRC, silence</text>
+<text x="320.0" y="65.4" font-size="12" fill="#33475b" text-anchor="middle">request: read 2 holding registers, device 5</text>
+<text x="52.6" y="94.4" font-size="9.2" fill="#9a6a1c" text-anchor="middle">silence</text>
+<text x="52.6" y="106.5" font-size="9.2" fill="#9a6a1c" text-anchor="middle">&gt;= 3.5 ch</text>
+<text x="112.1" y="92.6" font-size="9.2" fill="#5f6b76" text-anchor="middle">addr</text>
+<text x="112.1" y="107.3" font-size="11.959999999999999" fill="#33475b" text-anchor="middle" font-weight="bold">05</text>
+<text x="171.5" y="92.6" font-size="9.2" fill="#5f6b76" text-anchor="middle">func</text>
+<text x="171.5" y="107.3" font-size="11.959999999999999" fill="#33475b" text-anchor="middle" font-weight="bold">03</text>
+<text x="230.9" y="92.6" font-size="9.2" fill="#5f6b76" text-anchor="middle">start hi</text>
+<text x="230.9" y="107.3" font-size="11.959999999999999" fill="#33475b" text-anchor="middle" font-weight="bold">00</text>
+<text x="290.3" y="92.6" font-size="9.2" fill="#5f6b76" text-anchor="middle">start lo</text>
+<text x="290.3" y="107.3" font-size="11.959999999999999" fill="#33475b" text-anchor="middle" font-weight="bold">64</text>
+<text x="349.7" y="92.6" font-size="9.2" fill="#5f6b76" text-anchor="middle">count hi</text>
+<text x="349.7" y="107.3" font-size="11.959999999999999" fill="#33475b" text-anchor="middle" font-weight="bold">00</text>
+<text x="409.1" y="92.6" font-size="9.2" fill="#5f6b76" text-anchor="middle">count lo</text>
+<text x="409.1" y="107.3" font-size="11.959999999999999" fill="#33475b" text-anchor="middle" font-weight="bold">02</text>
+<text x="468.5" y="92.6" font-size="9.2" fill="#5f6b76" text-anchor="middle">CRC lo</text>
+<text x="468.5" y="107.3" font-size="11.959999999999999" fill="#33475b" text-anchor="middle" font-weight="bold">84</text>
+<text x="527.9" y="92.6" font-size="9.2" fill="#5f6b76" text-anchor="middle">CRC hi</text>
+<text x="527.9" y="107.3" font-size="11.959999999999999" fill="#33475b" text-anchor="middle" font-weight="bold">50</text>
+<text x="587.4" y="94.4" font-size="9.2" fill="#9a6a1c" text-anchor="middle">silence</text>
+<text x="587.4" y="106.5" font-size="9.2" fill="#9a6a1c" text-anchor="middle">&gt;= 3.5 ch</text>
+<text x="141.8" y="142.2" font-size="11" fill="#3a7648" text-anchor="middle">who and what</text>
+<text x="320.0" y="142.2" font-size="11" fill="#5f6b76" text-anchor="middle">data</text>
+<text x="498.2" y="142.2" font-size="11" fill="#a23b3b" text-anchor="middle">CRC-16 of all bytes before it</text>
+<text x="320.0" y="169.7" font-size="12" fill="#33475b" text-anchor="middle">Reply: 05 03 04 01 F4 02 BC &lt;CRC&gt; - 2 registers</text>
+<text x="320.0" y="185.5" font-size="12" fill="#33475b" text-anchor="middle">= 4 data bytes = 0x01F4 (500) and 0x02BC (700).</text>
+<text x="320.0" y="207.4" font-size="12" fill="#5f6b76" text-anchor="middle">The CRC is computed over the whole frame and catches line noise; a frame</text>
+<text x="320.0" y="223.2" font-size="12" fill="#5f6b76" text-anchor="middle">with a bad CRC is ignored, never answered. The 3.5-character silences</text>
+<text x="320.0" y="239.1" font-size="12" fill="#5f6b76" text-anchor="middle">frame the message - a gap in the middle of a frame makes receivers</text>
+<text x="320.0" y="254.9" font-size="12" fill="#5f6b76" text-anchor="middle">discard it. At 9600 baud 8N1 that is about 4 ms of silence between frames.</text>
+<text x="320.0" y="276.7" font-size="12" fill="#5f6b76" text-anchor="middle">One device talks at a time; the master never sends a</text>
+<text x="320.0" y="292.6" font-size="12" fill="#5f6b76" text-anchor="middle">second request until the reply (or a timeout) ends this one.</text>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="283" viewBox="0 0 640 283" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="281" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="126.0" y="77.8" width="110.0" height="42.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="240.0" y="77.8" width="140.0" height="42.4" rx="5" fill="#f8ecec" stroke="#a23b3b" stroke-width="1.2"/>
+<rect x="384.0" y="77.8" width="130.0" height="42.4" rx="5" fill="#f8ecec" stroke="#a23b3b" stroke-width="1.2"/>
+<polyline points="241.0,128.2 379.0,128.2" fill="none" stroke="#a23b3b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">The exception reply: function + 0x80, then a reason code</text>
+<text x="320.0" y="65.4" font-size="12" fill="#33475b" text-anchor="middle">Request 05 03 00 64 00 02 fails with:</text>
+<text x="181.0" y="93.3" font-size="10.0" fill="#5f6b76" text-anchor="middle">unit id</text>
+<text x="181.0" y="109.4" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">05</text>
+<text x="310.0" y="93.3" font-size="10.0" fill="#5f6b76" text-anchor="middle">function | 0x80</text>
+<text x="310.0" y="109.4" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">83</text>
+<text x="449.0" y="93.3" font-size="10.0" fill="#5f6b76" text-anchor="middle">exception code</text>
+<text x="449.0" y="109.4" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">02</text>
+<text x="310.0" y="143.7" font-size="10" fill="#a23b3b" text-anchor="middle">0x03 + 0x80 = 0x83: the error bit is set</text>
+<text x="22.0" y="170.8" font-size="12" fill="#33475b" text-anchor="start">01 illegal function - the device does not implement FC 03 (wrong table?)</text>
+<text x="22.0" y="188.6" font-size="12" fill="#33475b" text-anchor="start">02 illegal data address - register(s) not in the device&#x27;s map</text>
+<text x="22.0" y="206.5" font-size="12" fill="#33475b" text-anchor="start">03 illegal data value - quantity or value out of range (e.g. 130 registers)</text>
+<text x="22.0" y="224.3" font-size="12" fill="#33475b" text-anchor="start">04 server device failure - the device choked on a valid request</text>
+<text x="22.0" y="242.2" font-size="12" fill="#33475b" text-anchor="start">06 server device busy - retry later</text>
+<text x="22.0" y="260.0" font-size="12" fill="#33475b" text-anchor="start">0A gateway path unavailable / 0B target did not respond - the downstream device is offline</text>
+</svg>

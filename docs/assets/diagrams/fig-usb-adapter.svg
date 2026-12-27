@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="215" viewBox="0 0 640 215" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="213" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="26.3" y="62.6" width="150.0" height="47.7" rx="6" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.4"/>
+<rect x="240.7" y="54.0" width="158.7" height="64.8" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<rect x="463.7" y="54.0" width="150.0" height="64.8" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<polyline points="183.3,86.4 233.7,86.4" fill="none" stroke="#3a7648" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="240.7,86.4 232.7,90.0 232.7,82.8" fill="#3a7648"/><polygon points="176.3,86.4 184.3,82.8 184.3,90.0" fill="#3a7648"/>
+<polyline points="406.3,86.4 456.7,86.4" fill="none" stroke="#4f77a3" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="463.7,86.4 455.7,90.0 455.7,82.8" fill="#4f77a3"/><polygon points="399.3,86.4 407.3,82.8 407.3,90.0" fill="#4f77a3"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">USB to RS-485 adapter: what plugs where</text>
+<text x="101.3" y="82.9" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">ModbusLens PC</text>
+<text x="101.3" y="98.2" font-size="11" fill="#5f6b76" text-anchor="middle">COM port appears</text>
+<text x="320.0" y="74.3" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">USB-RS485</text>
+<text x="320.0" y="91.5" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">adapter</text>
+<text x="320.0" y="106.8" font-size="11" fill="#5f6b76" text-anchor="middle">A+ B- GND terminals</text>
+<text x="538.7" y="74.3" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">Device</text>
+<text x="538.7" y="91.5" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">RS-485 port</text>
+<text x="538.7" y="106.8" font-size="11" fill="#5f6b76" text-anchor="middle">D+ D- GND</text>
+<text x="208.5" y="81.4" font-size="11" fill="#3a7648" text-anchor="middle" font-weight="bold">USB</text>
+<text x="431.5" y="81.4" font-size="11" fill="#4f77a3" text-anchor="middle" font-weight="bold">pair</text>
+<text x="320.0" y="144.2" font-size="12" fill="#5f6b76" text-anchor="middle">Windows shows it as e.g. &quot;COM3&quot;; Linux as /dev/ttyUSB0 - pick exactly that in ModbusLens.</text>
+<text x="320.0" y="166.1" font-size="12" fill="#5f6b76" text-anchor="middle">If the driver did not install, the port never appears - check Device Manager / lsusb first.</text>
+<text x="320.0" y="187.9" font-size="12" fill="#5f6b76" text-anchor="middle">USB adapters rarely have termination built in - add 120 ohm at the line ends as shown above.</text>
+</svg>

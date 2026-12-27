@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="254" viewBox="0 0 640 254" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="252" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="22.0" y="58.0" width="186.7" height="49.0" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<rect x="439.7" y="54.0" width="170.0" height="56.9" rx="6" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.4"/>
+<polyline points="208.7,82.5 432.7,82.5" fill="none" stroke="#4f77a3" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="439.7,82.5 431.7,86.1 431.7,78.9" fill="#4f77a3"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">Scaling: raw register value times a factor = engineering units</text>
+<text x="115.3" y="78.3" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">Device register 40011</text>
+<text x="115.3" y="94.5" font-size="12" fill="#33475b" text-anchor="middle">raw value: 2305</text>
+<text x="524.7" y="74.4" font-size="13" fill="#3a7648" text-anchor="middle" font-weight="bold">What it means</text>
+<text x="524.7" y="96.3" font-size="18" fill="#3a7648" text-anchor="middle" font-weight="bold">230.5 V</text>
+<text x="324.2" y="77.5" font-size="11" fill="#4f77a3" text-anchor="middle" font-weight="bold">x 0.1</text>
+<text x="22.0" y="136.3" font-size="12" fill="#33475b" text-anchor="start">The datasheet says &quot;measured voltage = register value x 0.1 V&quot;. ModbusLens tags have a</text>
+<text x="22.0" y="152.2" font-size="12" fill="#33475b" text-anchor="start">Scale field: enter 0.1 (and an Offset if the datasheet adds one: value = raw x scale + offset).</text>
+<text x="22.0" y="174.0" font-size="12" fill="#5f6b76" text-anchor="start">Everywhere the tag appears - Tags Monitoring, Trend, CSV,</text>
+<text x="22.0" y="189.8" font-size="12" fill="#5f6b76" text-anchor="start">scripts, alarms - you see 230.5 V, while the wire still carries plain</text>
+<text x="22.0" y="205.7" font-size="12" fill="#5f6b76" text-anchor="start">2305. Alarms compare scaled values: &quot;&gt; 250&quot; fires above 250 V.</text>
+<text x="22.0" y="227.5" font-size="12" fill="#a23b3b" text-anchor="start">Watch the decimal position: 0.1 vs 0.01 is a very common ten-times-off mistake.</text>
+</svg>

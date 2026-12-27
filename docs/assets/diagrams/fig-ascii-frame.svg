@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="284" viewBox="0 0 640 284" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="282" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="25.1" y="77.8" width="31.9" height="37.8" rx="5" fill="#f8f0e0" stroke="#9a6a1c" stroke-width="1.2"/>
+<rect x="60.0" y="77.8" width="31.9" height="37.8" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="94.8" y="77.8" width="31.9" height="37.8" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="129.7" y="77.8" width="31.9" height="37.8" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="164.6" y="77.8" width="31.9" height="37.8" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="199.5" y="77.8" width="31.9" height="37.8" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="234.3" y="77.8" width="31.9" height="37.8" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="269.2" y="77.8" width="31.9" height="37.8" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="304.1" y="77.8" width="31.9" height="37.8" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="338.9" y="77.8" width="31.9" height="37.8" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="373.8" y="77.8" width="31.9" height="37.8" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="408.7" y="77.8" width="31.9" height="37.8" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="443.5" y="77.8" width="31.9" height="37.8" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="478.4" y="77.8" width="31.9" height="37.8" rx="5" fill="#f8ecec" stroke="#a23b3b" stroke-width="1.2"/>
+<rect x="513.3" y="77.8" width="31.9" height="37.8" rx="5" fill="#f8ecec" stroke="#a23b3b" stroke-width="1.2"/>
+<rect x="548.2" y="77.8" width="31.9" height="37.8" rx="5" fill="#f8f0e0" stroke="#9a6a1c" stroke-width="1.2"/>
+<rect x="583.0" y="77.8" width="31.9" height="37.8" rx="5" fill="#f8f0e0" stroke="#9a6a1c" stroke-width="1.2"/>
+<polyline points="26.1,123.6 56.0,123.6" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="61.0,123.6 125.7,123.6" fill="none" stroke="#3a7648" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="130.7,123.6 195.5,123.6" fill="none" stroke="#3a7648" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="200.5,123.6 334.9,123.6" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="339.9,123.6 474.4,123.6" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="479.4,123.6 544.2,123.6" fill="none" stroke="#a23b3b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="549.2,123.6 613.9,123.6" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">Modbus ASCII frame: every byte as two readable characters</text>
+<text x="320.0" y="65.4" font-size="12" fill="#5f6b76" text-anchor="middle">same request in RTU: 05 03 00 64 00 02 + CRC (6 raw bytes + CRC)</text>
+<text x="41.0" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">:</text>
+<text x="75.9" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">0</text>
+<text x="110.8" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">5</text>
+<text x="145.6" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">0</text>
+<text x="180.5" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">3</text>
+<text x="215.4" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">0</text>
+<text x="250.3" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">0</text>
+<text x="285.1" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">6</text>
+<text x="320.0" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">4</text>
+<text x="354.9" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">0</text>
+<text x="389.7" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">0</text>
+<text x="424.6" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">0</text>
+<text x="459.5" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">2</text>
+<text x="494.4" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">9</text>
+<text x="529.2" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">2</text>
+<text x="564.1" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">CR</text>
+<text x="599.0" y="101.1" font-size="15.0" fill="#33475b" text-anchor="middle" font-weight="bold">LF</text>
+<text x="41.0" y="139.1" font-size="10" fill="#5f6b76" text-anchor="middle">start</text>
+<text x="93.3" y="139.1" font-size="10" fill="#3a7648" text-anchor="middle">addr</text>
+<text x="163.1" y="139.1" font-size="10" fill="#3a7648" text-anchor="middle">func</text>
+<text x="267.7" y="139.1" font-size="10" fill="#5f6b76" text-anchor="middle">start address</text>
+<text x="407.2" y="139.1" font-size="10" fill="#5f6b76" text-anchor="middle">count</text>
+<text x="511.8" y="139.1" font-size="10" fill="#a23b3b" text-anchor="middle">LRC</text>
+<text x="581.5" y="139.1" font-size="10" fill="#5f6b76" text-anchor="middle">end</text>
+<text x="22.0" y="166.2" font-size="12" fill="#5f6b76" text-anchor="start">The leading &quot;:&quot; (0x3A) and the trailing CR/LF frame the message -</text>
+<text x="22.0" y="182.1" font-size="12" fill="#5f6b76" text-anchor="start">no timing silence is needed, so terminals and loggers can follow</text>
+<text x="22.0" y="197.9" font-size="12" fill="#5f6b76" text-anchor="start">along. The LRC is a simple byte-sum check (weaker than RTU&#x27;s CRC).</text>
+<text x="22.0" y="219.8" font-size="12" fill="#5f6b76" text-anchor="start">ASCII mode carries half the data per second of RTU at the same baud rate (2</text>
+<text x="22.0" y="235.6" font-size="12" fill="#5f6b76" text-anchor="start">characters per byte) and is rare today - most &quot;ASCII&quot; devices really want plain RTU.</text>
+<text x="22.0" y="257.4" font-size="12" fill="#33475b" text-anchor="start">In ModbusLens pick RTU unless the device&#x27;s manual explicitly says ASCII.</text>
+</svg>

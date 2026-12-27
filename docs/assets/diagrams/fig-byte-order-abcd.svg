@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="327" viewBox="0 0 640 327" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="325" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="96.0" y="56.0" width="44.0" height="40.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="143.0" y="56.0" width="44.0" height="40.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="190.0" y="56.0" width="44.0" height="40.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="237.0" y="56.0" width="44.0" height="40.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="96.0" y="106.4" width="44.0" height="40.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="143.0" y="106.4" width="44.0" height="40.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="190.0" y="106.4" width="44.0" height="40.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="237.0" y="106.4" width="44.0" height="40.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="96.0" y="156.7" width="44.0" height="40.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="143.0" y="156.7" width="44.0" height="40.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="190.0" y="156.7" width="44.0" height="40.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="237.0" y="156.7" width="44.0" height="40.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="96.0" y="207.1" width="44.0" height="40.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="143.0" y="207.1" width="44.0" height="40.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="190.0" y="207.1" width="44.0" height="40.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="237.0" y="207.1" width="44.0" height="40.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">The same float 10.0 in the four byte/word orders (0x41200000)</text>
+<text x="118.0" y="70.5" font-size="10.0" fill="#5f6b76" text-anchor="middle">A</text>
+<text x="118.0" y="86.5" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">41</text>
+<text x="165.0" y="70.5" font-size="10.0" fill="#5f6b76" text-anchor="middle">B</text>
+<text x="165.0" y="86.5" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">20</text>
+<text x="212.0" y="70.5" font-size="10.0" fill="#5f6b76" text-anchor="middle">C</text>
+<text x="212.0" y="86.5" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00</text>
+<text x="259.0" y="70.5" font-size="10.0" fill="#5f6b76" text-anchor="middle">D</text>
+<text x="259.0" y="86.5" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00</text>
+<text x="22.0" y="82.2" font-size="15" fill="#4f77a3" text-anchor="start" font-weight="bold">ABCD</text>
+<text x="297.0" y="80.2" font-size="12" fill="#5f6b76" text-anchor="start">big-endian &quot;straight&quot; - the common case</text>
+<text x="118.0" y="120.9" font-size="10.0" fill="#5f6b76" text-anchor="middle">C</text>
+<text x="118.0" y="136.9" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00</text>
+<text x="165.0" y="120.9" font-size="10.0" fill="#5f6b76" text-anchor="middle">D</text>
+<text x="165.0" y="136.9" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00</text>
+<text x="212.0" y="120.9" font-size="10.0" fill="#5f6b76" text-anchor="middle">A</text>
+<text x="212.0" y="136.9" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">41</text>
+<text x="259.0" y="120.9" font-size="10.0" fill="#5f6b76" text-anchor="middle">B</text>
+<text x="259.0" y="136.9" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">20</text>
+<text x="22.0" y="132.5" font-size="15" fill="#4f77a3" text-anchor="start" font-weight="bold">CDAB</text>
+<text x="297.0" y="130.5" font-size="12" fill="#5f6b76" text-anchor="start">word-swapped - the most common confusion</text>
+<text x="118.0" y="171.2" font-size="10.0" fill="#5f6b76" text-anchor="middle">B</text>
+<text x="118.0" y="187.3" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">20</text>
+<text x="165.0" y="171.2" font-size="10.0" fill="#5f6b76" text-anchor="middle">A</text>
+<text x="165.0" y="187.3" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">41</text>
+<text x="212.0" y="171.2" font-size="10.0" fill="#5f6b76" text-anchor="middle">D</text>
+<text x="212.0" y="187.3" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00</text>
+<text x="259.0" y="171.2" font-size="10.0" fill="#5f6b76" text-anchor="middle">C</text>
+<text x="259.0" y="187.3" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00</text>
+<text x="22.0" y="182.9" font-size="15" fill="#4f77a3" text-anchor="start" font-weight="bold">BADC</text>
+<text x="297.0" y="180.9" font-size="12" fill="#5f6b76" text-anchor="start">bytes swapped inside each word</text>
+<text x="118.0" y="221.6" font-size="10.0" fill="#5f6b76" text-anchor="middle">D</text>
+<text x="118.0" y="237.6" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00</text>
+<text x="165.0" y="221.6" font-size="10.0" fill="#5f6b76" text-anchor="middle">C</text>
+<text x="165.0" y="237.6" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00</text>
+<text x="212.0" y="221.6" font-size="10.0" fill="#5f6b76" text-anchor="middle">B</text>
+<text x="212.0" y="237.6" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">20</text>
+<text x="259.0" y="221.6" font-size="10.0" fill="#5f6b76" text-anchor="middle">A</text>
+<text x="259.0" y="237.6" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">41</text>
+<text x="22.0" y="233.3" font-size="15" fill="#4f77a3" text-anchor="start" font-weight="bold">DCBA</text>
+<text x="297.0" y="231.3" font-size="12" fill="#5f6b76" text-anchor="start">little-endian &quot;reversed&quot;</text>
+<text x="22.0" y="268.8" font-size="12" fill="#5f6b76" text-anchor="start">The bytes in the device&#x27;s registers are fixed; only the NAME of the order changes.</text>
+<text x="22.0" y="284.7" font-size="12" fill="#5f6b76" text-anchor="start">ModbusLens calls these ABCD / CDAB / BADC / DCBA - pick the one that makes</text>
+<text x="22.0" y="300.5" font-size="12" fill="#5f6b76" text-anchor="start">the number plausible. (A and B are the high word, C and D the low word.)</text>
+</svg>

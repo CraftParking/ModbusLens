@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="275" viewBox="0 0 640 275" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="273" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="265.0" y="56.0" width="110.0" height="49.0" rx="5" fill="#f8ecec" stroke="#a23b3b" stroke-width="1.2"/>
+<rect x="70.0" y="159.0" width="120.0" height="47.7" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="260.0" y="159.0" width="120.0" height="47.7" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="450.0" y="159.0" width="120.0" height="47.7" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<polyline points="320.0,105.0 130.0,159.0" fill="none" stroke="#a23b3b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320.0,105.0 320.0,159.0" fill="none" stroke="#a23b3b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320.0,105.0 510.0,159.0" fill="none" stroke="#a23b3b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">Wrong: star wiring from one point to every device</text>
+<text x="320.0" y="77.3" font-size="14.0" fill="#a23b3b" text-anchor="middle" font-weight="bold">hub</text>
+<text x="320.0" y="92.9" font-size="11.0" fill="#5f6b76" text-anchor="middle">(one point)</text>
+<text x="130.0" y="179.4" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">Device</text>
+<text x="130.0" y="194.6" font-size="11.0" fill="#5f6b76" text-anchor="middle">long branch</text>
+<text x="320.0" y="179.4" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">Device</text>
+<text x="320.0" y="194.6" font-size="11.0" fill="#5f6b76" text-anchor="middle">long branch</text>
+<text x="510.0" y="179.4" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">Device</text>
+<text x="510.0" y="194.6" font-size="11.0" fill="#5f6b76" text-anchor="middle">long branch</text>
+<text x="320.0" y="232.1" font-size="12" fill="#a23b3b" text-anchor="middle">Long, unequal branches reflect signals; reflections corrupt frames at speed. It works sometimes</text>
+<text x="320.0" y="247.9" font-size="12" fill="#a23b3b" text-anchor="middle">and fails when devices switch on - the classic intermittent RS-485 bug. Re-wire as a daisy chain.</text>
+</svg>

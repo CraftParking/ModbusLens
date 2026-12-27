@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="260" viewBox="0 0 640 260" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="258" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="22.0" y="77.8" width="180.0" height="33.2" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="206.0" y="77.8" width="200.0" height="33.2" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="410.0" y="77.8" width="200.0" height="33.2" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="22.0" y="117.0" width="180.0" height="33.2" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="206.0" y="117.0" width="200.0" height="33.2" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="410.0" y="117.0" width="200.0" height="33.2" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">A and B are not standardized - same pair, opposite names</text>
+<text x="22.0" y="65.4" font-size="12" fill="#33475b" text-anchor="start">Vendor conventions differ - check this against YOUR device manual:</text>
+<text x="112.0" y="98.2" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">Vendor A (common)</text>
+<text x="306.0" y="97.9" font-size="12.0" fill="#33475b" text-anchor="middle">A = D+ (inverting)</text>
+<text x="510.0" y="97.9" font-size="12.0" fill="#33475b" text-anchor="middle">B = D- (non-inverting)</text>
+<text x="112.0" y="137.3" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">Vendor B</text>
+<text x="306.0" y="137.1" font-size="12.0" fill="#33475b" text-anchor="middle">A = D- (non-inverting)</text>
+<text x="510.0" y="137.1" font-size="12.0" fill="#33475b" text-anchor="middle">B = D+ (inverting)</text>
+<text x="22.0" y="173.6" font-size="12" fill="#5f6b76" text-anchor="start">Swapping the pair usually makes everything time out - and costs nothing to try. If a device</text>
+<text x="22.0" y="189.4" font-size="12" fill="#5f6b76" text-anchor="start">talks on one vendor&#x27;s convention, &quot;A to A&quot; between different vendors may be A to B in reality.</text>
+<text x="22.0" y="211.2" font-size="12" fill="#5f6b76" text-anchor="start">Common (signal ground / GND) helps in noisy environments - connect it if both sides offer it.</text>
+<text x="22.0" y="233.1" font-size="12" fill="#33475b" text-anchor="start">ModbusLens does not care about names: it just opens the COM port. Only the wiring matters.</text>
+</svg>

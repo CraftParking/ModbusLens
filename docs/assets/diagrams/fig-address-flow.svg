@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="297" viewBox="0 0 640 297" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="295" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="257.1" y="54.0" width="125.8" height="47.7" rx="18" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.4"/>
+<rect x="40.5" y="135.7" width="149.6" height="63.5" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<rect x="243.5" y="135.7" width="153.0" height="63.5" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<rect x="436.2" y="135.7" width="176.9" height="63.5" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<rect x="107.3" y="233.2" width="425.4" height="47.7" rx="6" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.4"/>
+<polyline points="320.0,101.7 320.0,118.7 115.3,118.7 115.3,128.7" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="115.3,135.7 111.7,127.7 118.9,127.7" fill="#5f6b76"/>
+<polyline points="320.0,101.7 320.0,128.7" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,135.7 316.4,127.7 323.6,127.7" fill="#5f6b76"/>
+<polyline points="320.0,101.7 320.0,118.7 524.7,118.7 524.7,128.7" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="524.7,135.7 521.1,127.7 528.3,127.7" fill="#5f6b76"/>
+<polyline points="115.3,199.2 115.3,216.2 320.0,216.2 320.0,226.2" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,233.2 316.4,225.2 323.6,225.2" fill="#5f6b76"/>
+<polyline points="320.0,199.2 320.0,226.2" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,233.2 316.4,225.2 323.6,225.2" fill="#5f6b76"/>
+<polyline points="524.7,199.2 524.7,216.2 320.0,216.2 320.0,226.2" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,233.2 316.4,225.2 323.6,225.2" fill="#5f6b76"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">Choosing the addressing mode from what the datasheet says</text>
+<text x="320.0" y="73.4" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold">What does the</text>
+<text x="320.0" y="89.2" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold">datasheet say?</text>
+<text x="115.3" y="155.1" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold">&quot;40101&quot; (4x label)</text>
+<text x="115.3" y="170.9" font-size="12" fill="#33475b" text-anchor="middle">drop the block digit,</text>
+<text x="115.3" y="186.8" font-size="12" fill="#33475b" text-anchor="middle">type 101 (1-based)</text>
+<text x="320.0" y="155.1" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold">&quot;offset 100&quot;</text>
+<text x="320.0" y="170.9" font-size="12" fill="#33475b" text-anchor="middle">tick 0-Based</text>
+<text x="320.0" y="186.8" font-size="12" fill="#33475b" text-anchor="middle">Addressing, type 100</text>
+<text x="524.7" y="155.1" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold">Not sure?</text>
+<text x="524.7" y="170.9" font-size="12" fill="#33475b" text-anchor="middle">read it both ways and</text>
+<text x="524.7" y="186.8" font-size="12" fill="#33475b" text-anchor="middle">compare with the display</text>
+<text x="320.0" y="252.6" font-size="12" fill="#33475b" text-anchor="middle">1-based mode (default): ModbusLens subtracts 1 before sending.</text>
+<text x="320.0" y="268.4" font-size="12" fill="#33475b" text-anchor="middle">0-based mode: ModbusLens sends the number as-is.</text>
+</svg>

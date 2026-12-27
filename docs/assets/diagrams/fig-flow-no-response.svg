@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="419" viewBox="0 0 640 419" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="417" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="200.0" y="54.0" width="240.0" height="35.2" rx="5" fill="#f8ecec" stroke="#a23b3b" stroke-width="1.2"/>
+<rect x="22.0" y="105.2" width="596.0" height="33.8" rx="6" fill="#f8ecec" stroke="#a23b3b" stroke-width="1.2"/>
+<rect x="32.0" y="113.1" width="18.0" height="18.0" rx="9" fill="#a23b3b" stroke="#a23b3b" stroke-width="1"/>
+<rect x="22.0" y="149.0" width="596.0" height="33.8" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="32.0" y="156.9" width="18.0" height="18.0" rx="9" fill="#8aa4c4" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="22.0" y="192.8" width="596.0" height="33.8" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="32.0" y="200.8" width="18.0" height="18.0" rx="9" fill="#8aa4c4" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="22.0" y="236.7" width="596.0" height="33.8" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="32.0" y="244.6" width="18.0" height="18.0" rx="9" fill="#8aa4c4" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="22.0" y="280.5" width="596.0" height="33.8" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="32.0" y="288.4" width="18.0" height="18.0" rx="9" fill="#8aa4c4" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="22.0" y="324.4" width="596.0" height="33.8" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="32.0" y="332.3" width="18.0" height="18.0" rx="9" fill="#8aa4c4" stroke="#8aa4c4" stroke-width="1"/>
+<rect x="22.0" y="368.2" width="596.0" height="33.8" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="32.0" y="376.1" width="18.0" height="18.0" rx="9" fill="#8aa4c4" stroke="#8aa4c4" stroke-width="1"/>
+<polyline points="320.0,89.2 320.0,98.2" fill="none" stroke="#5f6b76" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,105.2 316.4,97.2 323.6,97.2" fill="#5f6b76"/>
+<polyline points="320.0,139.0 320.0,142.0" fill="none" stroke="#5f6b76" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,149.0 316.4,141.0 323.6,141.0" fill="#5f6b76"/>
+<polyline points="320.0,182.8 320.0,185.8" fill="none" stroke="#5f6b76" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,192.8 316.4,184.8 323.6,184.8" fill="#5f6b76"/>
+<polyline points="320.0,226.7 320.0,229.7" fill="none" stroke="#5f6b76" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,236.7 316.4,228.7 323.6,228.7" fill="#5f6b76"/>
+<polyline points="320.0,270.5 320.0,273.5" fill="none" stroke="#5f6b76" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,280.5 316.4,272.5 323.6,272.5" fill="#5f6b76"/>
+<polyline points="320.0,314.4 320.0,317.4" fill="none" stroke="#5f6b76" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,324.4 316.4,316.4 323.6,316.4" fill="#5f6b76"/>
+<polyline points="320.0,358.2 320.0,361.2" fill="none" stroke="#5f6b76" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><polygon points="320.0,368.2 316.4,360.2 323.6,360.2" fill="#5f6b76"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">No response at all - work through this list</text>
+<text x="320.0" y="75.3" font-size="13.0" fill="#a23b3b" text-anchor="middle" font-weight="bold">every request times out</text>
+<text x="41.0" y="125.4" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">1</text>
+<text x="56.0" y="125.6" font-size="12" fill="#a23b3b" text-anchor="start">Right COM port / IP and port? Check Device Manager or netstat, not the adapter&#x27;s label.</text>
+<text x="41.0" y="169.2" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">2</text>
+<text x="56.0" y="169.4" font-size="12" fill="#33475b" text-anchor="start">Serial settings match the device? Baud, parity, stop bits - one bit off kills every frame.</text>
+<text x="41.0" y="213.1" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+<text x="56.0" y="213.2" font-size="12" fill="#33475b" text-anchor="start">RS-485 A/B swapped? Try swapping the pair; check the adapter&#x27;s TX/RX lights.</text>
+<text x="41.0" y="256.9" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">4</text>
+<text x="56.0" y="257.1" font-size="12" fill="#33475b" text-anchor="start">Unit ID correct? 1 is common, 255 on some TCP devices; try the Scanner tab.</text>
+<text x="41.0" y="300.7" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">5</text>
+<text x="56.0" y="300.9" font-size="12" fill="#33475b" text-anchor="start">Only one master on the wire - is another tool still polling? Close it.</text>
+<text x="41.0" y="344.6" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">6</text>
+<text x="56.0" y="344.8" font-size="12" fill="#33475b" text-anchor="start">TCP: ping the device and check firewalls. Gateway: is the serial side even wired?</text>
+<text x="41.0" y="388.4" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold">7</text>
+<text x="56.0" y="388.6" font-size="12" fill="#33475b" text-anchor="start">Still nothing: power-cycle the device, then try a slower baud rate with a short cable.</text>
+</svg>

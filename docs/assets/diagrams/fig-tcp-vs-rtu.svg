@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="373" viewBox="0 0 640 373" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="371" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="22.0" y="75.2" width="66.0" height="42.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="92.0" y="75.2" width="66.0" height="42.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="162.0" y="75.2" width="66.0" height="42.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="232.0" y="75.2" width="66.0" height="42.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="302.0" y="75.2" width="66.0" height="42.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="372.0" y="75.2" width="66.0" height="42.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="442.0" y="75.2" width="66.0" height="42.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="232.0" y="179.9" width="66.0" height="42.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="302.0" y="179.9" width="66.0" height="42.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="372.0" y="179.9" width="66.0" height="42.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="442.0" y="179.9" width="66.0" height="42.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="512.0" y="179.9" width="66.0" height="42.4" rx="5" fill="#f8ecec" stroke="#a23b3b" stroke-width="1.2"/>
+<polyline points="23.0,125.5 297.0,125.5" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="303.0,125.5 507.0,125.5" fill="none" stroke="#3a7648" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="303.0,230.2 507.0,230.2" fill="none" stroke="#3a7648" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="513.0,230.2 577.0,230.2" fill="none" stroke="#a23b3b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">The same request in Modbus TCP and Modbus RTU</text>
+<text x="22.0" y="66.3" font-size="13" fill="#4f77a3" text-anchor="start" font-weight="bold">Modbus TCP - Ethernet, port 502</text>
+<text x="55.0" y="90.7" font-size="10.0" fill="#5f6b76" text-anchor="middle">txn id</text>
+<text x="55.0" y="106.7" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00 01</text>
+<text x="125.0" y="90.7" font-size="10.0" fill="#5f6b76" text-anchor="middle">proto</text>
+<text x="125.0" y="106.7" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00 00</text>
+<text x="195.0" y="90.7" font-size="10.0" fill="#5f6b76" text-anchor="middle">length</text>
+<text x="195.0" y="106.7" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00 06</text>
+<text x="265.0" y="90.7" font-size="10.0" fill="#5f6b76" text-anchor="middle">unit</text>
+<text x="265.0" y="106.7" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">05</text>
+<text x="335.0" y="90.7" font-size="10.0" fill="#5f6b76" text-anchor="middle">func</text>
+<text x="335.0" y="106.7" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">03</text>
+<text x="405.0" y="90.7" font-size="10.0" fill="#5f6b76" text-anchor="middle">start</text>
+<text x="405.0" y="106.7" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00 64</text>
+<text x="475.0" y="90.7" font-size="10.0" fill="#5f6b76" text-anchor="middle">count</text>
+<text x="475.0" y="106.7" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00 02</text>
+<text x="160.0" y="141.0" font-size="10" fill="#5f6b76" text-anchor="middle">MBAP header</text>
+<text x="405.0" y="141.0" font-size="10" fill="#3a7648" text-anchor="middle">PDU</text>
+<text x="22.0" y="171.1" font-size="13" fill="#3a7648" text-anchor="start" font-weight="bold">Modbus RTU - serial RS-485 / RS-232</text>
+<text x="265.0" y="195.4" font-size="10.0" fill="#5f6b76" text-anchor="middle">addr</text>
+<text x="265.0" y="211.4" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">05</text>
+<text x="335.0" y="195.4" font-size="10.0" fill="#5f6b76" text-anchor="middle">func</text>
+<text x="335.0" y="211.4" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">03</text>
+<text x="405.0" y="195.4" font-size="10.0" fill="#5f6b76" text-anchor="middle">start</text>
+<text x="405.0" y="211.4" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00 64</text>
+<text x="475.0" y="195.4" font-size="10.0" fill="#5f6b76" text-anchor="middle">count</text>
+<text x="475.0" y="211.4" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00 02</text>
+<text x="545.0" y="195.4" font-size="10.0" fill="#5f6b76" text-anchor="middle">CRC</text>
+<text x="545.0" y="211.4" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">84 50</text>
+<text x="405.0" y="245.7" font-size="10" fill="#3a7648" text-anchor="middle">the same PDU</text>
+<text x="545.0" y="245.7" font-size="10" fill="#a23b3b" text-anchor="middle">CRC-16</text>
+<text x="22.0" y="274.8" font-size="12" fill="#4f77a3" text-anchor="start">unit id sits in the MBAP header</text>
+<text x="22.0" y="290.7" font-size="12" fill="#4f77a3" text-anchor="start">no CRC (TCP checks delivery)</text>
+<text x="22.0" y="306.5" font-size="12" fill="#4f77a3" text-anchor="start">several requests in flight</text>
+<text x="22.0" y="322.4" font-size="12" fill="#4f77a3" text-anchor="start">no silence needed</text>
+<text x="328.0" y="274.8" font-size="12" fill="#3a7648" text-anchor="start">unit id is the first byte</text>
+<text x="328.0" y="290.7" font-size="12" fill="#3a7648" text-anchor="start">CRC-16 required</text>
+<text x="328.0" y="306.5" font-size="12" fill="#3a7648" text-anchor="start">one request at a time</text>
+<text x="328.0" y="322.4" font-size="12" fill="#3a7648" text-anchor="start">3.5-character silence frames each message</text>
+<text x="320.0" y="346.2" font-size="12" fill="#33475b" text-anchor="middle">Identical function codes, identical data payload - only the envelope differs.</text>
+</svg>

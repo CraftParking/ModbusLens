@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="309" viewBox="0 0 640 309" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="307" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="22.0" y="123.7" width="124.0" height="47.7" rx="6" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.4"/>
+<rect x="258.0" y="123.7" width="124.0" height="47.7" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<rect x="501.0" y="54.0" width="110.0" height="47.7" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<rect x="501.0" y="123.7" width="110.0" height="47.7" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<rect x="501.0" y="193.4" width="110.0" height="47.7" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<polyline points="153.0,147.5 251.0,147.5" fill="none" stroke="#4f77a3" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="258.0,147.5 250.0,151.1 250.0,143.9" fill="#4f77a3"/><polygon points="146.0,147.5 154.0,143.9 154.0,151.1" fill="#4f77a3"/>
+<polyline points="382.0,147.5 441.5,147.5 441.5,77.8 494.0,77.8" fill="none" stroke="#3a7648" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="501.0,77.8 493.0,81.4 493.0,74.2" fill="#3a7648"/>
+<polyline points="382.0,147.5 494.0,147.5" fill="none" stroke="#3a7648" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="501.0,147.5 493.0,151.1 493.0,143.9" fill="#3a7648"/>
+<polyline points="382.0,147.5 441.5,147.5 441.5,217.2 494.0,217.2" fill="none" stroke="#3a7648" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="501.0,217.2 493.0,220.8 493.0,213.6" fill="#3a7648"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">Modbus TCP to RTU through a gateway</text>
+<text x="84.0" y="144.0" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">ModbusLens</text>
+<text x="84.0" y="159.3" font-size="11" fill="#5f6b76" text-anchor="middle">Modbus TCP client</text>
+<text x="320.0" y="144.0" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">Gateway</text>
+<text x="320.0" y="159.3" font-size="11" fill="#5f6b76" text-anchor="middle">TCP 502 &lt;-&gt; RTU</text>
+<text x="556.0" y="74.3" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">Slave 1</text>
+<text x="556.0" y="89.6" font-size="11" fill="#5f6b76" text-anchor="middle">Unit ID 1</text>
+<text x="556.0" y="144.0" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">Slave 2</text>
+<text x="556.0" y="159.3" font-size="11" fill="#5f6b76" text-anchor="middle">Unit ID 2</text>
+<text x="556.0" y="213.7" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">Slave 3</text>
+<text x="556.0" y="229.0" font-size="11" fill="#5f6b76" text-anchor="middle">Unit ID 3</text>
+<text x="202.0" y="142.5" font-size="11" fill="#4f77a3" text-anchor="middle" font-weight="bold">Modbus TCP</text>
+<text x="202.0" y="165.5" font-size="10" fill="#5f6b76" text-anchor="middle">IP + port 502</text>
+<text x="472.4" y="142.5" font-size="11" fill="#3a7648" text-anchor="middle" font-weight="bold">RS-485</text>
+<text x="320.0" y="266.4" font-size="12" fill="#5f6b76" text-anchor="middle">The gateway relays every request to the serial bus (an A/B pair, all slaves</text>
+<text x="320.0" y="282.3" font-size="12" fill="#5f6b76" text-anchor="middle">on the same wires); the Unit ID inside the request selects the slave.</text>
+</svg>

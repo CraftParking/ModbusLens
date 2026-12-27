@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="304" viewBox="0 0 640 304" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="302" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="120.0" y="58.0" width="80.0" height="30.0" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.3"/>
+<rect x="200.0" y="58.0" width="80.0" height="30.0" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.3"/>
+<rect x="360.0" y="58.0" width="80.0" height="30.0" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.3"/>
+<rect x="440.0" y="58.0" width="80.0" height="30.0" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.3"/>
+<rect x="120.0" y="142.0" width="80.0" height="30.0" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.3"/>
+<rect x="200.0" y="142.0" width="320.0" height="30.0" rx="5" fill="#f8ecec" stroke="#a23b3b" stroke-width="1.3"/>
+<rect x="360.0" y="182.0" width="80.0" height="30.0" rx="5" fill="#f8f0e0" stroke="#9a6a1c" stroke-width="1.3"/>
+<polyline points="120.0,98.0 353.0,98.0" fill="none" stroke="#3a7648" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="360.0,98.0 352.0,101.6 352.0,94.4" fill="#3a7648"/>
+<polyline points="120.0,228.0 561.0,228.0" fill="none" stroke="#5f6b76" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><polygon points="568.0,228.0 560.0,231.6 560.0,224.4" fill="#5f6b76"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">Polling timeline: each cycle must finish before the next starts</text>
+<text x="22.0" y="78.0" font-size="12" fill="#3a7648" text-anchor="start" font-weight="bold">fast device</text>
+<text x="160.0" y="76.2" font-size="11" fill="#33475b" text-anchor="middle">request 1</text>
+<text x="240.0" y="76.2" font-size="11" fill="#3a7648" text-anchor="middle">reply</text>
+<text x="400.0" y="76.2" font-size="11" fill="#33475b" text-anchor="middle">request 2</text>
+<text x="480.0" y="76.2" font-size="11" fill="#3a7648" text-anchor="middle">reply</text>
+<text x="240.0" y="116.0" font-size="11" fill="#3a7648" text-anchor="middle" font-weight="bold">poll interval: the next request starts here</text>
+<text x="22.0" y="162.0" font-size="12" fill="#a23b3b" text-anchor="start" font-weight="bold">slow device</text>
+<text x="160.0" y="160.2" font-size="11" fill="#33475b" text-anchor="middle">request 1</text>
+<text x="360.0" y="160.2" font-size="11" fill="#a23b3b" text-anchor="middle">reply arrives after 900 ms ...</text>
+<text x="400.0" y="200.2" font-size="11" fill="#9a6a1c" text-anchor="middle">request 2</text>
+<text x="450.0" y="202.0" font-size="11" fill="#9a6a1c" text-anchor="start" font-weight="bold">sent too early</text>
+<text x="22.0" y="202.0" font-size="11" fill="#9a6a1c" text-anchor="start" font-weight="bold">interval too short:</text>
+<text x="572.0" y="232.0" font-size="11" fill="#5f6b76" text-anchor="start">time</text>
+<text x="320.0" y="261.4" font-size="12" fill="#5f6b76" text-anchor="middle">Reply 1 is still pending when request 2 goes out: replies overlap and timeouts pile</text>
+<text x="320.0" y="277.2" font-size="12" fill="#5f6b76" text-anchor="middle">up. Set the poll interval above the worst-case response time, not the typical one.</text>
+</svg>
