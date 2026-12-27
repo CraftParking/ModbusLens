@@ -108,6 +108,64 @@ class RegisterOverlapTests(unittest.TestCase):
         ]
         self.assertEqual(len(find_register_overlaps(rows)), 1)
 
+    def test_format_suffix_bit_fields_share_the_raw_register_without_warning(self):
+        rows = [
+            _row("Status", 10, value_format="U16"),
+            _row("Alarm A", 10, value_format="U16_BIT12_4"),
+            _row("Alarm B", 10, value_format="U16_BIT8_4"),
+        ]
+        self.assertEqual(find_register_overlaps(rows), [])
+
+    def test_duplicate_raw_registers_still_warn_with_format_suffix_bit_fields(self):
+        rows = [
+            _row("Status A", 10, value_format="U16"),
+            _row("Status B", 10, value_format="U16"),
+            _row("Alarm", 10, value_format="U16_BIT12_4"),
+        ]
+        self.assertEqual(len(find_register_overlaps(rows)), 1)
+
+    def test_distinct_byte_orders_of_one_raw_range_are_intentional(self):
+        rows = [
+            _row("ABCD", 10, count=2, value_format="U32"),
+            _row("CDAB", 10, count=2, value_format="U32_SWAP"),
+            _row("BADC", 10, count=2, value_format="U32_BSWAP"),
+            _row("DCBA", 10, count=2, value_format="U32_SWAP_BSWAP"),
+        ]
+        self.assertEqual(find_register_overlaps(rows), [])
+
+    def test_duplicate_byte_order_formats_still_warn(self):
+        rows = [
+            _row("A", 10, count=2, value_format="U32_BSWAP"),
+            _row("B", 10, count=2, value_format="U32_BSWAP"),
+        ]
+        self.assertEqual(len(find_register_overlaps(rows)), 1)
+
+    def test_byte_order_alternatives_do_not_hide_an_unrelated_overlap(self):
+        rows = [
+            _row("ABCD", 10, count=2, value_format="U32"),
+            _row("CDAB", 10, count=2, value_format="U32_SWAP"),
+            _row("Nested", 11, value_format="U16"),
+        ]
+        self.assertEqual(len(find_register_overlaps(rows)), 1)
+
+    def test_byte_order_format_width_is_used_for_partial_overlaps(self):
+        rows = [
+            _row("Wide", 10, count=2, value_format="U32_BSWAP"),
+            _row("Nested", 11, value_format="U16"),
+        ]
+        overlaps = find_register_overlaps(rows)
+        self.assertEqual(len(overlaps), 1)
+        self.assertEqual((overlaps[0]["start"], overlaps[0]["end"]), (10, 11))
+
+    def test_overlapping_order_alternative_groups_still_warn(self):
+        rows = [
+            _row("A ABCD", 10, count=2, value_format="U32"),
+            _row("A CDAB", 10, count=2, value_format="U32_SWAP"),
+            _row("B BADC", 11, count=2, value_format="U32_BSWAP"),
+            _row("B DCBA", 11, count=2, value_format="U32_SWAP_BSWAP"),
+        ]
+        self.assertEqual(len(find_register_overlaps(rows)), 1)
+
     def test_quoted_bit_field_caveat_does_not_suppress_duplicate_warning(self):
         rows = [
             _row("A", 10, Comment="Not a Bit field: bits 0..0"),
@@ -146,6 +204,27 @@ class RegisterOverlapTests(unittest.TestCase):
         self.assertEqual(len(profile["tags"]), 1)
         self.assertEqual(find_register_overlaps(profile["tags"], one_based=False, device="X1"), [])
 
+    def test_official_mbmap_examples_do_not_warn_for_implemented_formats(self):
+        import mbmap
+        directory = os.path.join(_ROOT, "tests", "fixtures", "mbmap", "official")
+        for filename in sorted(os.listdir(directory)):
+            if not filename.endswith(".mbmap.json"):
+                continue
+            with self.subTest(filename=filename):
+                with open(os.path.join(directory, filename), "rb") as source:
+                    profile, _skipped = mbmap.load_profile(source.read(), one_based=False)
+                self.assertEqual(
+                    find_register_overlaps(profile["tags"], one_based=False, device=profile["name"]),
+                    [],
+                )
+
+    def test_malformed_formats_do_not_crash_or_hide_duplicate_warnings(self):
+        rows = [
+            _row("A", 10, value_format="U16_NOT_A_FORMAT"),
+            _row("B", 10, value_format="U16_NOT_A_FORMAT"),
+        ]
+        self.assertEqual(len(find_register_overlaps(rows)), 1)
+
 
 class ImportConfirmationTests(unittest.TestCase):
     @classmethod
@@ -176,6 +255,29 @@ class ImportConfirmationTests(unittest.TestCase):
             dialog._on_apply_clicked()
         callback.assert_called_once()
         self.assertEqual(len(callback.call_args.args[0]), 2)
+
+    def test_apply_cancel_checks_included_scale_factor_dependencies(self):
+        from widgets import device_profiles as dp
+        from widgets.device_profiles import CreateProfileDialog
+        profile = {"name": "X1", "tags": [
+            _row("Value", 10, **{"Scale Factor": "Exponent"}),
+            _row("Exponent", 10),
+            _row("Other", 11),
+        ]}
+        callback = mock.Mock(return_value=set())
+        dialog = CreateProfileDialog(
+            {}, "", preset=profile, view_only=True, live_tag_names=set(),
+            input_style="", on_apply=callback,
+        )
+        for checkbox, tag in dialog._tag_checkboxes:
+            if tag["Tag Name"] in ("Exponent", "Other"):
+                checkbox.setChecked(False)
+        with mock.patch.object(dp, "confirm_register_overlaps", return_value=False) as confirm:
+            dialog._on_apply_clicked()
+        rows = confirm.call_args.args[1]
+        self.assertEqual({row["Tag Name"] for row in rows}, {"Value", "Exponent"})
+        callback.assert_not_called()
+        dialog.close()
 
     def test_download_cancel_does_not_save_or_disable_button(self):
         from widgets import device_profiles as dp

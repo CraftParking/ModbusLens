@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCharts import QChart, QChartView, QLineSeries, QValueAxis, QDateTimeAxis
 from PySide6.QtPrintSupport import QPrinter
 
-from modbus_meta import MULTI_WORD_FORMATS
+from modbus_meta import is_trend_value_format
 from gui.csv_sanitize import sanitize_csv_row
 from theme import CellCheckBox, apply_dropdown_delegate, get_colors
 from wheel_guard import install_wheel_guard
@@ -41,7 +41,6 @@ DEFAULT_PEN_COLORS = [
 # sense here -- Coil/Discrete Input and the Bool format are digital/on-off and are
 # intentionally left out (unlike the Tags tab, which supports both).
 TAG_TYPES = ["Holding Register", "Input Register"]
-VALUE_FORMATS = ["U16", "S16", *MULTI_WORD_FORMATS, "Hex"]
 
 
 class TrendPen:
@@ -1048,7 +1047,8 @@ class TrendWidget(QWidget):
         getter = getattr(self.parent_window, "_get_monitoring_tags", None)
         if getter is None:
             return []
-        return [tag for tag in getter() if tag["type"] in TAG_TYPES and tag["format"] in VALUE_FORMATS]
+        return [tag for tag in getter() if tag["type"] in TAG_TYPES
+                and is_trend_value_format(tag["format"])]
 
     def _sync_series(self):
         """Add/remove/restyle chart series so they match the current pen configuration."""

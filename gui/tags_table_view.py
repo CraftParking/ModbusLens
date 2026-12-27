@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
     QTableView,
 )
 
+from modbus_meta import MULTI_WORD_FORMATS
 from theme import apply_dropdown_delegate, cell_checkbox_rect, paint_cell_checkbox
 from wheel_guard import install_wheel_guard
 from widgets.tag_devices import ADD_DEVICE_SENTINEL, TAG_DEVICE_COLUMN, TAG_EXPRESSION_COLUMN
@@ -43,9 +44,8 @@ COLUMN_LABELS = [
 MODES = ["Read", "Write", "Calc"]
 TAG_TYPES = ["Coil", "Discrete Input", "Holding Register", "Input Register"]
 FORMATS = [
-    "Bool", "U16", "S16",
-    "U32", "S32", "F32", "U32_SWAP", "S32_SWAP", "F32_SWAP",
-    "U64", "S64", "F64", "U64_SWAP", "S64_SWAP", "F64_SWAP",
+    "Bool", "U16", "S16", "U16_BSWAP", "S16_BSWAP",
+    *MULTI_WORD_FORMATS,
     "Hex",
 ]
 
@@ -691,6 +691,9 @@ class TagCellDelegate(QStyledItemDelegate):
                 editor.setCurrentIndex(pos if pos >= 0 else 0)
             else:
                 pos = editor.findText(current if current is not None else "")
+                if column == 6 and pos < 0 and current:
+                    editor.addItem(str(current))
+                    pos = editor.count() - 1
                 editor.setCurrentIndex(pos if pos >= 0 else 0)
             editor.setStyleSheet(mw._get_input_style())
             theme_mode = getattr(mw, "_theme_mode", None)

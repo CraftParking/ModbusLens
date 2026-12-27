@@ -61,7 +61,10 @@ from widgets.traffic_indicator import TrafficIndicator
 from app_paths import resource_path, app_data_dir
 from log_format import format_log_html
 from gui.csv_sanitize import sanitize_csv_row, unsanitize_csv_row
-from modbus_meta import function_code_for, MULTI_WORD_FORMATS, format_word_width, raw_bit_pattern
+from modbus_meta import (
+    MULTI_WORD_FORMAT_WIDTHS, format_word_width, function_code_for, parse_value_format,
+    raw_bit_pattern, swap_register_bytes,
+)
 import theme
 
 __version__ = "2.4.0"
@@ -1422,19 +1425,24 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         """A Tag Name was committed. Returns False (and reverts) when the name is invalid;
         the strict identifier grammar only matters for a tag a Script actually references
         by bare name -- see _tag_name_used_in_script."""
-        if not self._tag_name_used_in_script(name):
-            return True
-        error = validate_tag_name(name)
-        if error:
-            QMessageBox.warning(self, "Invalid Tag Name", error)
-            try:
-                self._updating_tag_table = True
-                self.tag_store.update(self._tag_model.pos_of_row(row), tag_name="")
-                self._tag_model.refresh_cell(row, 0)
-                self._update_tag_name_column_width()
-            finally:
-                self._updating_tag_table = False
-            return False
+        if self._tag_name_used_in_script(name):
+            error = validate_tag_name(name)
+            if error:
+                QMessageBox.warning(self, "Invalid Tag Name", error)
+                try:
+                    self._updating_tag_table = True
+                    self.tag_store.update(self._tag_model.pos_of_row(row), tag_name="")
+                    self._tag_model.refresh_cell(row, 0)
+                    self._update_tag_name_column_width()
+                finally:
+                    self._updating_tag_table = False
+                return False
+        rec = self._tag_model.record(row)
+        old_key = (rec.device or "", rec.tag_name)
+        new_key = (rec.device or "", name)
+        if old_key != new_key:
+            self.monitoring_manager.tag_numbers.pop(old_key, None)
+            self.monitoring_manager.tag_raw_numbers.pop(old_key, None)
         return True
 
     def _tag_name_used_in_script(self, name):
@@ -1581,6 +1589,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         rec = self._tag_model.record(row)
         tag_type = rec.tag_type
         address = int(rec.address)
+        bit_field = parse_value_format(rec.value_format or "U16")[3]
 
         # Per device: two meters on one line legitimately share the same register map.
         device = self._row_device(row)
@@ -1591,6 +1600,9 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             if pos == my_pos or other.tag_type != tag_type or other.mode == "Calc":
                 continue
             if (other.device or active) != device:
+                continue
+            other_bit_field = parse_value_format(other.value_format or "U16")[3]
+            if bit_field is not None or other_bit_field is not None:
                 continue
             used.add(int(other.address))
 
@@ -1641,11 +1653,17 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             )
         pos_map = self._store_pos_map()
         store_positions = [pos_map[r] for r in selected_rows if r in pos_map]
+        store_position_set = set(store_positions)
+        removed_keys = {(rec.device or "", rec.tag_name) for pos, rec in enumerate(self.tag_store)
+                        if pos in store_position_set}
         selected_rows = sorted(selected_rows, reverse=True)
         for row in selected_rows:
             self._tag_model.remove_row(row)
             self.monitoring_manager.handle_row_removed(row)
         self.tag_store.remove_rows(store_positions)
+        for key in removed_keys:
+            self.monitoring_manager.tag_numbers.pop(key, None)
+            self.monitoring_manager.tag_raw_numbers.pop(key, None)
         # Removed rows' display state is gone with them; nothing left to un-highlight, but
         # the tracked set still holds now-meaningless indices -- drop them so a future
         # diff doesn't skip highlighting a row that reused a stale index.
@@ -2085,6 +2103,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             self.monitoring_manager.tag_groups.clear()
             self.monitoring_manager.group_header_rows.clear()
             self.monitoring_manager.tag_bits.clear()
+            self.monitoring_manager.tag_numbers.clear()
+            self.monitoring_manager.tag_raw_numbers.clear()
             # Also drop the bit-expansion tracking: tag_bit_rows/expanded_bit_tags
             # would keep pointing at now-nonexistent rows, which leaves drag-reorder
             # permanently disabled (_apply_tag_row_drag_movable) and makes a future
@@ -2242,7 +2262,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
     TAG_ROW_FIELDS = ['Tag Name', 'Group', 'Mode', 'Type', 'Address', 'Count', 'Format', 'Comment', 'Enabled',
                       'Scale Enabled', 'Scale Mode', 'Raw Min', 'Raw Max', 'Scaled Min',
-                      'Scaled Max', 'Factor', 'Value Type', 'Bit Names', 'Expression', 'Device', 'Unit ID']
+                      'Scaled Max', 'Factor', 'Scale Factor', 'Value Type', 'Bit Names', 'Expression', 'Device', 'Unit ID']
     # Per-installation, not part of a device *type* -- left out of saved Profiles.
     DEVICE_ROW_FIELDS = ('Device', 'Unit ID')
 
@@ -2271,6 +2291,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 'Scaled Min': scaling.get('scaled_min', '') if scaling else '',
                 'Scaled Max': scaling.get('scaled_max', '') if scaling else '',
                 'Factor': scaling.get('factor', '') if scaling else '',
+                'Scale Factor': scaling.get('scale_factor', '') if scaling else '',
                 'Value Type': scaling.get('value_type', '') if scaling else '',
                 'Bit Names': json.dumps(bit_names) if bit_names else '',
                 # Unit ID travels with the name so an import elsewhere can recreate the
@@ -2324,6 +2345,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         self.monitoring_manager.tag_bits.clear()
         self.monitoring_manager.tag_bit_rows.clear()
         self.monitoring_manager.expanded_bit_tags.clear()
+        self.monitoring_manager.tag_numbers.clear()
+        self.monitoring_manager.tag_raw_numbers.clear()
         self._bit_child_last_raw.clear()
         self.tag_store.clear()
 
@@ -2403,6 +2426,9 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                             'scaled_max': float(row.get('Scaled Max', 0) or 0),
                             'value_type': row.get('Value Type', '').strip() or 'Real',
                         }
+                    scale_factor = str(row.get('Scale Factor') or '').strip()
+                    if scale_factor:
+                        scaling['scale_factor'] = scale_factor
                 except (ValueError, TypeError) as e:
                     self._log(f"Skipping invalid scaling config on imported row: {e}")
                     continue
@@ -2516,6 +2542,9 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                             'scaled_max': float(row.get('Scaled Max', 0) or 0),
                             'value_type': row.get('Value Type', '').strip() or 'Real',
                         }
+                    scale_factor = str(row.get('Scale Factor') or '').strip()
+                    if scale_factor:
+                        scaling['scale_factor'] = scale_factor
                 except (ValueError, TypeError) as e:
                     self._log(f"Skipping invalid scaling config on imported row: {e}")
                     continue
@@ -3033,8 +3062,12 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             raise ValueError("write value is empty")
 
         value_format = (value_format or "U16").strip().upper()
-        swap_words = value_format.endswith("_SWAP")
-        base_format = value_format.replace("_SWAP", "")
+        base_format, swap_words, swap_bytes, bit_field = parse_value_format(value_format)
+        if bit_field is not None:
+            raise ValueError("bit-field writes are not supported; write the raw register instead")
+
+        def wire_word(word):
+            return swap_register_bytes([word])[0] if swap_bytes else word
 
         word_width = format_word_width(base_format)
         if register_count % word_width != 0:
@@ -3053,29 +3086,29 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 num = int(raw_hex, 16)
                 if num < 0 or num > 0xFFFF:
                     raise ValueError("HEX out of range (0x0000..0xFFFF)")
-                registers.append(num)
+                registers.append(wire_word(num))
                 continue
             if base_format == "S16":
                 num = int(token, 10)
                 if num < -32768 or num > 32767:
                     raise ValueError("S16 out of range (-32768..32767)")
-                registers.append(num & 0xFFFF)
+                registers.append(wire_word(num & 0xFFFF))
                 continue
             if base_format == "U16":
                 num = int(token, 10)
                 if num < 0 or num > 65535:
                     raise ValueError("U16 out of range (0..65535)")
-                registers.append(num & 0xFFFF)
+                registers.append(wire_word(num & 0xFFFF))
                 continue
             if base_format == "BOOL":
                 lowered = token.lower()
                 if lowered in ("1", "true", "on"):
-                    registers.append(1)
+                    registers.append(wire_word(1))
                 elif lowered in ("0", "false", "off"):
-                    registers.append(0)
+                    registers.append(wire_word(0))
                 elif all(ch in "01" for ch in token) and 1 <= len(token) <= 16:
                     # A full 16-bit pattern (e.g. 0000000000000101) sets individual bits directly
-                    registers.append(int(token, 2))
+                    registers.append(wire_word(int(token, 2)))
                 else:
                     raise ValueError("BOOL values must be 0/1, true/false, on/off, or a bit pattern like 0000000000000101")
                 continue
@@ -3109,6 +3142,8 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                 words = [(raw_int >> shift) & 0xFFFF for shift in range(bit_width - 16, -1, -16)]
                 if swap_words:
                     words.reverse()
+                if swap_bytes:
+                    words = swap_register_bytes(words)
                 registers.extend(words)
                 continue
 
@@ -3459,39 +3494,35 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
 
     def _decode_register_values(self, registers, value_format):
         value_format = (value_format or "U16").strip().upper()
+        base_format, swap_words, swap_bytes, bit_field = parse_value_format(value_format)
+        registers = [int(register) & 0xFFFF for register in registers]
+        if swap_bytes:
+            registers = swap_register_bytes(registers)
 
-        if value_format in ("HEX",):
-            return [f"0x{int(r) & 0xFFFF:04X}" for r in registers]
+        if base_format == "HEX":
+            return [f"0x{register:04X}" for register in registers]
 
-        if value_format in ("S16",):
-            values = []
-            for r in registers:
-                r = int(r) & 0xFFFF
-                values.append(r - 0x10000 if r & 0x8000 else r)
-            return values
-
-        if value_format in ("U16", "BOOL"):
-            if value_format == "BOOL":
-                # A register is a 16-bit word, not a single flag; show every bit (bit15..bit0)
-                # so the user can read individual status/alarm bits out of it.
-                return [format(int(r) & 0xFFFF, "016b") for r in registers]
-            return [int(r) & 0xFFFF for r in registers]
-
-        if value_format in MULTI_WORD_FORMATS:
-            swap_words = value_format.endswith("_SWAP")
-            base_format = value_format.replace("_SWAP", "")
+        if base_format == "S16":
+            values = [register - 0x10000 if register & 0x8000 else register
+                      for register in registers]
+        elif base_format in ("U16", "BOOL"):
+            if base_format == "BOOL":
+                values = [format(register, "016b") for register in registers]
+            else:
+                values = list(registers)
+        elif base_format in MULTI_WORD_FORMAT_WIDTHS:
             word_width = format_word_width(base_format)
             bit_width = word_width * 16
             if len(registers) % word_width != 0:
                 raise ValueError(f"{value_format} requires register count to be a multiple of {word_width}")
             values = []
             for i in range(0, len(registers), word_width):
-                words = [int(registers[i + j]) & 0xFFFF for j in range(word_width)]
+                words = registers[i:i + word_width]
                 if swap_words:
                     words.reverse()
                 raw_int = 0
-                for w in words:
-                    raw_int = (raw_int << 16) | w
+                for word in words:
+                    raw_int = (raw_int << 16) | word
                 if base_format.startswith("U"):
                     values.append(raw_int)
                 elif base_format.startswith("S"):
@@ -3501,14 +3532,16 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
                     struct_fmt = ">f" if base_format == "F32" else ">d"
                     value = struct.unpack(struct_fmt, raw_int.to_bytes(word_width * 2, "big"))[0]
                     if base_format == "F32":
-                        # A float32 only carries ~7 significant digits; without this, widening
-                        # it to a Python float displays artifacts like 226.02723693847656
-                        # (long enough to get clipped in the Tags table's Read Value column).
                         value = float(f"{value:.7g}")
                     values.append(value)
-            return values
+        else:
+            values = list(registers)
 
-        return [int(r) & 0xFFFF for r in registers]
+        if bit_field is not None:
+            offset, width = bit_field
+            mask = (1 << width) - 1
+            values = [(int(value) >> offset) & mask for value in values]
+        return values
 
     def _check_connection(self):
         """True when at least one device is connected (each tag then uses its own
@@ -4256,6 +4289,16 @@ class ScalingConfigDialog(QDialog):
         type_row.addWidget(self.value_type_combo)
         layout.addLayout(type_row)
 
+        scale_factor_row = QHBoxLayout()
+        scale_factor_row.addWidget(QLabel("Scale factor tag (optional):"))
+        self.scale_factor_input = QLineEdit(str(existing_scaling.get("scale_factor", "")))
+        self.scale_factor_input.setPlaceholderText("e.g. W_SF; engineering value uses raw × 10^exponent")
+        self.scale_factor_input.setToolTip(
+            "Optional name of another tag on the same device whose integer value is the power-of-ten exponent."
+        )
+        scale_factor_row.addWidget(self.scale_factor_input)
+        layout.addLayout(scale_factor_row)
+
         # Explicit item-paint delegate so popup text stays theme-colored.
         for combo in (self.mode_combo, self.value_type_combo):
             theme.apply_dropdown_delegate(combo, getattr(parent, "_theme_mode", "light"))
@@ -4289,21 +4332,26 @@ class ScalingConfigDialog(QDialog):
 
     def values(self):
         if self.mode_combo.currentIndex() == 1:
-            return {
+            result = {
                 "enabled": True,
                 "mode": "multiply",
                 "factor": self.factor_spin.value(),
                 "value_type": self.value_type_combo.currentText(),
             }
-        return {
-            "enabled": True,
-            "mode": "linear",
-            "raw_min": self.raw_min_spin.value(),
-            "raw_max": self.raw_max_spin.value(),
-            "scaled_min": self.scaled_min_spin.value(),
-            "scaled_max": self.scaled_max_spin.value(),
-            "value_type": self.value_type_combo.currentText(),
-        }
+        else:
+            result = {
+                "enabled": True,
+                "mode": "linear",
+                "raw_min": self.raw_min_spin.value(),
+                "raw_max": self.raw_max_spin.value(),
+                "scaled_min": self.scaled_min_spin.value(),
+                "scaled_max": self.scaled_max_spin.value(),
+                "value_type": self.value_type_combo.currentText(),
+            }
+        scale_factor = self.scale_factor_input.text().strip()
+        if scale_factor:
+            result["scale_factor"] = scale_factor
+        return result
 
 
 class BitViewDialog(QDialog):

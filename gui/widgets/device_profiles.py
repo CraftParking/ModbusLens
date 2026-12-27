@@ -911,8 +911,8 @@ class CreateProfileDialog(QDialog):
         that import) so status dots update in place and the user can adjust the
         selection and click Apply again for a second batch. Only Close ends the
         dialog."""
-        selected_tags = self.selected_tags()
         if self.on_apply is not None:
+            selected_tags = self.selected_tags_with_scale_factors()
             if not self._confirm_overlaps(selected_tags):
                 return
             new_live_names = self.on_apply(selected_tags)
@@ -967,6 +967,22 @@ class CreateProfileDialog(QDialog):
     def selected_tags(self):
         """The subset of available_tags whose checkbox is checked, in original order."""
         return [tag for checkbox, tag in self._tag_checkboxes if checkbox.isChecked()]
+
+    def selected_tags_with_scale_factors(self):
+        selected = self.selected_tags()
+        by_name = {str(tag.get("Tag Name") or ""): tag for tag in self.available_tags}
+        included = {str(tag.get("Tag Name") or "") for tag in selected}
+        index = 0
+        while index < len(selected):
+            scale_factor = str(selected[index].get("Scale Factor") or "").strip()
+            index += 1
+            if not scale_factor or scale_factor in included:
+                continue
+            dependency = by_name.get(scale_factor)
+            if dependency is not None:
+                selected.append(dependency)
+                included.add(scale_factor)
+        return selected
 
 
 class DeviceProfilesPanel(QWidget):
