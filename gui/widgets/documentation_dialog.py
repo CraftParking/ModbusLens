@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 from app_paths import resource_path
 
 _IMG_SRC_RE = re.compile(r'<img\s[^>]*src="([^"]+)"')
+_IMG_WIDTH_RE = re.compile(r'(<img\s[^>]*?)\s+width="(\d+)"')
 
 
 def _diagram_image(rel_src):
@@ -21,21 +22,13 @@ def _diagram_image(rel_src):
     website (docs/documentation.html is the reference copy of the same manual), so a
     figure is stored once in docs/assets/ and both surfaces show it. From a
     source checkout the file is found next to the repo's docs/ folder; from a PyInstaller
-    bundle the build scripts ship docs/assets/diagrams and docs/assets/screenshots into
-    the bundle (see build_exe.py
+    bundle the build scripts ship docs/assets/diagrams and the screenshots the manual
+    uses (the PNGs listed in DOC_SCREENSHOTS) into the bundle (see build_exe.py
     and build_appimage.py -- same resource_path pattern as assets/icon.ico). Returns
     None when the file is missing or invalid, in which case the viewer simply shows the
     img's alt text -- documentation stays readable, just not illustrated.
     """
     path = resource_path("docs", *rel_src.split("/"))
-    if path.suffix.lower() == ".png" and path.stem.endswith("-light"):
-        # Screenshots come in a light and a dark capture; show the one that matches the
-        # app's current theme (the page markup always names the light one).
-        app = QGuiApplication.instance()
-        if app is not None and app.palette().window().color().lightness() < 128:
-            dark = path.with_name(path.stem[:-len("-light")] + "-dark.png")
-            if dark.is_file():
-                path = dark
     if not path.is_file():
         return None
     if path.suffix.lower() != ".svg":
@@ -80,7 +73,7 @@ and wiring. Read these if Modbus concepts - not ModbusLens - are the puzzle. The
 plug in a cable but not that you have ever used a Modbus tool.</p>
 <p><b>The app guide</b> (the middle block) walks through ModbusLens one tab and dialog at a time:
 connecting, the Address Table, Tags, Profiles, Raw Data, Trend, Server, Script, Scanner and the
-diagnostic tools. Every window has a wireframe map with numbered callouts right after its
+diagnostic tools. Every window has a screenshot of the real application right after its
 introduction. Read these when you know what you want to do and need the clicks.</p>
 <p><b>Tutorials, how-to guides and appendices</b> (the final block) are task-shaped. Tutorials are
 end-to-end walkthroughs you can follow against the built-in simulator with no hardware. How-to
@@ -113,7 +106,7 @@ chapter, five hands-on tutorials, 58 short how-to guides, and twelve appendices 
 function codes, exception codes, addressing, data formats, serial reference, a catalog of every
 app message collected from the source, shortcuts, file formats, limits, resources and an
 alphabetical index). Every fact-stating chapter now carries numbered figures and tables; every
-tab guide opens with a wireframe map of the window.</p>
+tab guide opens with a screenshot of the real window.</p>
 <h3>Devices and connections</h3>
 <p>Per-device everything: every device keeps its own connection and Unit ID, and devices behind
 one gateway share one link. Select several devices in the top bar for Device Settings or
@@ -1596,8 +1589,8 @@ dialog, or with <b>Device Settings</b> on the top bar (Tools &gt; Device Setting
 same). Choose <b>Modbus TCP</b> or <b>Modbus Serial (RTU/ASCII)</b> under <b>Connection Type</b>,
 fill in the fields for that mode, and click <b>Save Settings</b>. A connected device can't be
 edited - disconnect it first.</p>
-<p align="center"><img src="assets/screenshots/connection-settings-light.png" alt="Connection Settings. The connection type selector at the top switches between the TCP and the serial pages; Polling and the minimum request gap live at the bottom of the serial page and apply per connection." width="800"></p>
-<p align="center"><i>Figure 32 - Connection Settings. The connection type selector at the top switches between the TCP and the serial pages; Polling and the minimum request gap live at the bottom of the serial page and apply per connection.</i></p>
+<p align="center"><img src="assets/connection-settings.png" alt="Connection Settings for a Modbus TCP device: the connection type at the top, the target IP address, port and Unit ID, the network interface, and the per-connection Polling group with the poll interval and the minimum gap between requests." width="800"></p>
+<p align="center"><i>Figure 32 - Connection Settings for a Modbus TCP device: the connection type at the top, the target IP address, port and Unit ID, the network interface, and the per-connection Polling group with the poll interval and the minimum gap between requests.</i></p>
 
 <h3>Adding a device</h3>
 <p><b>Add Device</b> (Overview, or the Tags tab) asks for a <b>Name</b> (required, unique - case
@@ -1608,8 +1601,6 @@ two different gateways is fine. Devices with identical connection settings autom
 one link - see <b>Overview</b>. A serial port can only carry one set of line settings, so a second
 device on a COM port that's already in use with different baud/parity/framing is refused.</p>
 
-<p align="center"><img src="assets/diagrams/fig-connection-settings-map.svg" alt="The Connection Settings dialog" width="640"></p>
-<p align="center"><i>Figure 33 - Wireframe of the Connection Settings dialog with callouts for connection type, TCP and serial groups and polling.</i></p>
 <h3>Modbus TCP (Target Device (TCP))</h3>
 <ul>
 <li><b>IP Address</b> - the target device, PLC, or gateway's Modbus TCP address.</li>
@@ -1732,11 +1723,9 @@ toggle the checkbox and compare. See <b>Troubleshooting</b> for more on diagnosi
 <p>A quick read/write grid for a contiguous range of one Modbus data type, similar to classic
 tools like ModScan. This is usually the fastest way to sanity-check a connection or probe an
 unfamiliar register map before setting up named Tags.</p>
-<p align="center"><img src="assets/screenshots/address-table-light.png" alt="The Address Table with the same five tags. Rows group by tag type and show the resolved addresses on the wire; this is the quickest way to sanity-check what a master will actually request." width="800"></p>
-<p align="center"><i>Figure 34 - The Address Table with the same five tags. Rows group by tag type and show the resolved addresses on the wire; this is the quickest way to sanity-check what a master will actually request.</i></p>
+<p align="center"><img src="assets/main_window.png" alt="The Address Table tab: range configuration (function, start address, count and display format), the live monitoring switch with its interval, and the status log above the live grid of addresses with decimal and hex values." width="800"></p>
+<p align="center"><i>Figure 33 - The Address Table tab: range configuration (function, start address, count and display format), the live monitoring switch with its interval, and the status log above the live grid of addresses with decimal and hex values.</i></p>
 
-<p align="center"><img src="assets/diagrams/fig-map-address-table.svg" alt="The Address Table tab at a glance" width="640"></p>
-<p align="center"><i>Figure 35 - Wireframe of the Address Table tab with callouts for range configuration, live grid and status log.</i></p>
 <h3>Device</h3>
 <p>With two or more devices, a <b>Device</b> dropdown ("Name (Unit N)") sits above the range
 settings - the table reads and writes that device only, independently of what the other tabs are
@@ -1819,11 +1808,9 @@ its own connection (Modbus TCP - IP, port, framing including RTU over TCP - or a
 its baud rate and framing) and its Unit ID. Devices with identical connection settings - several
 meters behind one gateway, or on one RS-485 port - automatically share one link, and are polled
 one at a time over it; a serial port can only carry one set of line settings.</p>
-<p align="center"><img src="assets/screenshots/main-window-light.png" alt="The main window on the Overview tab" width="800"></p>
-<p align="center"><i>Figure 36 - The main window on the Overview tab: connected to the built-in simulator (Sim PLC) with five tags being polled. The top bar carries Connect All, Disconnect All and Device Settings; the connection controls and live device strip fill the rest.</i></p>
+<p align="center"><img src="assets/overview.png" alt="The Overview tab with two devices, METER 1 and METER 2, online: the monitoring controls with the polling interval, and one card per device showing its live values and the Disconnect, Open Tags, Pin Values and Pause buttons." width="800"></p>
+<p align="center"><i>Figure 34 - The Overview tab with two devices, METER 1 and METER 2, online: the monitoring controls with the polling interval, and one card per device showing its live values and the Disconnect, Open Tags, Pin Values and Pause buttons.</i></p>
 
-<p align="center"><img src="assets/diagrams/fig-map-overview.svg" alt="The Overview tab at a glance" width="640"></p>
-<p align="center"><i>Figure 37 - Wireframe of the Overview tab with numbered callouts for device strip, monitoring controls and per-device actions.</i></p>
 <h3>Adding and removing devices</h3>
 <ul>
 <li><b>Add Device</b> - the device dialog: Name, Connection (<b>Connection Settings...</b> opens
@@ -1907,11 +1894,9 @@ the "N of M device(s) connected" count.</p>
 and watch or write them all at once - unlike the Address Table, which is one contiguous range.
 This is the tab you'll spend the most time in once you've mapped out a device: build the list
 once, then monitor it continuously.</p>
-<p align="center"><img src="assets/screenshots/tags-light.png" alt="The Tags tab polling five tags from the simulator. One row is one tag; Read Value" width="800"></p>
-<p align="center"><i>Figure 38 - The Tags tab polling five tags from the simulator. One row is one tag; Read Value, Raw (Hex) and Timestamp update every poll cycle, and the Interval box in the toolbar sets the cycle time.</i></p>
+<p align="center"><img src="assets/tag_address.png" alt="The Tags tab with tags in two groups, Control and Status. Each row holds the tag name, group, mode, type, address, count and format, and shows the live read value, the raw hex value and the timestamp; the monitoring controls and the interval sit above the table." width="800"></p>
+<p align="center"><i>Figure 35 - The Tags tab with tags in two groups, Control and Status. Each row holds the tag name, group, mode, type, address, count and format, and shows the live read value, the raw hex value and the timestamp; the monitoring controls and the interval sit above the table.</i></p>
 
-<p align="center"><img src="assets/diagrams/fig-map-tags.svg" alt="The Tags tab at a glance" width="640"></p>
-<p align="center"><i>Figure 39 - Wireframe of the Tags tab with callouts for monitoring controls, tags table and tag definition.</i></p>
 <h3>Adding tags</h3>
 <p><b>Add Tag</b> appends a new row (or inserts just below the selected row, so you're never stuck
 adding things only at the end). Once a list is built, drag a row's number in the left-hand gutter
@@ -2088,11 +2073,9 @@ Distinct from <b>File &gt; Save/Load Session</b>: a session also carries your de
 IP/port/serial settings and Unit IDs, a profile deliberately doesn't (its tags carry no Device or
 Unit ID), since the same device model gets reused across many different installations. The
 Overview's <b>Add from Profile...</b> creates a new device straight from a profile.</p>
-<p align="center"><img src="assets/screenshots/profiles-light.png" alt="The Profiles tab" width="800"></p>
-<p align="center"><i>Figure 40 - The Profiles tab: local saved profiles as cards, the community library, and the mbmap import used to turn a register map file into a working profile.</i></p>
+<p align="center"><img src="assets/profile.png" alt="The Profiles tab: the Local and Community switch, the profile cards (here one Danfoss IC2-Micro profile marked Community), and the Create New Profile, Edit, Delete, Share to Community and Refresh buttons." width="800"></p>
+<p align="center"><i>Figure 36 - The Profiles tab: the Local and Community switch, the profile cards (here one Danfoss IC2-Micro profile marked Community), and the Create New Profile, Edit, Delete, Share to Community and Refresh buttons.</i></p>
 
-<p align="center"><img src="assets/diagrams/fig-map-profiles.svg" alt="The Profiles tab at a glance" width="640"></p>
-<p align="center"><i>Figure 41 - Wireframe of the Profiles tab with callouts for the profile library and profile actions.</i></p>
 <h3>Local profiles</h3>
 <p><b>Create New Profile</b> opens a page-navigated dialog: <b>Profile Info</b> (Name,
 Manufacturer, Type, Author), a <b>Tags</b> page where you check which of your currently
@@ -2159,11 +2142,9 @@ of how a Tag or Address Table row happens to decode it. Useful when a decoded va
 and you want to see exactly what came back before ModbusLens interpreted it as U16, F32, or
 anything else, and for spotting a device that's responding but slow.
 <b>Ctrl+scroll wheel</b> over the table zooms its text size in and out.</p>
-<p align="center"><img src="assets/screenshots/raw-data-light.png" alt="The Raw Data tab logging every request and reply on the wire while the five tags are polled." width="800"></p>
-<p align="center"><i>Figure 42 - The Raw Data tab logging every request and reply on the wire while the five tags are polled.</i></p>
+<p align="center"><img src="assets/raw_data.png" alt="The Raw Data tab: a filterable log of every request and reply with time, operation, value, raw hex, TX and RX bytes, status and latency, and the Frame Viewer below it decoding the selected frame field by field." width="800"></p>
+<p align="center"><i>Figure 37 - The Raw Data tab: a filterable log of every request and reply with time, operation, value, raw hex, TX and RX bytes, status and latency, and the Frame Viewer below it decoding the selected frame field by field.</i></p>
 
-<p align="center"><img src="assets/diagrams/fig-map-raw-data.svg" alt="The Raw Data tab at a glance" width="640"></p>
-<p align="center"><i>Figure 43 - Wireframe of the Raw Data tab with callouts for the filter, frame log and buttons.</i></p>
 <h3>Columns</h3>
 <ul>
 <li><b>Time</b> and <b>Operation</b> - when it happened and what it was (which Tag, Address
@@ -2259,11 +2240,9 @@ of data.</p>
 reviewing history. Useful
 for spotting slow drift, verifying a control loop is actually responding, or capturing a transient
 you can't watch a numeric table fast enough to catch.</p>
-<p align="center"><img src="assets/screenshots/trend-light.png" alt="The Trend tab. Pens are added per page and each pen follows one tag; the toolbar starts and stops the sweep and the recording controls sit beside it." width="800"></p>
-<p align="center"><i>Figure 44 - The Trend tab. Pens are added per page and each pen follows one tag; the toolbar starts and stops the sweep and the recording controls sit beside it.</i></p>
+<p align="center"><img src="assets/trend.png" alt="The Trend tab with three pens, V1, V2 and V3 of METER 1: the trend controls and view range above, the live graph, and a table of each pen's current, minimum, maximum and average value." width="800"></p>
+<p align="center"><i>Figure 38 - The Trend tab with three pens, V1, V2 and V3 of METER 1: the trend controls and view range above, the live graph, and a table of each pen's current, minimum, maximum and average value.</i></p>
 
-<p align="center"><img src="assets/diagrams/fig-map-trend.svg" alt="The Trend tab at a glance" width="640"></p>
-<p align="center"><i>Figure 45 - Wireframe of the Trend tab with callouts for trend controls and the multi-pen graph.</i></p>
 <h3>Pages</h3>
 <p>The tabs above the graph are <b>pages</b>, each its own graph with its own 20 pens - e.g. one
 page per meter. <b>+</b> adds a page (up to 10); double-click a page tab, or right-click it, to
@@ -2353,11 +2332,9 @@ exactly what that tab is reading. <b>Troubleshooting</b> covers flat lines and E
 useful for testing your own SCADA/PLC program against a fake device, without needing real
 hardware on hand, or for validating a Script or Tag configuration before pointing it at
 production equipment.</p>
-<p align="center"><img src="assets/screenshots/server-light.png" alt="The Server tab running in Simulate mode on 127.0.0.1" width="800"></p>
-<p align="center"><i>Figure 46 - The Server tab running in Simulate mode on 127.0.0.1:5020. The devices it exposes and their Unit IDs are chosen in the toolbar; in Gateway mode the same tab forwards to a downstream serial device.</i></p>
+<p align="center"><img src="assets/server.png" alt="The Server tab running in Simulate mode and listening on 127.0.0.1:5020 (Unit 1). The Data Space View lists the register addresses and values the server holds; Gateway mode instead forwards requests to a downstream serial device." width="800"></p>
+<p align="center"><i>Figure 39 - The Server tab running in Simulate mode and listening on 127.0.0.1:5020 (Unit 1). The Data Space View lists the register addresses and values the server holds; Gateway mode instead forwards requests to a downstream serial device.</i></p>
 
-<p align="center"><img src="assets/diagrams/fig-map-server.svg" alt="The Server tab at a glance" width="640"></p>
-<p align="center"><i>Figure 47 - Wireframe of the Server tab with callouts for server configuration, gateway settings, data space view and gateway activity.</i></p>
 <h3>Starting the server</h3>
 <ol>
 <li>Pick the <b>Mode</b>: <b>Simulate</b> (default) or <b>Gateway</b> (see below).</li>
@@ -2433,11 +2410,9 @@ and <b>Troubleshooting</b> explains the "Server Already Running" message.</p>
 command language - not a general-purpose one, just enough to write values, wait, read them back,
 and repeat. It's meant for repeatable acceptance tests, burn-in sequences, and quick automated
 checks you'd otherwise click through by hand every time.</p>
-<p align="center"><img src="assets/screenshots/script-light.png" alt="The Script tab with the editor" width="800"></p>
-<p align="center"><i>Figure 48 - The Script tab with the editor, the Compile and Run controls and the log pane where each instruction reports its result.</i></p>
+<p align="center"><img src="assets/script-tab.png" alt="The Script tab: the editor with a pump-station demo script, the Compile, Run and Stop controls, the Variables and Assertion Results panels with a PASS or FAIL for each assertion, and the log pane." width="800"></p>
+<p align="center"><i>Figure 40 - The Script tab: the editor with a pump-station demo script, the Compile, Run and Stop controls, the Variables and Assertion Results panels with a PASS or FAIL for each assertion, and the log pane.</i></p>
 
-<p align="center"><img src="assets/diagrams/fig-map-scripting.svg" alt="The Script tab at a glance" width="640"></p>
-<p align="center"><i>Figure 49 - Wireframe of the Script tab with callouts for the editor, controls and console.</i></p>
 <h3>Commands</h3>
 <table cellspacing="6">
 <tr><td><code>WRITE COIL &lt;addr&gt; = ON|OFF</code></td><td>Write a coil.</td></tr>
@@ -2680,8 +2655,8 @@ common error messages mean.</p>
 yet. Works the same way over TCP or serial. With two or more devices, the <b>Device</b> dropdown
 picks which device to scan; the line next to it shows "Target: &lt;target&gt; (Unit N)", or that
 the device isn't connected yet.</p>
-<p align="center"><img src="assets/screenshots/scanner-light.png" alt="The Scanner tab ready to sweep a range. Results arrive as a color-coded grid" width="800"></p>
-<p align="center"><i>Figure 50 - The Scanner tab ready to sweep a range. Results arrive as a color-coded grid: green for answered, red for refused, grey for no response.</i></p>
+<p align="center"><img src="assets/scanner-grid.png" alt="The Scanner tab after a sweep of holding registers 1700 to 2000: a colour-coded grid with one cell per address. Green responded, red did not respond and yellow timed out, so the result is inconclusive." width="800"></p>
+<p align="center"><i>Figure 41 - The Scanner tab after a sweep of holding registers 1700 to 2000: a colour-coded grid with one cell per address. Green responded, red did not respond and yellow timed out, so the result is inconclusive.</i></p>
 
 <p>Pick a <b>Function</b> (Coils/Discrete Inputs/Holding/Input Registers; default Holding
 Registers), a <b>Start</b>/<b>End</b> address (raw 0-based offsets, 0-65535; default 0-999) and a
@@ -2727,8 +2702,6 @@ round-trip. If a scan seems to be missing an address you know exists, try a long
 <p>Don't know the serial connection parameters (baud rate, parity, stop bits) for a device in
 the first place? See <b>Serial Discovery</b>.</p>
 
-<p align="center"><img src="assets/diagrams/fig-map-scanner.svg" alt="The Scanner tab at a glance" width="640"></p>
-<p align="center"><i>Figure 51 - Wireframe of the Scanner tab with callouts for scan configuration, results and tag creation.</i></p>
 <h3>Create Tags From Scan</h3>
 <p>Once a scan finds responding addresses, <b>Create Tags...</b> opens a dialog listing the
 merged ranges found - check the ones you want and click <b>Create Tags</b> to generate one new
@@ -2762,8 +2735,8 @@ combinations against a COM port to find which one a serial device actually speak
 settings aren't documented. The same sweep is also available in <b>Diagnostics &gt; Find
 Devices</b> (Transport: Serial (Parameter Sweep)), which the <b>Find Devices...</b> button in a
 device's Connection Settings (Serial) opens.</p>
-<p align="center"><img src="assets/screenshots/serial-discovery-light.png" alt="Serial Discovery. It sweeps baud" width="800"></p>
-<p align="center"><i>Figure 52 - Serial Discovery. It sweeps baud, parity, stop-bit and Unit ID combinations against the chosen COM port and reports every combination the device answers.</i></p>
+<p align="center"><img src="assets/serial_discovery.png" alt="The Find Devices dialog in Serial (Parameter Sweep) mode. It tried the serial settings against the chosen COM port and lists the four combinations the device answered; Apply to Connection Settings copies the selected row." width="800"></p>
+<p align="center"><i>Figure 42 - The Find Devices dialog in Serial (Parameter Sweep) mode. It tried the serial settings against the chosen COM port and lists the four combinations the device answered; Apply to Connection Settings copies the selected row.</i></p>
 <p>Pick the <b>COM Port</b> and <b>Framing</b> (RTU/ASCII), a <b>Start</b>/<b>End Unit ID</b>
 range (0-255) to also try, and a <b>Per-trial timeout</b> (50-2000 ms, default 200), then
 <b>Start Scan</b>. It tries every combination of 8 common baud rates,
@@ -2794,8 +2767,6 @@ message rather than repeating the same failure for every remaining combination.<
 <p>Keep the Unit ID range narrow (it defaults to just 1) unless you actually need it wider -
 each additional Unit ID multiplies the total combination count by 48.</p>
 
-<p align="center"><img src="assets/diagrams/fig-serial-discovery-map.svg" alt="The Serial Discovery dialog: find what is on the wire" width="640"></p>
-<p align="center"><i>Figure 53 - Wireframe of the Serial Discovery dialog with scan setup, match list and apply button.</i></p>
 """),
 
     ("Diagnostic Functions", """
@@ -2806,8 +2777,8 @@ testing. With two or more devices, pick the <b>Device</b> at the top first. Then
 from the dropdown, fill in the couple of parameters it needs (most need none at all), and
 <b>Run</b>. The result - or "Failed: ..." with the device's error - shows in the box below and
 is also written to System Logs. Hex fields accept spaces, commas and <code>0x</code>.</p>
-<p align="center"><img src="assets/screenshots/diagnostic-functions-light.png" alt="The Modbus Diagnostic Functions dialog" width="800"></p>
-<p align="center"><i>Figure 54 - The Modbus Diagnostic Functions dialog: the serial-line diagnostic function codes (FC 07/08/11/12/17 and friends) with their sub-function selectors.</i></p>
+<p align="center"><img src="assets/diagnostic-functions.png" alt="The Diagnostic Functions dialog after running Loopback / Query Data (FC 08-00) with the message 1234 against Sim PLC: the Result box shows the bytes echoed back, 12 34." width="800"></p>
+<p align="center"><i>Figure 43 - The Diagnostic Functions dialog after running Loopback / Query Data (FC 08-00) with the message 1234 against Sim PLC: the Result box shows the bytes echoed back, 12 34.</i></p>
 <ul>
 <li><b>Read Exception Status (FC07)</b> - an 8-bit vendor-specific status byte, a lightweight
 "is anything wrong" poll some devices support without a full register read.</li>
@@ -2859,8 +2830,8 @@ interpretation" tool - no connection required, and no live Tag involved. Useful 
 raw value from somewhere (the Raw Data tab, a device's datasheet, a captured frame) and don't
 know how to interpret it, without creating a Tags-tab row and guessing a Format against a live
 device.</p>
-<p align="center"><img src="assets/screenshots/data-decoder-light.png" alt="The Data Decoder with the bytes of the float 12.5 entered. It shows every format and byte order side by side; the dialog is modeless" width="800"></p>
-<p align="center"><i>Figure 55 - The Data Decoder with the bytes of the float 12.5 entered. It shows every format and byte order side by side; the dialog is modeless, so it can stay open next to the Raw Data tab.</i></p>
+<p align="center"><img src="assets/data-decoder.png" alt="The Data Decoder with the bytes 41 48 00 00 entered in ABCD order. It shows the same bytes as every data type side by side, including F32 = 12.5; the dialog is modeless, so it can stay open next to the Raw Data tab." width="800"></p>
+<p align="center"><i>Figure 44 - The Data Decoder with the bytes 41 48 00 00 entered in ABCD order. It shows the same bytes as every data type side by side, including F32 = 12.5; the dialog is modeless, so it can stay open next to the Raw Data tab.</i></p>
 <p>Type or paste the raw hex bytes - spaces, commas, and <code>0x</code> prefixes are all fine
 (<code>41 48 00 00</code>, <code>0x41,0x48,0x00,0x00</code>, and <code>41480000</code> all work
 the same). The results table updates live as you type: <b>U16</b>, <b>S16</b>, <b>HEX</b>, and
@@ -2881,8 +2852,6 @@ sense for text or packed-decimal data the way it does for a number.</p>
 <p>It doesn't block the main window (like Find Devices and Serial Discovery) - it's meant to sit
 alongside the Raw Data tab or an external datasheet while you work.</p>
 
-<p align="center"><img src="assets/diagrams/fig-data-decoder-map.svg" alt="The Data Decoder (Decode Registers) dialog" width="640"></p>
-<p align="center"><i>Figure 56 - Wireframe of the Decode Registers dialog with hex input, byte order and interpretation table.</i></p>
 <h3>Related topics</h3>
 <p><b>Addressing In Depth</b> explains word order and why the same bytes read as different
 numbers; <b>Data Types and Byte Order</b> covers the theory behind each type; and <b>Raw
@@ -4365,6 +4334,19 @@ class DocumentationDialog(QDialog):
                 return True
         return super().eventFilter(obj, event)
 
+    def _fit_images(self, html):
+        """The page markup gives each figure a width (640 for diagrams, 800 for screenshots). Qt's
+        viewer never scales an image down to fit, so a figure wider than the viewer would be
+        clipped at the right edge: cap every width at what the viewer can show."""
+        available = self.viewer.viewport().width() - 28
+        if available < 300:                       # not laid out yet (first topic, before show)
+            available = max(300, self.width() - 240 - 60)
+
+        def cap(match):
+            width = int(match.group(2))
+            return '%s width="%d"' % (match.group(1), min(width, available))
+        return _IMG_WIDTH_RE.sub(cap, html)
+
     def _show_topic(self, row):
         if 0 <= row < len(DOCS):
             html = DOCS[row][1]
@@ -4377,7 +4359,7 @@ class DocumentationDialog(QDialog):
                 image = _diagram_image(src)
                 if image is not None:
                     doc.addResource(QTextDocument.ResourceType.ImageResource, QUrl(src), image)
-            self.viewer.setHtml(html)
+            self.viewer.setHtml(self._fit_images(html))
             if self._navigating_full_search:
                 # A full-search jump is what triggered this topic switch -- it'll position
                 # the selection/scroll itself right after, so don't let the single-topic

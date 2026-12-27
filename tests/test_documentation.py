@@ -177,17 +177,46 @@ class TestDocumentationSync(unittest.TestCase):
                 self.assertIsNone(re.search(r"<text[^>]*>\s*</text>", svg),
                                   "%s has an empty <text> label" % name)
 
-    def test_screenshots_are_sized_for_the_page_and_follow_the_theme(self):
-        from PySide6.QtGui import QGuiApplication
+    def test_screenshots_are_real_populated_captures_and_nothing_else_ships(self):
+        from app_paths import DOC_SCREENSHOTS
+        assets = os.path.join(_ROOT, "docs", "assets")
+        self.assertFalse(os.path.exists(os.path.join(assets, "screenshots")),
+                         "docs/assets/screenshots was removed: use the originals in docs/assets")
+        used = {os.path.basename(src) for _, _, body in self.articles
+                for src in re.findall(r'<img\s[^>]*src="(assets/[^"/]+\.png)"', body)}
+        self.assertEqual(used, set(DOC_SCREENSHOTS),
+                         "app_paths.DOC_SCREENSHOTS (bundled by the build scripts) must be exactly "
+                         "the PNGs the manual shows")
+        for name in used:
+            # an empty application window compresses to a few KB; a populated one is far larger
+            self.assertGreater(os.path.getsize(os.path.join(assets, name)), 30000,
+                               "%s looks like a blank capture" % name)
+
+    def test_screenshots_are_sized_for_the_page(self):
         from PySide6.QtWidgets import QApplication
         QApplication.instance() or QApplication([])
-        sys.path.insert(0, os.path.join(_ROOT, "gui"))
         from widgets.documentation_dialog import _diagram_image
-        image = _diagram_image("assets/screenshots/tags-light.png")
+        image = _diagram_image("assets/overview.png")
         self.assertIsNotNone(image)
         # the pages show screenshots at width="800" logical px: never wider than that
-        self.assertLessEqual(round(image.width() / image.devicePixelRatio()), 800)
-        self.assertGreaterEqual(round(image.width() / image.devicePixelRatio()), 790)
+        self.assertEqual(round(image.width() / image.devicePixelRatio()), 800)
+
+    def test_figures_are_capped_to_the_viewer_width(self):
+        from PySide6.QtWidgets import QApplication
+        QApplication.instance() or QApplication([])
+        from widgets.documentation_dialog import DocumentationDialog
+        dialog = DocumentationDialog()
+        dialog.resize(700, 600)
+        fitted = dialog._fit_images('<img src="assets/overview.png" alt="x" width="800"><img src="a.svg" width="200">')
+        widths = [int(w) for w in re.findall(r'width="(\d+)"', fitted)]
+        self.assertLess(widths[0], 800, "a screenshot wider than the viewer would be clipped")
+        self.assertLessEqual(widths[0], dialog.width())
+        self.assertEqual(widths[1], 200, "a figure that already fits is left alone")
+
+    def test_wireframe_window_maps_are_gone(self):
+        self.assertNotIn("wireframe", self.web.lower())
+        for name in os.listdir(DIAGRAMS_DIR):
+            self.assertNotRegex(name, r"-map\.svg$|^fig-map-", "drawn window map left behind: " + name)
 
     def test_page_and_bodies_are_balanced_html(self):
         _parse(self.web)

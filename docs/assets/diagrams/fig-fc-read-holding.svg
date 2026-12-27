@@ -1,26 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="250" viewBox="0 0 640 250" font-family="sans-serif">
-<rect x="1" y="1" width="638" height="248" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
-<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">FC 03 Read Holding Registers: request and reply layout</text>
-<text x="20" y="52" font-size="12" fill="#33475b" text-anchor="start" font-weight="bold">Request: unit id + function + 4 payload bytes</text>
-<rect x="20" y="64" width="68" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="54" y="78" font-size="10" fill="#666666" text-anchor="middle">unit</text>
-<rect x="90" y="64" width="68" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="124" y="78" font-size="10" fill="#666666" text-anchor="middle">func</text>
-<rect x="160" y="64" width="68" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="194" y="78" font-size="10" fill="#666666" text-anchor="middle">first register</text>
-<rect x="230" y="64" width="68" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="264" y="78" font-size="10" fill="#666666" text-anchor="middle">how many</text>
-<text x="20" y="134" font-size="12" fill="#33475b" text-anchor="start" font-weight="bold">Reply: byte count, then 2 bytes per register</text>
-<rect x="20" y="148" width="74" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="57" y="162" font-size="10" fill="#666666" text-anchor="middle">unit</text>
-<rect x="96" y="148" width="74" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="133" y="162" font-size="10" fill="#666666" text-anchor="middle">func</text>
-<rect x="172" y="148" width="74" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="209" y="162" font-size="10" fill="#666666" text-anchor="middle">N bytes</text>
-<rect x="248" y="148" width="74" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="285" y="162" font-size="10" fill="#666666" text-anchor="middle">reg 100</text>
-<rect x="324" y="148" width="74" height="40" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="361" y="162" font-size="10" fill="#666666" text-anchor="middle">reg 101</text>
-<text x="20" y="218" font-size="11" fill="#666666" text-anchor="start">Max 125 registers per read. An exception instead of data looks like unit 83 02 ... -</text>
-<text x="20" y="234" font-size="11" fill="#666666" text-anchor="start">function OR'd with 0x80, then an exception code (here 02 = illegal data address).</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="267" viewBox="0 0 640 267" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="265" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="22.0" y="77.2" width="33.7" height="42.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="59.7" y="77.2" width="35.8" height="42.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="99.5" y="77.2" width="110.0" height="42.4" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="213.5" y="77.2" width="110.0" height="42.4" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="22.0" y="156.7" width="33.7" height="42.4" rx="5" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.2"/>
+<rect x="59.7" y="156.7" width="35.8" height="42.4" rx="5" fill="#e9f3ec" stroke="#3a7648" stroke-width="1.2"/>
+<rect x="99.5" y="156.7" width="68.5" height="42.4" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="172.1" y="156.7" width="56.1" height="42.4" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<rect x="232.2" y="156.7" width="58.7" height="42.4" rx="5" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.2"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">FC 03 Read Holding Registers: request and reply layout</text>
+<text x="22.0" y="66.3" font-size="13" fill="#33475b" text-anchor="start" font-weight="bold">Request: unit id + function + 4 payload bytes</text>
+<text x="38.9" y="92.7" font-size="10.0" fill="#5f6b76" text-anchor="middle">unit</text>
+<text x="38.9" y="108.7" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">05</text>
+<text x="77.6" y="92.7" font-size="10.0" fill="#5f6b76" text-anchor="middle">func</text>
+<text x="77.6" y="108.7" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">03</text>
+<text x="154.5" y="92.7" font-size="10.0" fill="#5f6b76" text-anchor="middle">first register</text>
+<text x="154.5" y="108.7" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00 64</text>
+<text x="268.5" y="92.7" font-size="10.0" fill="#5f6b76" text-anchor="middle">how many</text>
+<text x="268.5" y="108.7" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">00 02</text>
+<text x="22.0" y="145.9" font-size="13" fill="#33475b" text-anchor="start" font-weight="bold">Reply: byte count, then 2 bytes per register</text>
+<text x="38.9" y="172.2" font-size="10.0" fill="#5f6b76" text-anchor="middle">unit</text>
+<text x="38.9" y="188.2" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">05</text>
+<text x="77.6" y="172.2" font-size="10.0" fill="#5f6b76" text-anchor="middle">func</text>
+<text x="77.6" y="188.2" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">03</text>
+<text x="133.8" y="172.2" font-size="10.0" fill="#5f6b76" text-anchor="middle">byte count</text>
+<text x="133.8" y="188.2" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">04</text>
+<text x="200.1" y="172.2" font-size="10.0" fill="#5f6b76" text-anchor="middle">reg 100</text>
+<text x="200.1" y="188.2" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">01 F4</text>
+<text x="261.5" y="172.2" font-size="10.0" fill="#5f6b76" text-anchor="middle">reg 101</text>
+<text x="261.5" y="188.2" font-size="13.0" fill="#33475b" text-anchor="middle" font-weight="bold">02 BC</text>
+<text x="22.0" y="224.4" font-size="12" fill="#5f6b76" text-anchor="start">Max 125 registers per read. An exception instead of data looks like 05 83 02 - the</text>
+<text x="22.0" y="240.3" font-size="12" fill="#5f6b76" text-anchor="start">function OR&#x27;d with 0x80, then an exception code (here 02 = illegal data address).</text>
 </svg>

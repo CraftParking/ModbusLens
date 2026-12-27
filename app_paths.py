@@ -5,6 +5,25 @@ import sys
 from pathlib import Path
 
 
+# Screenshots the in-app manual shows (docs/assets/<name>); the build scripts bundle exactly these
+# and tests/test_documentation.py checks the list against the manual.
+DOC_SCREENSHOTS = (
+    "connection-settings.png",
+    "data-decoder.png",
+    "diagnostic-functions.png",
+    "main_window.png",
+    "overview.png",
+    "profile.png",
+    "raw_data.png",
+    "scanner-grid.png",
+    "script-tab.png",
+    "serial_discovery.png",
+    "server.png",
+    "tag_address.png",
+    "trend.png",
+)
+
+
 def resource_path(*parts: str) -> Path:
     """Return a path that works both from source and from a PyInstaller bundle."""
     base_dir = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))

@@ -48,6 +48,7 @@ DOCS_DIR = os.path.join(_ROOT, "docs")
 MAX_IMG_PX = 640   # A4 content width at ~96 dpi with 20 mm side margins
 MAX_SHOT_PX = 800  # screenshots keep a bit more detail than the display width
 MAX_PDF_MB = 5.0
+MAX_IMG_H = 700     # tallest figure on a page (the printable band is about 960 px)
 
 
 def _load_docs():
@@ -80,7 +81,9 @@ def _svg_to_png(path, tmpdir, counter):
 
 def _prepare_html(html, tmpdir, counter):
     def sub(match):
-        src = match.group(2)
+        # match is the whole <img ...> tag (attribute values may contain ">"), so the width and
+        # height that come after src are rewritten as well
+        src = re.search(r'src="([^"]+)"', match.group(0)).group(1)
         path = os.path.join(DOCS_DIR, src)
         if not os.path.isfile(path):
             return match.group(0)
@@ -100,16 +103,29 @@ def _prepare_html(html, tmpdir, counter):
                     image = image.convertToFormat(QImage.Format_RGB32)
                 if image.width() > MAX_SHOT_PX:
                     image = image.scaledToWidth(MAX_SHOT_PX, Qt.SmoothTransformation)
-                flat = os.path.join(tmpdir, "img-%03d.png" % (counter[0] + 1))
+                counter[0] += 1          # every image gets its own file: chapters are laid out later
+                flat = os.path.join(tmpdir, "img-%03d.png" % counter[0])
+                image.setDotsPerMeterX(3780)     # one density for every picture (96 dpi), whatever the source says
+                image.setDotsPerMeterY(3780)
                 if image.save(flat, "PNG"):
                     out = match.group(0).replace(src, flat)
                 else:
                     out = match.group(0).replace(src, path)
             else:
                 out = match.group(0).replace(src, path)
-        # A4 content width fits 640 px; clamp the large screenshot widths.
-        return re.sub(r'width="\d{3,}"', 'width="%d"' % MAX_IMG_PX, out)
-    return re.sub(r'(<img\s[^>]*src=")([^"]+)(")', sub, html)
+        # A4 content width fits 640 px: show every picture at most that wide and at most one
+        # page-fraction tall, with both sizes given so the page layout never has to guess.
+        shown = re.search(r'src="([^"]+)"', out).group(1)
+        probe = QImage(shown)
+        width, height = MAX_IMG_PX, None
+        if not probe.isNull() and probe.width():
+            height = probe.height() * width / probe.width()
+            if height > MAX_IMG_H:                      # tall dialogs: shrink to fit one page
+                width, height = width * MAX_IMG_H / height, MAX_IMG_H
+        out = re.sub(r'\s(width|height)="\d+"', '', out)
+        dims = ' width="%d"' % width + (' height="%d"' % height if height else '')
+        return out.replace('<img ', '<img' + dims + ' ', 1)
+    return re.sub(r'<img\s(?:[^>"]|"[^"]*")*>', sub, html)
 
 
 def _new_doc(page_size, stylesheet, base_url):

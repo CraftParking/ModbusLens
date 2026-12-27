@@ -19,6 +19,8 @@ import os
 
 import PyInstaller.__main__
 
+from app_paths import DOC_SCREENSHOTS
+
 # Shared by both build forms -- only the packaging mode itself (--onefile/--onedir)
 # and onefile's --runtime-tmpdir differ, added by each build function below.
 COMMON_ARGS = [
@@ -38,7 +40,7 @@ COMMON_ARGS = [
         # (documentation_dialog._diagram_image -> app_paths.resource_path, which resolves
         # under _MEIPASS). Only the diagrams and screenshots ship, not the whole docs/ website.
         f'--add-data=docs/assets/diagrams{os.pathsep}docs/assets/diagrams',
-        f'--add-data=docs/assets/screenshots{os.pathsep}docs/assets/screenshots',
+        *[f'--add-data=docs/assets/{name}{os.pathsep}docs/assets' for name in DOC_SCREENSHOTS],
         # Walk every module under gui/ at analysis time (not just the ones explicitly
         # listed below) so PyInstaller actually opens files like log_format.py/theme.py/
         # register_scanner.py and bundles THEIR imports too (e.g. log_format.py's plain

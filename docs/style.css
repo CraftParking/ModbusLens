@@ -751,6 +751,11 @@ section h2 {
   color: var(--muted);
 }
 
+.doc-section img {
+  max-width: 100%;
+  height: auto;
+}
+
 /* ---------------- Screenshots ---------------- */
 
 .shot-preview {

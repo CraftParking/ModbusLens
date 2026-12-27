@@ -42,6 +42,8 @@ from pathlib import Path
 
 import PyInstaller.__main__
 
+from app_paths import DOC_SCREENSHOTS
+
 ROOT = Path(__file__).resolve().parent
 DIST_DIR = ROOT / "dist"
 PYINSTALLER_OUTPUT = DIST_DIR / "ModbusLens"
@@ -69,7 +71,7 @@ PYINSTALLER_ARGS = [
     # In-app documentation figures (documentation_dialog._diagram_image loads them from
     # under _MEIPASS); only the diagrams and screenshots ship, not the whole docs/ website.
     f'--add-data=docs/assets/diagrams{os.pathsep}docs/assets/diagrams',
-    f'--add-data=docs/assets/screenshots{os.pathsep}docs/assets/screenshots',
+    *[f'--add-data=docs/assets/{name}{os.pathsep}docs/assets' for name in DOC_SCREENSHOTS],
     f'--add-data=gui{os.pathsep}gui',
     '--collect-submodules=gui',
     '--hidden-import=pymodbus',

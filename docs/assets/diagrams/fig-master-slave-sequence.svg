@@ -1,30 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" font-family="sans-serif">
-<rect x="1" y="1" width="638" height="298" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
-<text x="320" y="28" font-size="14" fill="#33475b" text-anchor="middle" font-weight="bold">Master / slave: one asks, one answers, and broadcast gets no reply</text>
-<rect x="30" y="120" width="120" height="60" rx="4" fill="#eef3f9" stroke="#5b83ad" stroke-width="2"/>
-<text x="90" y="145" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold">Master</text>
-<text x="90" y="163" font-size="10" fill="#666666" text-anchor="middle">(ModbusLens)</text>
-<rect x="420" y="40" width="150" height="50" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="495" y="60" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold">Slave 1</text>
-<text x="495" y="78" font-size="10" fill="#666666" text-anchor="middle">(one device)</text>
-<rect x="420" y="130" width="150" height="50" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="495" y="150" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold">Slave 2</text>
-<text x="495" y="168" font-size="10" fill="#666666" text-anchor="middle">(one device)</text>
-<rect x="420" y="220" width="150" height="50" rx="4" fill="#ffffff" stroke="#8aa4c4" stroke-width="1"/>
-<text x="495" y="240" font-size="12" fill="#33475b" text-anchor="middle" font-weight="bold">Slave 3</text>
-<text x="495" y="258" font-size="10" fill="#666666" text-anchor="middle">(one device)</text>
-<line x1="150" y1="140" x2="418" y2="68" stroke="#5b83ad" stroke-width="1.5"/>
-<line x1="418" y1="68" x2="425" y2="70" stroke="#5b83ad" stroke-width="1.5"/>
-<line x1="418" y1="68" x2="423" y2="62" stroke="#5b83ad" stroke-width="1.5"/>
-<text x="284" y="92" font-size="11" fill="#5b83ad" text-anchor="middle">request: slave 1, read HR 0-9</text>
-<line x1="418" y1="80" x2="152" y2="152" stroke="#3f7d4e" stroke-width="1.5"/>
-<line x1="152" y1="152" x2="144" y2="149" stroke="#3f7d4e" stroke-width="1.5"/>
-<line x1="152" y1="152" x2="146" y2="157" stroke="#3f7d4e" stroke-width="1.5"/>
-<text x="284" y="132" font-size="11" fill="#3f7d4e" text-anchor="middle">reply: 10 registers of data</text>
-<line x1="150" y1="165" x2="418" y2="242" stroke="#b07d2b" stroke-width="1.5" stroke-dasharray="5,4"/>
-<line x1="418" y1="242" x2="423" y2="247" stroke="#b07d2b" stroke-width="1.5"/>
-<line x1="418" y1="242" x2="425" y2="239" stroke="#b07d2b" stroke-width="1.5"/>
-<text x="280" y="222" font-size="11" fill="#b07d2b" text-anchor="middle">broadcast (slave 0): every device acts,</text>
-<text x="280" y="238" font-size="11" fill="#b07d2b" text-anchor="middle">nobody replies</text>
-<text x="320" y="288" font-size="11" fill="#666666" text-anchor="middle">Only the master starts a conversation - slaves wait to be asked. Slave address 0 means "everyone".</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="350" viewBox="0 0 640 350" font-family="sans-serif">
+<rect x="1" y="1" width="638" height="348" rx="8" fill="#f7f7f7" stroke="#cccccc"/>
+<rect x="34.0" y="54.0" width="104.0" height="47.7" rx="6" fill="#edf2f9" stroke="#4f77a3" stroke-width="1.4"/>
+<rect x="240.0" y="54.0" width="84.0" height="33.2" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<rect x="370.0" y="54.0" width="84.0" height="33.2" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<rect x="498.0" y="54.0" width="84.0" height="33.2" rx="6" fill="#ffffff" stroke="#8aa4c4" stroke-width="1.4"/>
+<polyline points="86.0,101.7 86.0,297.7" fill="none" stroke="#b9c3cf" stroke-width="1.2" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="282.0,87.2 282.0,297.7" fill="none" stroke="#b9c3cf" stroke-width="1.2" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="412.0,87.2 412.0,297.7" fill="none" stroke="#b9c3cf" stroke-width="1.2" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="540.0,87.2 540.0,297.7" fill="none" stroke="#b9c3cf" stroke-width="1.2" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="88.0,139.7 273.0,139.7" fill="none" stroke="#4f77a3" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><polygon points="280.0,139.7 272.0,143.3 272.0,136.1" fill="#4f77a3"/>
+<polyline points="280.0,191.7 95.0,191.7" fill="none" stroke="#3a7648" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><polygon points="88.0,191.7 96.0,188.1 96.0,195.3" fill="#3a7648"/>
+<polyline points="88.0,271.7 531.0,271.7" fill="none" stroke="#9a6a1c" stroke-width="1.8" stroke-dasharray="6 4" stroke-linejoin="round" stroke-linecap="round"/><polygon points="538.0,271.7 530.0,275.3 530.0,268.1" fill="#9a6a1c"/>
+<text x="320.0" y="31.0" font-size="15" fill="#33475b" text-anchor="middle" font-weight="bold">Master / slave: one asks, one answers, and a broadcast gets no reply</text>
+<text x="86.0" y="74.3" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">Master</text>
+<text x="86.0" y="89.6" font-size="11" fill="#5f6b76" text-anchor="middle">ModbusLens</text>
+<text x="282.0" y="74.3" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">Slave 1</text>
+<text x="412.0" y="74.3" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">Slave 2</text>
+<text x="540.0" y="74.3" font-size="13" fill="#33475b" text-anchor="middle" font-weight="bold">Slave 3</text>
+<text x="184.0" y="132.7" font-size="11" fill="#4f77a3" text-anchor="middle" font-weight="bold">request: slave 1, read HR 0-9</text>
+<text x="184.0" y="184.7" font-size="11" fill="#3a7648" text-anchor="middle" font-weight="bold">reply: 10 registers of data</text>
+<text x="184.0" y="250.7" font-size="11" fill="#9a6a1c" text-anchor="middle" font-weight="bold">broadcast to address 0:</text>
+<text x="184.0" y="264.7" font-size="11" fill="#9a6a1c" text-anchor="middle" font-weight="bold">all slaves act, none reply</text>
+<text x="320.0" y="323.1" font-size="12" fill="#5f6b76" text-anchor="middle">Only the master starts a conversation - slaves wait to be asked. Address 0 means everyone.</text>
 </svg>
