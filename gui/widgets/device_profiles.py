@@ -1932,6 +1932,9 @@ class DeviceProfilesPanel(QWidget):
             "tags": dialog.selected_tags(),
             "address_table": profile.get("address_table"),
         }
+        # Editing keeps where an mbmap profile came from: its datasheet list and badge.
+        if profile.get("source") == "mbmap":
+            data.update({k: profile[k] for k in ("source", "source_file", "mbmap") if k in profile})
         try:
             with open(new_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)

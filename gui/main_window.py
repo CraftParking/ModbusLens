@@ -3813,8 +3813,35 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
         if not isinstance(data, dict) or "version" not in data:
             QMessageBox.warning(self, "Invalid Session File", "This doesn't look like a ModbusLens session file.")
             return
+        devices = data.get("devices") or []
+        tags = data.get("tags") or []
+        if (not isinstance(devices, list) or not all(isinstance(device, dict) for device in devices)
+                or not isinstance(tags, list) or not all(isinstance(tag, dict) for tag in tags)):
+            QMessageBox.critical(
+                self, "Load Session Failed",
+                "Could not apply session file: 'devices' and 'tags' must be lists of objects.",
+            )
+            return
 
-        self._apply_session_data(data)
+        previous_data = self._build_session_data()
+        try:
+            self._apply_session_data(data)
+        except Exception as e:
+            try:
+                self._apply_session_data(previous_data)
+            except Exception as rollback_error:
+                QMessageBox.critical(
+                    self, "Load Session Failed",
+                    f"Could not apply session file: {e}\n\n"
+                    f"The previous session could not be restored: {rollback_error}",
+                )
+            else:
+                QMessageBox.critical(
+                    self, "Load Session Failed",
+                    f"Could not apply session file: {e}\n\n"
+                    "The previous session settings were restored.",
+                )
+            return
         self._log(f"Loaded session from {file_path}")
         QMessageBox.information(
             self, "Load Session",

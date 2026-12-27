@@ -461,12 +461,24 @@ def _parse_read_args(rest):
     return {"type": data_type, "address": address}
 
 
+_CONDITION_OPERATOR_RE = re.compile(
+    r'"(?:[^"\\]|\\.)*"|\[[^\]\n]+\]\.[A-Za-z_][A-Za-z0-9_]*|==|!=|>=|<=|>|<'
+)
+
+
+def _find_condition_operator(text):
+    for match in _CONDITION_OPERATOR_RE.finditer(text):
+        if match.group() in COMPARATORS:
+            return match
+    return None
+
+
 def _parse_condition(text):
     """Parse '<expr> <op> <expr>', shared by IF...THEN and REPEAT UNTIL."""
-    op_match = re.search(r"(==|!=|>=|<=|>|<)", text)
+    op_match = _find_condition_operator(text)
     if not op_match:
         raise ScriptError(f"invalid condition (missing comparison operator): {text}")
-    op = op_match.group(1)
+    op = op_match.group()
     left_expr = parse_expression(text[:op_match.start()])
     right_expr = parse_expression(text[op_match.end():])
     return {"left": left_expr, "op": op, "right": right_expr}

@@ -6,6 +6,7 @@ per poll tick from _poll_pens); replay renders entirely inside this window's own
 so a loaded recording can never appear in -- or be mistaken for -- the live Trend view.
 """
 import json
+import math
 import os
 import time
 from datetime import datetime
@@ -24,6 +25,16 @@ FILE_VERSION = 1
 FILE_FILTER = "ModbusLens Trend Recording (*.mltrend)"
 REPLAY_SPEEDS = [("1x", 1.0), ("2x", 2.0), ("4x", 4.0), ("8x", 8.0)]
 REPLAY_TICK_MS = 100  # how often the replay driver advances its virtual clock
+MAX_REPLAY_MS = 2**31 - 1
+
+
+def _is_finite_number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
 
 
 class TrendRecording:
@@ -63,21 +74,44 @@ class TrendRecording:
         # valid-JSON file must fail HERE as ValueError, not later as AttributeError.
         if not isinstance(data, dict):
             raise ValueError("not a ModbusLens trend recording (root is not a JSON object)")
+        recorded_at = data.get("recorded_at")
+        if recorded_at is not None and not isinstance(recorded_at, str):
+            raise ValueError("malformed recording: 'recorded_at' must be a string")
         pens = data.get("pens", [])
         if not isinstance(pens, list) or not all(isinstance(p, dict) for p in pens):
             raise ValueError("malformed recording: 'pens' must be a list of objects")
+        slots = set()
+        for pen in pens:
+            slot = pen.get("slot")
+            if isinstance(slot, bool) or not isinstance(slot, int) or slot < 0 or slot in slots:
+                raise ValueError("malformed recording: pen slots must be unique non-negative integers")
+            if not isinstance(pen.get("name"), str) or not isinstance(pen.get("color"), str):
+                raise ValueError("malformed recording: each pen needs a string name and color")
+            if pen.get("label") is not None and not isinstance(pen.get("label"), str):
+                raise ValueError("malformed recording: pen labels must be strings")
+            slots.add(slot)
         ticks = data.get("ticks", [])
-        if not isinstance(ticks, list) or not all(
-            isinstance(tick, dict)
-            and isinstance(tick.get("t"), (int, float))
-            and isinstance(tick.get("v"), dict)
-            for tick in ticks
-        ):
-            raise ValueError("malformed recording: 'ticks' must be a list of {t, v} objects")
+        if not isinstance(ticks, list) or not all(isinstance(tick, dict) for tick in ticks):
+            raise ValueError("malformed recording: 'ticks' must be a list of objects")
+        previous_t = 0
+        for tick in ticks:
+            t = tick.get("t")
+            values = tick.get("v")
+            if (not _is_finite_number(t) or not 0 <= t <= MAX_REPLAY_MS
+                    or t < previous_t or not isinstance(values, dict)):
+                raise ValueError("malformed recording: invalid tick timestamp or values")
+            previous_t = t
+            for slot, value in values.items():
+                try:
+                    slot_id = int(slot)
+                except (TypeError, ValueError, OverflowError):
+                    raise ValueError("malformed recording: invalid tick pen slot") from None
+                if slot_id not in slots or not _is_finite_number(value):
+                    raise ValueError("malformed recording: invalid tick pen slot or sample value")
         return TrendRecording(
             pens=pens,
             interval_ms=data.get("interval_ms", 1000),
-            recorded_at=data.get("recorded_at"),
+            recorded_at=recorded_at,
             ticks=ticks,
         )
 
@@ -466,7 +500,7 @@ class TrendRecordingWindow(QDialog):
             self._set_y_range(y_min, y_max)
 
         window_start = QDateTime.fromMSecsSinceEpoch(self._replay_base_epoch_ms)
-        window_end = QDateTime.fromMSecsSinceEpoch(self._replay_base_epoch_ms + max(self._replay_last_t, 1000))
+        window_end = QDateTime.fromMSecsSinceEpoch(int(self._replay_base_epoch_ms + max(self._replay_last_t, 1000)))
         self.axis_x.setRange(window_start, window_end)
 
         self._updating_scrub = True
