@@ -6,6 +6,7 @@ import time
 from PySide6.QtWidgets import QMessageBox
 
 from modbus_meta import function_code_for
+from gui.csv_sanitize import sanitize_csv_row
 
 from .poll_worker import TagPollWorker
 from .write_poll_worker import WriteTagPollWorker
@@ -99,8 +100,8 @@ class MonitoringManager:
     def _log_row(self, tag, timestamp, value_text, raw_hex):
         if not self._log_writer:
             return
-        self._log_writer.writerow([timestamp, tag["name"], tag["mode"], tag["type"], tag["address"], value_text, raw_hex,
-                                    tag.get("device", "")])
+        self._log_writer.writerow(sanitize_csv_row([timestamp, tag["name"], tag["mode"], tag["type"], tag["address"], value_text, raw_hex,
+                                    tag.get("device", "")]))
         self._log_file.flush()
 
     def handle_row_inserted(self, row):

@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt, QTimer
 from theme import apply_dropdown_delegate
 from zoom import install_ctrl_wheel_zoom
 from diagnostics.frame_viewer import FrameViewerPanel
+from gui.csv_sanitize import sanitize_csv_row
 
 MAX_RAW_DATA_ROWS = 1000  # oldest rows are dropped past this so the table can't grow unbounded
 
@@ -525,7 +526,7 @@ class DiagnosticsDialogs:
                 writer = csv.writer(csvfile)
                 writer.writerow(RAW_DATA_COLUMNS)
                 for row in rows:
-                    writer.writerow([table.item(row, col).text() for col in range(table.columnCount())])
+                    writer.writerow(sanitize_csv_row([table.item(row, col).text() for col in range(table.columnCount())]))
         except OSError as e:
             self.parent._log(f"Error exporting raw data CSV: {e}")
             QMessageBox.critical(self.parent, "Error", f"Failed to export raw data: {e}")

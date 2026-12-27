@@ -15,6 +15,7 @@ from PySide6.QtCharts import QChart, QChartView, QLineSeries, QValueAxis, QDateT
 from PySide6.QtPrintSupport import QPrinter
 
 from modbus_meta import MULTI_WORD_FORMATS
+from gui.csv_sanitize import sanitize_csv_row
 from theme import apply_dropdown_delegate
 from wheel_guard import install_wheel_guard
 from widgets.trend_recording import TrendRecordingWindow
@@ -1585,7 +1586,7 @@ class TrendWidget(QWidget):
             return
         page = next((p.name for p in self.pages if pen in p.pens), "")
         name = f"{page}: {pen.display_name()}" if len(self.pages) > 1 else pen.display_name()
-        self._log_writer.writerow([timestamp, name, pen.type, pen.address, value])
+        self._log_writer.writerow(sanitize_csv_row([timestamp, name, pen.type, pen.address, value]))
         self._log_file.flush()
 
     # --- Print ---
