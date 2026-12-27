@@ -44,8 +44,10 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force release | Out-Null
-          Copy-Item dist/ModbusLens.exe release/ModbusLens_${{ github.ref_name }}.exe
-          Copy-Item installer_output/*.exe release/
+          $setup = Get-ChildItem installer_output/ModbusLens-Setup-*.exe | Select-Object -First 1
+          $version = $setup.BaseName -replace '^ModbusLens-Setup-', ''
+          Copy-Item dist/ModbusLens.exe "release/ModbusLens_v$version.exe"
+          Copy-Item $setup.FullName release/
 
       - name: Upload unsigned artifact
         id: upload-unsigned
