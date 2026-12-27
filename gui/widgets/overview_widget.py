@@ -10,13 +10,14 @@ import time
 
 from PySide6.QtCore import QEvent, QPropertyAnimation, QEasingCurve, Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QGroupBox, QHBoxLayout,
+    QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QGroupBox, QHBoxLayout,
     QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QProgressBar, QPushButton,
     QScrollArea, QSizePolicy, QSpinBox, QToolButton, QVBoxLayout, QWidget,
 )
 
 from device_links import describe, link_key, normalize_connection
 from register_overlaps import confirm_register_overlaps
+from theme import CellCheckBox
 from widgets.tag_devices import UNIT_MAX, validate_device
 
 MAX_PINNED = 6
@@ -107,7 +108,7 @@ class DeviceCard(QFrame):
         layout.setSpacing(6)
 
         top = QHBoxLayout()
-        self.select_checkbox = QCheckBox()
+        self.select_checkbox = CellCheckBox(colors)
         self.select_checkbox.setToolTip("Select this device, for Remove Selected")
         top.addWidget(self.select_checkbox)
         self.title = QLabel()
