@@ -284,6 +284,10 @@ class ModbusClient:
                 expected = getattr(request, attribute, None)
                 return expected is not None and getattr(pdu, attribute, None) == expected
             return getattr(pdu, "count", None) == count
+        if fc == 22:
+            # Mask Write echoes the request: address and both masks must come back unchanged.
+            return all(getattr(pdu, name, None) == getattr(request, name, object())
+                       for name in ("address", "and_mask", "or_mask"))
         return True
 
     @staticmethod

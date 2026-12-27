@@ -92,5 +92,18 @@ class WriteEchoValidationTests(unittest.TestCase):
         self.assertIsNotNone(error)
 
 
+class MaskWriteEchoTests(unittest.TestCase):
+    def test_mask_write_reply_must_echo_address_and_both_masks(self):
+        request = SimpleNamespace(function_code=22, address=10, and_mask=0x00FF, or_mask=0x0F00)
+        client = ModbusClient()
+        client._pending_request = request
+        same = SimpleNamespace(function_code=22, address=10, and_mask=0x00FF, or_mask=0x0F00)
+        swapped = SimpleNamespace(function_code=22, address=10, and_mask=0x0F00, or_mask=0x00FF)
+        other_address = SimpleNamespace(function_code=22, address=11, and_mask=0x00FF, or_mask=0x0F00)
+        self.assertTrue(client._reply_matches(same))
+        self.assertFalse(client._reply_matches(swapped))
+        self.assertFalse(client._reply_matches(other_address))
+
+
 if __name__ == "__main__":
     unittest.main()

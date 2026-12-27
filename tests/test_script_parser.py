@@ -43,6 +43,13 @@ class ScriptConditionParserTests(unittest.TestCase):
         with self.assertRaisesRegex(ScriptError, "missing comparison operator"):
             parse_script('ASSERT "a>b"')
 
+    def test_then_inside_a_device_reference_is_not_the_keyword(self):
+        for line in ('IF [THEN].TAG == 1 THEN LOG "ok"', 'IF [METER THEN 2].TAG == 1 THEN LOG "ok"'):
+            with self.subTest(line=line):
+                instruction = parse_script(line)[0]
+                self.assertEqual(instruction.op, "IF")
+                self.assertEqual(instruction.args["then"].op, "LOG")
+
 
 if __name__ == "__main__":
     unittest.main()

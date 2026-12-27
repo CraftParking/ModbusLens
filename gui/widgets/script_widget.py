@@ -495,7 +495,10 @@ def _parse_assert(rest):
 # skip over the strings where the word "then" is just data. Plain str.index() couldn't:
 # it also matched the prefix of a longer identifier (a variable/tag named THENX),
 # splitting a valid IF there and failing it with a confusing empty-condition error.
-_THEN_OR_STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"|\bTHEN\b', re.IGNORECASE)
+#
+# A bracketed [DEVICE NAME] reference is skipped the same way: a device may be called
+# [THEN] or [METER THEN 2], and that word is part of its name, not the keyword.
+_THEN_OR_STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"|\[[^\]]*\]|\bTHEN\b', re.IGNORECASE)
 
 
 def _find_then_keyword(rest):
@@ -503,7 +506,7 @@ def _find_then_keyword(rest):
     quoted string, or None. The then-command can never itself contain the keyword
     outside a string, so the first one is always the real one."""
     for match in _THEN_OR_STRING_RE.finditer(rest):
-        if not match.group().startswith('"'):
+        if match.group().upper() == "THEN":
             return match.start()
     return None
 
