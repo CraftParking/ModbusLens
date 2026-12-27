@@ -37,6 +37,18 @@ class CsvSanitizerTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertEqual(sanitize_csv_cell(value), value)
 
+    def test_import_strips_only_one_export_escape(self):
+        from gui.csv_sanitize import unsanitize_csv_cell
+        cases = {
+            "'-v1*2": "-v1*2",
+            "'  =1+1": "  =1+1",
+            "'normal": "'normal",
+            "''-v1*2": "''-v1*2",
+        }
+        for value, expected in cases.items():
+            with self.subTest(value=value):
+                self.assertEqual(unsanitize_csv_cell(value), expected)
+
 
 class CsvWriterIntegrationTests(unittest.TestCase):
     def test_shared_export_sanitizes_rows(self):

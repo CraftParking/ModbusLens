@@ -14,6 +14,8 @@ import os
 import sys
 import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -132,6 +134,26 @@ class TagsTableCharacterization(unittest.TestCase):
             "scaled_min": 0.0, "scaled_max": 50.0, "value_type": "Real",
         })
         self.assertEqual(self.win.monitoring_manager.tag_bits[self._table_row_of_tag("T2")], {"0": "Run"})
+
+    def test_csv_expression_round_trip(self):
+        from PySide6.QtWidgets import QFileDialog
+        self._reset([
+            dict(tag_name="v1", mode="Read", tag_type="Holding Register", address=1),
+            dict(tag_name="Calc1", mode="Calc", tag_type="Holding Register", address=2, expression="-v1*2"),
+        ])
+        self.win._tag_device_filter = None
+        first = self.win._build_tag_export_rows()
+        self.assertEqual(first[1]["Expression"], "-v1*2")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "tags.csv"
+            with patch.object(QFileDialog, "getSaveFileName", return_value=(str(path), "")), \
+                    patch.object(QFileDialog, "getOpenFileName", return_value=(str(path), "")):
+                self.win._export_tags_csv()
+                self.assertIn("'-v1*2", path.read_text(encoding="utf-8"))
+                self.win._import_tags_csv()
+        second = self.win._build_tag_export_rows()
+        self.assertEqual(second, first)
+        self.assertEqual(second[1]["Expression"], "-v1*2")
 
     def test_grouped_order_ungrouped_first(self):
         self._reset([
