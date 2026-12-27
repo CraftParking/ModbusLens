@@ -22,7 +22,7 @@ methods documented on ModbusGUI) instead of reaching into widget internals:
 """
 
 from PySide6.QtCore import Signal, Qt, QAbstractTableModel, QModelIndex, QEvent
-from PySide6.QtGui import QColor, QFont, QShortcut, QKeySequence
+from PySide6.QtGui import QBrush, QColor, QFont, QPalette, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QAbstractItemDelegate, QAbstractItemView, QComboBox, QFrame, QHeaderView,
     QLineEdit, QSpinBox, QStyle, QStyledItemDelegate, QStyleOptionViewItem,
@@ -220,6 +220,14 @@ class TagTableModel(QAbstractTableModel):
     def record(self, row):
         return self._mw.tag_store.record_at(self._row_pos[row])
 
+    def row_enabled(self, row):
+        entry = self._entries[row]
+        if entry is None:
+            return self.record(row).enabled
+        if entry[0] == "bit":
+            return self._mw.tag_store.record_at(self._row_pos[entry[1]]).enabled
+        return True
+
     # ------------------------------------------------- live display state
 
     def set_live_cell(self, row, column, text, bit_set=None):
@@ -288,6 +296,12 @@ class TagTableModel(QAbstractTableModel):
 
     def refresh_row(self, row):
         self.dataChanged.emit(self.index(row, 0), self.index(row, COLUMN_COUNT - 1))
+
+    def refresh_enabled_row(self, row):
+        self.refresh_row(row)
+        for bit_row, entry in enumerate(self._entries):
+            if entry and entry[0] == "bit" and entry[1] == row:
+                self.refresh_row(bit_row)
 
     def refresh_all(self):
         if self._entries:
@@ -394,6 +408,13 @@ class TagTableModel(QAbstractTableModel):
             return None
         if role == PLACEHOLDER_ROLE and column == 0:
             return f"Bit {bit_index}"
+        if role == Qt.ItemDataRole.FontRole and not parent.enabled:
+            font = QFont()
+            font.setStrikeOut(True)
+            return font
+        if role == Qt.ItemDataRole.ForegroundRole and not parent.enabled:
+            colors = self._mw._colors()
+            return QColor(colors.get("text_disabled", colors.get("disabled_text", "#888888")))
         if role == Qt.ItemDataRole.BackgroundRole and column == 7 and cells.get("read_set"):
             return BIT_SET_BG
         return None
@@ -473,6 +494,9 @@ class TagTableModel(QAbstractTableModel):
                 and row in self.expression_errors:
             return QColor("#C62828")
 
+        if role == Qt.ItemDataRole.ForegroundRole and not rec.enabled and column != 14:
+            colors = self._mw._colors()
+            return QColor(colors.get("text_disabled", colors.get("disabled_text", "#888888")))
         if role == Qt.ItemDataRole.ForegroundRole and is_calc \
                 and (column in CALC_DISABLED_COLUMNS or column == 13):
             return QColor("#888888")
@@ -481,10 +505,17 @@ class TagTableModel(QAbstractTableModel):
             return ALARM_BG
         if role == Qt.ItemDataRole.ForegroundRole and column == 7 and row in self.alarm_rows:
             return ALARM_FG
-        if role == Qt.ItemDataRole.FontRole and column == 7 and row in self.alarm_rows:
-            font = QFont()
-            font.setBold(True)
-            return font
+        if role == Qt.ItemDataRole.FontRole:
+            font = None
+            if column == 7 and row in self.alarm_rows:
+                font = QFont()
+                font.setBold(True)
+            if not rec.enabled and column != 14:
+                if font is None:
+                    font = QFont()
+                font.setStrikeOut(True)
+            if font is not None:
+                return font
 
         return None
 
@@ -569,7 +600,7 @@ class TagTableModel(QAbstractTableModel):
             checked = value in (Qt.CheckState.Checked, True, 2)
             if column == 14:
                 store.update(pos, enabled=checked)
-                self.refresh_cell(row, 14)
+                self.refresh_enabled_row(row)
                 self._mw._tag_enabled_toggled(row, checked)
                 return True
             if column == 13:
@@ -785,6 +816,26 @@ class TagCellDelegate(QStyledItemDelegate):
     def updateEditorGeometry(self, editor, option, index):
         editor.setGeometry(option.rect)
 
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        if index.column() == 14 or self._model.row_enabled(index.row()):
+            return
+        if not option.state & QStyle.StateFlag.State_Selected:
+            return
+        colors = self._model._mw._colors()
+        active = bool(option.state & QStyle.StateFlag.State_Active)
+        option.palette.setCurrentColorGroup(
+            QPalette.ColorGroup.Active if active else QPalette.ColorGroup.Inactive)
+        key = "selection_text" if active else "selection_inactive_text"
+        background_key = "selection_bg" if active else "selection_inactive_bg"
+        color = QColor(colors.get(key, colors.get("selection_text", "#FFFFFF")))
+        background = QColor(colors.get(background_key, colors.get("selection_bg", "#007ACC")))
+        option.palette.setColor(QPalette.ColorRole.Highlight, background)
+        option.backgroundBrush = QBrush(background)
+        for role in (QPalette.ColorRole.Text, QPalette.ColorRole.WindowText,
+                     QPalette.ColorRole.HighlightedText):
+            option.palette.setColor(role, color)
+
     @staticmethod
     def _checkbox_rect(option):
         return cell_checkbox_rect(option.rect)
@@ -809,9 +860,12 @@ class TagCellDelegate(QStyledItemDelegate):
             painter.save()
             style.drawPrimitive(
                 QStyle.PrimitiveElement.PE_PanelItemViewItem, opt, painter, option.widget)
+            checkbox_enabled = bool(opt.state & QStyle.StateFlag.State_Enabled)
+            if index.column() != 14:
+                checkbox_enabled = checkbox_enabled and self._model.row_enabled(index.row())
             paint_cell_checkbox(
                 painter, self._checkbox_rect(option), index.data(Qt.ItemDataRole.CheckStateRole),
-                self._model._mw._colors(), bool(opt.state & QStyle.StateFlag.State_Enabled),
+                self._model._mw._colors(), checkbox_enabled,
             )
             painter.restore()
             return

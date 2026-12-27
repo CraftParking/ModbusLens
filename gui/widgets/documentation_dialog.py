@@ -1907,7 +1907,7 @@ Groups are shown as collapsible header rows ("Name (N tags)"): click a header to
 expand that group (the &#9654;/&#9660; arrow shows which). Collapsing is purely visual - a
 hidden group's tags are still monitored, alarmed, trended and written.</li>
 <li><b>Engineering Value</b> and <b>Scale</b> - see Engineering-unit scaling below.</li>
-<li><b>Enabled</b> - unticked rows are skipped by monitoring (a manual write still works).</li>
+<li><b>Enabled</b> - unticked rows are skipped by monitoring (a manual write still works). Their text is grey and struck through, including inline bit rows; the Enabled checkbox stays normal and clickable so the row returns to normal immediately when re-enabled.</li>
 <li><b>Device</b> (with two or more devices) - which device the tag belongs to; the dropdown ends
 with <b>+ Add Device...</b>.</li>
 </ul>
