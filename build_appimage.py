@@ -31,6 +31,7 @@ plain linker error instead of `apt` offering to install anything. Same class
 of runtime-library risk as build_deb.py's Depends list, just with no
 declaration or auto-resolution at all.
 """
+import hashlib
 import os
 import re
 import shutil
@@ -49,10 +50,12 @@ APPIMAGE_BUILD_DIR = ROOT / "appimage_build"
 BUILD_TOOLS_DIR = ROOT / ".build_tools"
 
 APPIMAGETOOL_PATH = BUILD_TOOLS_DIR / "appimagetool-x86_64.AppImage"
+APPIMAGETOOL_VERSION = "1.9.1"
 APPIMAGETOOL_URL = (
-    "https://github.com/AppImage/appimagetool/releases/download/continuous/"
+    f"https://github.com/AppImage/appimagetool/releases/download/{APPIMAGETOOL_VERSION}/"
     "appimagetool-x86_64.AppImage"
 )
+APPIMAGETOOL_SHA256 = "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
 
 APP_NAME = "ModbusLens"
 DESKTOP_ID = "modbuslens"
@@ -140,12 +143,34 @@ def build_pyinstaller_onedir():
     print(f"Onedir build complete: {PYINSTALLER_OUTPUT}")
 
 
+def _file_sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def ensure_appimagetool():
     if APPIMAGETOOL_PATH.exists():
-        return APPIMAGETOOL_PATH
+        if _file_sha256(APPIMAGETOOL_PATH) == APPIMAGETOOL_SHA256:
+            APPIMAGETOOL_PATH.chmod(APPIMAGETOOL_PATH.stat().st_mode | stat.S_IEXEC)
+            return APPIMAGETOOL_PATH
+        APPIMAGETOOL_PATH.unlink()
     BUILD_TOOLS_DIR.mkdir(parents=True, exist_ok=True)
-    print(f"Downloading appimagetool from {APPIMAGETOOL_URL} ...")
-    urllib.request.urlretrieve(APPIMAGETOOL_URL, APPIMAGETOOL_PATH)
+    download_path = APPIMAGETOOL_PATH.with_name(APPIMAGETOOL_PATH.name + ".download")
+    try:
+        print(f"Downloading appimagetool from {APPIMAGETOOL_URL} ...")
+        urllib.request.urlretrieve(APPIMAGETOOL_URL, download_path)
+        actual = _file_sha256(download_path)
+        if actual != APPIMAGETOOL_SHA256:
+            raise RuntimeError(
+                f"appimagetool SHA-256 mismatch: expected {APPIMAGETOOL_SHA256}, got {actual}"
+            )
+        download_path.replace(APPIMAGETOOL_PATH)
+    finally:
+        if download_path.exists():
+            download_path.unlink()
     APPIMAGETOOL_PATH.chmod(APPIMAGETOOL_PATH.stat().st_mode | stat.S_IEXEC)
     print(f"Cached appimagetool at {APPIMAGETOOL_PATH}")
     return APPIMAGETOOL_PATH
