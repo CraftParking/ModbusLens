@@ -32,13 +32,14 @@ _TYPE_FORMATS = {
 }
 _TYPE_WIDTHS = {"uint16": 1, "int16": 1, "uint32": 2, "int32": 2, "float32": 2,
                 "uint64": 4, "int64": 4, "float64": 4}
+_INTEGER_TYPES = {"uint16", "int16", "uint32", "int32", "uint64", "int64"}
 
 # Must match main_window.TAG_ROW_FIELDS (minus the per-installation Device/Unit ID).
 _EMPTY_ROW = {
     "Tag Name": "", "Group": "", "Mode": "Read", "Type": "Holding Register", "Address": 0, "Count": 1,
     "Format": "U16", "Comment": "", "Enabled": True, "Scale Enabled": False, "Scale Mode": "",
-    "Raw Min": "", "Raw Max": "", "Scaled Min": "", "Scaled Max": "", "Factor": "", "Value Type": "",
-    "Bit Names": "", "Expression": "",
+    "Raw Min": "", "Raw Max": "", "Scaled Min": "", "Scaled Max": "", "Factor": "", "Scale Factor": "",
+    "Value Type": "", "Bit Names": "", "Expression": "",
 }
 
 
@@ -120,13 +121,63 @@ def _scaling_fields(reg):
         return {}
     if not (math.isfinite(scale) and math.isfinite(offset)):
         return {}
-    if scale == 1 and offset == 0:
+    scale_factor = str(reg.get("scale_factor") or "").strip()
+    if scale == 1 and offset == 0 and not scale_factor:
         return {}
     if offset == 0:
-        return {"Scale Enabled": True, "Scale Mode": "multiply", "Factor": _number_text(scale), "Value Type": "Real"}
-    # raw x scale + offset as a straight line through (0, offset) and (1, scale + offset).
-    return {"Scale Enabled": True, "Scale Mode": "linear", "Raw Min": "0", "Raw Max": "1",
-            "Scaled Min": _number_text(offset), "Scaled Max": _number_text(scale + offset), "Value Type": "Real"}
+        fields = {"Scale Enabled": True, "Scale Mode": "multiply",
+                  "Factor": _number_text(scale), "Value Type": "Real"}
+    else:
+        fields = {"Scale Enabled": True, "Scale Mode": "linear", "Raw Min": "0", "Raw Max": "1",
+                  "Scaled Min": _number_text(offset), "Scaled Max": _number_text(scale + offset),
+                  "Value Type": "Real"}
+    if scale_factor:
+        fields["Scale Factor"] = scale_factor
+    return fields
+
+
+def _bit_field(reg):
+    if reg.get("bits") is None:
+        return None
+    if reg.get("type") != "uint16" or reg.get("area") not in ("holding", "input"):
+        raise ValueError("bits requires uint16 in a holding or input register")
+    if "bit" not in reg:
+        raise ValueError("bit field without a bit")
+    try:
+        low, width = parse_int(reg.get("bit")), parse_int(reg.get("bits"))
+    except (TypeError, ValueError) as e:
+        raise ValueError("invalid bit field") from e
+    if width < 1 or low < 0 or low + width > 16:
+        raise ValueError(f"invalid bit field bits {low}..{low + width - 1}")
+    return low, width
+
+
+def _scale_factor_error(doc, reg):
+    if "scale_factor" not in reg:
+        return None
+    name = str(reg.get("scale_factor") or "").strip()
+    if reg.get("type") not in _TYPE_FORMATS:
+        return "scale_factor requires a numeric type"
+    if not name:
+        return "empty scale_factor register name"
+    base = parse_int(doc.get("address_base", 0))
+    for candidate in doc["registers"]:
+        if not isinstance(candidate, dict) or str(candidate.get("name") or "").strip() != name:
+            continue
+        try:
+            candidate_offset = parse_int(candidate.get("address")) - base
+        except (TypeError, ValueError):
+            return f"scale_factor {name!r} has an invalid address"
+        if candidate.get("area") not in _AREA_TYPES or not 0 <= candidate_offset <= 65535:
+            return f"scale_factor {name!r} has an invalid area or address"
+        if candidate.get("type") not in _INTEGER_TYPES:
+            return f"scale_factor {name!r} is not a whole integer register"
+        if candidate.get("bits") is not None:
+            return f"scale_factor {name!r} is a bit field"
+        if "scale_factor" in candidate:
+            return f"scale_factor {name!r} has its own scale_factor"
+        return None
+    return f"unknown scale_factor register {name!r}"
 
 
 _SOURCE_TEXT_FIELDS = ("title", "version", "date", "note", "accessed", "sha256")
@@ -170,8 +221,6 @@ def to_profile(doc, one_based=True, source_path=""):
     # Bits of one register (bool + bit) become ONE Bool tag with Bit Names, which is how
     # ModbusLens shows individual bits (Bit View) -- not one tag per bit.
     bit_rows = {}
-    # Registers imported with a value ModbusLens will show raw (it has no bit-field,
-    # scale_factor or byte-swap decoding) -- counted so the log can say so once.
     caveats = {}
 
     for reg in doc["registers"]:
@@ -187,6 +236,15 @@ def to_profile(doc, one_based=True, source_path=""):
             continue
         if area not in _AREA_TYPES or offset < 0 or offset > 65535:
             skipped.append(f"{name or '?'}: unsupported area or address")
+            continue
+        scale_factor_error = _scale_factor_error(doc, reg)
+        if scale_factor_error:
+            skipped.append(f"{name or '?'}: {scale_factor_error}")
+            continue
+        try:
+            bit_field = _bit_field(reg)
+        except ValueError as e:
+            skipped.append(f"{name or '?'}: {e}")
             continue
         access = reg.get("access", "R")
         row = dict(_EMPTY_ROW)
@@ -205,6 +263,13 @@ def to_profile(doc, one_based=True, source_path=""):
             continue
 
         if typ == "bool":
+            try:
+                bit = parse_int(reg.get("bit"))
+                if not 0 <= bit <= 15:
+                    raise ValueError("bit out of range")
+            except (TypeError, ValueError):
+                skipped.append(f"{name}: bool without a valid bit")
+                continue
             key = (area, offset)
             target = bit_rows.get(key)
             if target is None:
@@ -214,11 +279,7 @@ def to_profile(doc, one_based=True, source_path=""):
                 target["_bits"] = {}
                 bit_rows[key] = target
                 rows.append(target)
-            bit = reg.get("bit")
-            try:
-                target["_bits"][str(int(bit))] = name
-            except (TypeError, ValueError):
-                skipped.append(f"{name}: bool without a bit")
+            target["_bits"][str(bit)] = name
             continue
 
         if typ == "string":
@@ -239,22 +300,17 @@ def to_profile(doc, one_based=True, source_path=""):
         if fmt is None:
             skipped.append(f"{name}: unsupported type {typ!r}")
             continue
-        if reg.get("bits") is not None:
-            try:
-                low, field_bits = int(reg.get("bit", 0)), int(reg["bits"])
-            except (TypeError, ValueError):
-                skipped.append(f"{name}: invalid bit field")
-                continue
-            extra.append(f"Bit field: bits {low}..{low + field_bits - 1} (shown as the whole register)")
-            caveats["bit field"] = caveats.get("bit field", 0) + 1
-        if reg.get("scale_factor"):
-            caveats["scale_factor"] = caveats.get("scale_factor", 0) + 1
+        if bit_field is not None:
+            low, field_bits = bit_field
+            extra.append(f"Bit field: bits {low}..{low + field_bits - 1} (decoded)")
         width = _TYPE_WIDTHS[typ]
         if width > 1 and _word_order(doc, reg) == "little":
             fmt += "_SWAP"
         if _byte_order(doc, reg) == "little":
-            extra.append("Bytes swapped inside each register (not decoded by ModbusLens)")
-            caveats["byte-swapped"] = caveats.get("byte-swapped", 0) + 1
+            fmt += "_BSWAP"
+            extra.append("Bytes swapped inside each register")
+        if bit_field is not None:
+            fmt += f"_BIT{bit_field[0]}_{bit_field[1]}"
         row.update({"Format": fmt, "Count": width, "Comment": _comment(doc, reg, extra)})
         row.update(_scaling_fields(reg))
         rows.append(row)

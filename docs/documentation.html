@@ -1990,9 +1990,10 @@ Right-click a row for <b>Configure Alarm...</b>, <b>Bit View...</b>, <b>Show Bit
 Remove All Tags removes only that device's tags. Scrolling the table with the mouse wheel never
 changes a dropdown or number under the pointer - it just scrolls; click a cell to edit it.</p>
 <p>A duplicate start address on the same device (same type) is moved to the next free address
-automatically, with a note in the log. Start Monitoring refuses to run with duplicate addresses
-on one device and warns about overlapping ranges; the same address on two different devices is
-fine.</p>
+automatically, with a note in the log. A raw register and its declared bit fields may
+intentionally share that address and are not moved. Start Monitoring refuses to run with
+duplicate addresses on one device and warns about overlapping ranges; the same address on two
+different devices is fine.</p>
 
 <h3>Devices in Tags</h3>
 <p>Every tag belongs to a device (see <b>Overview</b>). With more than one device, the Tags table
@@ -2020,13 +2021,17 @@ rather than letting it stick, since a tag's name is also how it's referenced by 
 (see the Scripting topic) and in Trend's Add Pen picker.</p>
 
 <h3>Data formats</h3>
-<p><b>Bool</b>, <b>U16/S16</b>, <b>U32/S32/F32</b>, <b>U64/S64/F64</b> (plus <code>_SWAP</code>
-variants of the 32/64-bit formats for the opposite word order), and <b>Hex</b>. BOOL on a
-Coil/Discrete Input is a simple flag; BOOL on a Holding/Input Register instead shows the full
-16-bit pattern (e.g. <code>0000000000000101</code>) so you can read individual status/alarm bits
-out of a status word. 32-bit formats (U32/S32/F32) need a <b>Count</b> that's a multiple of 2;
-64-bit formats (U64/S64/F64) need a multiple of 4 -- since they span 2 or 4 registers per value,
-respectively.</p>
+<p><b>Bool</b>, <b>U16/S16</b>, <b>U32/S32/F32</b>, <b>U64/S64/F64</b>, and <b>Hex</b>.
+<code>_SWAP</code> reverses register order and <code>_BSWAP</code> swaps the two bytes inside
+each register; combine them for little-endian values. Unsigned integer formats can also carry
+<code>_BIT&lt;lowest-bit&gt;_&lt;width&gt;</code>, such as <code>U16_BIT12_4</code> for bits
+12-15. Read Value shows the extracted field, while Raw (Hex) and Bit View retain the complete
+underlying register value. Bit-field formats reject writes; write the raw register instead.
+BOOL on a Coil/Discrete Input is a simple flag; BOOL on a Holding/Input Register instead shows
+the full 16-bit pattern (e.g. <code>0000000000000101</code>) so you can read individual
+status/alarm bits out of a status word. 32-bit formats (U32/S32/F32) need a <b>Count</b> that's
+a multiple of 2; 64-bit formats (U64/S64/F64) need a multiple of 4 -- since they span 2 or 4
+registers per value, respectively.</p>
 
 <h3>Bit View</h3>
 <p>Right-click a Holding/Input Register tag and choose <b>Bit View...</b> for a live, per-bit
@@ -2050,6 +2055,12 @@ counts 0-4095 mapped to 0-100 PSI).</li>
 <li><b>Multiply by Constant</b> - a single factor (e.g. raw 151 x 0.1 = 15.1), for the common case
 of a device sending a value scaled by a fixed power of ten.</li>
 </ul>
+<p><b>Scale factor tag (optional)</b> names another tag on the same device whose integer value is
+a power-of-ten exponent. ModbusLens applies <code>raw x 10^exponent</code> before the selected
+multiply or linear transform, which implements mbmap's <code>scale_factor</code> together with
+its fixed scale and offset. The exponent tag is included in profile Apply and polled even when
+its own row is disabled. A missing, non-integer, or out-of-range exponent leaves Engineering
+Value blank instead of showing a misleading number.</p>
 <p>Either way, the result appears in the <b>Engineering Value</b> column alongside the normal Read
 Value, live as the tag is polled - and in Trend, if a pen's tag has scaling enabled. Choose
 <b>Real</b> or <b>Integer</b> for how the scaled result is displayed. Unchecking <b>Scale</b> (or
@@ -2166,7 +2177,9 @@ within the same device and register area. If any exist, <b>Register Overlaps</b>
 area, address ranges and formats in <b>Details</b>. <b>Cancel</b> stops that action; <b>Continue</b>
 proceeds deliberately. The check honors 0-based and 1-based addressing, each tag's Count and
 multi-register formats. A raw register together with its declared bit fields is intentional and is
-not flagged. This check is informational and never rejects a map by itself.</p>
+not flagged. Distinct byte/word-order formats covering exactly the same raw range are also
+intentional alternatives; duplicate formats and unrelated overlapping types are still flagged.
+This check is informational and never rejects a map by itself.</p>
 
 <h3>The mbmap Library</h3>
 <p>The <b>mbmap Library</b> mode browses the open <b>.mbmap</b> register-map library - maps of
@@ -2186,6 +2199,12 @@ against the manufacturer's manual, a clickable link with <b>Open datasheet</b> a
 <b>Copy link</b> buttons, and the SHA-256 of the exact file used - so you can verify every
 register meaning against the same document the map's author read. Downloaded maps show a
 small <b>mbmap</b> badge on their Local card.</p>
+<p>Numeric map import decodes per-register byte order (<code>_BSWAP</code>), word order
+(<code>_SWAP</code>), and declared unsigned bit fields (<code>_BIT...</code>). Raw (Hex) and Bit
+View keep the complete register value. A map's <code>scale_factor</code> references its named
+exponent tag through the normal Engineering Value scaling path, including any fixed scale and
+offset. String <code>parts</code>, general sentinel decoding, and bit-field write-back are not
+implemented; bit-field formats reject writes rather than risking a whole-register overwrite.</p>
 
 <h3>Community profiles (under development)</h3>
 <p><b>Community is under development and currently disabled.</b> The <b>Community</b> and
@@ -3518,7 +3537,7 @@ Typical uses: deltas, sums, unit conversions ModbusLens's factor/offset cannot e
 <p>Give the tag a threshold; the row flags when the value crosses it. Alarms are visual - they do
 not write anything or stop anything.</p>
 <h3>Move tags between machines with CSV</h3>
-<p><b>Export CSV</b> writes every tag setting as a column: Tag Name, Group, Mode, Type, Address, Count, Format, Comment, Enabled, the scaling columns, Bit Names, Expression, Device and Unit ID. <b>Import CSV</b> needs at least Tag Name, Mode, Type, Address, Count, Format and Comment - a file missing one of those is rejected as "Invalid CSV"; extra columns are fine. Per-device import exists too (Tags tab, device tabs).</p>
+<p><b>Export CSV</b> writes every tag setting as a column: Tag Name, Group, Mode, Type, Address, Count, Format, Comment, Enabled, the scaling columns (including Scale Factor), Bit Names, Expression, Device and Unit ID. <b>Import CSV</b> needs at least Tag Name, Mode, Type, Address, Count, Format and Comment - a file missing one of those is rejected as "Invalid CSV"; extra columns are fine. Per-device import exists too (Tags tab, device tabs).</p>
 <h3>Pin a value on the Overview</h3>
 <p>Overview tab: <b>Pin Values...</b> on a device card pins chosen tag values onto the card, so
 the two or three numbers you care about are visible without opening Tags at all.</p>
@@ -3865,7 +3884,7 @@ script targets before pressing Run.</p>
 <tr><td>Gateway</td><td>A box that converts Modbus TCP to Modbus RTU (or the reverse); the Unit ID routes behind it.</td></tr>
 <tr><td>Poll / poll interval</td><td>One read cycle, and the rest between cycles. Set per connection in ModbusLens.</td></tr>
 <tr><td>Tag</td><td>A named data point in ModbusLens: device + table + address + format + scale.</td></tr>
-<tr><td>Scale factor / offset</td><td>The general rule is displayed = raw x factor + offset. ModbusLens offers Multiply by Constant (the factor) and Linear (Min/Max) (factor and offset together). How datasheet "resolution 0.1" becomes 230.5 V.</td></tr>
+<tr><td>Scale factor / offset</td><td>The general rule is displayed = raw x factor + offset. ModbusLens offers Multiply by Constant (the factor) and Linear (Min/Max) (factor and offset together), plus an optional Scale factor tag that applies raw x 10^exponent first for mbmap dynamic exponents. How datasheet "resolution 0.1" becomes 230.5 V.</td></tr>
 <tr><td>Byte order</td><td>How a 32/64-bit value fills its registers: ABCD, CDAB, BADC or DCBA.</td></tr>
 <tr><td>0-based / 1-based</td><td>Two ways to number the same register. ModbusLens defaults to 1-based with a 0-Based switch.</td></tr>
 <tr><td>Broadcast</td><td>Unit ID 0 on RTU: every slave listens, nobody answers. No TCP equivalent.</td></tr>
@@ -4084,7 +4103,7 @@ compiled from the application source; the exact wording may shift slightly betwe
 <tr><td>Restart Required</td><td>Question / Info</td><td>switching theme while devices are connected</td><td>ModbusLens restarts to apply the theme; disconnect first to avoid the restart</td></tr>
 <tr><td>Name Required</td><td>Warning</td><td>submitting or saving a profile with no name</td><td>enter a profile name</td></tr>
 <tr><td>Import .mbmap</td><td>Warning</td><td>a *.mbmap.json register map could not be imported</td><td>check the file against the mbmap format</td></tr>
-<tr><td>Register Overlaps</td><td>Warning</td><td>a profile or mbmap import contains intersecting tag ranges on one device and in one register area</td><td>review Details; Cancel stops the action, Continue proceeds deliberately; raw registers with their bit fields are not flagged</td></tr>
+<tr><td>Register Overlaps</td><td>Warning</td><td>a profile or mbmap import contains intersecting tag ranges on one device and in one register area</td><td>review Details; Cancel stops the action, Continue proceeds deliberately; declared bit fields and distinct byte/word-order interpretations of the same raw range are not flagged</td></tr>
 <tr><td>Save Profile Failed / Delete Profile Failed</td><td>Critical</td><td>a profile file could not be written or deleted</td><td>check permissions in the profiles folder</td></tr>
 <tr><td>Submitted (legacy)</td><td>Info</td><td>an older version submitted a profile to the Community library</td><td>Community is now under development and disabled; current versions do not submit profiles</td></tr>
 <tr><td>Remove All Tags</td><td>Question</td><td>removing tags in bulk</td><td>confirm; the message states the scope (one device or all)</td></tr>
@@ -4126,7 +4145,7 @@ files contain.</p>
 <tr><td>Register map (import)</td><td><code>.mbmap.json</code> or <code>.json</code></td><td>external tools; imported in Profiles</td><td>mbmap JSON register map: device name, tag list with addresses and formats</td></tr>
 <tr><td>Script</td><td><code>.mls</code> (or <code>.txt</code>)</td><td>Script tab open/save</td><td>plain-text script, one instruction per line</td></tr>
 <tr><td>Trend recording</td><td><code>.mltrend</code></td><td>Trend recording save/load</td><td>pens and retained sampled value series with timestamps; optional retention limit and dropped tick/sample counts (older files without metadata remain valid)</td></tr>
-<tr><td>Tags CSV export</td><td><code>.csv</code></td><td>Tags tab export</td><td>columns: Tag Name, Group, Mode, Type, Address, Count, Format, Comment, Enabled, Scale Enabled, Scale Mode, Raw Min, Raw Max, Scaled Min, Scaled Max, Factor, Value Type, Bit Names, Expression, Device, Unit ID (import requires at least Tag Name, Mode, Type, Address, Count, Format, Comment)</td></tr>
+<tr><td>Tags CSV export</td><td><code>.csv</code></td><td>Tags tab export</td><td>columns: Tag Name, Group, Mode, Type, Address, Count, Format, Comment, Enabled, Scale Enabled, Scale Mode, Raw Min, Raw Max, Scaled Min, Scaled Max, Factor, Scale Factor, Value Type, Bit Names, Expression, Device, Unit ID (import requires at least Tag Name, Mode, Type, Address, Count, Format, Comment)</td></tr>
 <tr><td>Tags CSV log</td><td><code>.csv</code></td><td>Tags tab "Log to CSV"</td><td>timestamp plus one column per polled tag; appended while monitoring runs</td></tr>
 <tr><td>Trend CSV log</td><td><code>.csv</code></td><td>Trend tab "Log to CSV"</td><td>timestamp plus one column per pen</td></tr>
 <tr><td>Raw data CSV</td><td><code>.csv</code></td><td>diagnostics raw-data export</td><td>captured raw rows (frames, direction, result)</td></tr>

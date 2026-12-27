@@ -1,4 +1,5 @@
 import csv
+import math
 import os
 import socket
 import time
@@ -57,6 +58,7 @@ class MonitoringManager:
         # Calculated tags: latest number per polled tag (engineering value when scaled), and
         # the latest result per calc tag -- both keyed by (device, tag name).
         self.tag_numbers = {}
+        self.tag_raw_numbers = {}
         self.calc_values = {}
         self.tag_bit_rows = {}  # bit-child row index -> {"parent_row": int, "bit_index": int}
         self.expanded_bit_tags = set()  # parent row indices currently showing inline bit rows
@@ -250,6 +252,16 @@ class MonitoringManager:
     # --- Calculated tags --------------------------------------------------------------
     def _remember_number(self, tag, value, engineering_value):
         key = (tag.get("device", ""), tag["name"])
+        if tag["type"] in ("Coil", "Discrete Input"):
+            raw = value[0] if isinstance(value, list) else value
+            raw_number = 1 if raw else 0
+        else:
+            raw_number = self._decode_numeric_value(tag, value)
+        if raw_number is None:
+            self.tag_raw_numbers.pop(key, None)
+        else:
+            self.tag_raw_numbers[key] = raw_number
+
         number = None
         if engineering_value not in ("", None):
             try:
@@ -257,11 +269,7 @@ class MonitoringManager:
             except (TypeError, ValueError):
                 number = None
         if number is None:
-            if tag["type"] in ("Coil", "Discrete Input"):
-                raw = value[0] if isinstance(value, list) else value
-                number = 1 if raw else 0
-            else:
-                number = self._decode_numeric_value(tag, value)
+            number = raw_number
         if number is None:
             self.tag_numbers.pop(key, None)
         else:
@@ -316,6 +324,7 @@ class MonitoringManager:
         """Clear cached monitoring values."""
         self._monitoring_read_value_cache.clear()
         self._monitoring_write_value_cache.clear()
+        self.tag_raw_numbers.clear()
 
     def _device_reachable(self, modbus, timeout=0.2):
         """Bare TCP connect check against the current target -- used in Fast LAN Mode to
@@ -380,6 +389,21 @@ class MonitoringManager:
         except (TypeError, ValueError):
             return None
 
+    def _scale_factor_dependency_rows(self, tags):
+        rows_by_name = {(tag.get("device", ""), tag["name"]): tag["row"] for tag in tags}
+        required = set()
+        for tag in tags:
+            if not tag["enabled"] or tag["mode"] != "Read":
+                continue
+            config = self.tag_scaling.get(tag["row"]) or {}
+            scale_factor = str(config.get("scale_factor") or "").strip()
+            if not scale_factor:
+                continue
+            row = rows_by_name.get((tag.get("device", ""), scale_factor))
+            if row is not None:
+                required.add(row)
+        return required
+
     def compute_engineering_value(self, tag, value):
         """Raw-to-scaled transform configured via tag_scaling -- either linear (raw
         min/max -> scaled min/max) or multiply-by-constant. Returns "" if scaling isn't
@@ -392,6 +416,20 @@ class MonitoringManager:
         raw = self._decode_numeric_value(tag, value)
         if raw is None:
             return ""
+        scale_factor = str(config.get("scale_factor") or "").strip()
+        if scale_factor:
+            exponent = self.tag_raw_numbers.get((tag.get("device", ""), scale_factor))
+            if exponent is None or not math.isfinite(exponent) or int(exponent) != exponent:
+                return ""
+            exponent = int(exponent)
+            if not -323 <= exponent <= 308:
+                return ""
+            try:
+                raw *= 10.0 ** exponent
+            except OverflowError:
+                return ""
+            if not math.isfinite(raw):
+                return ""
         if config.get("mode") == "multiply":
             scaled = raw * config.get("factor", 1.0)
         else:
@@ -434,8 +472,11 @@ class MonitoringManager:
         if not due_links:
             return
 
-        tags = [tag for tag in self.get_monitoring_tags()
-                if tag["mode"] == "Read" and tag["enabled"] and tag.get("client") is not None
+        all_tags = self.get_monitoring_tags()
+        scale_factor_rows = self._scale_factor_dependency_rows(all_tags)
+        tags = [tag for tag in all_tags
+                if (tag["row"] in scale_factor_rows or (tag["mode"] == "Read" and tag["enabled"]))
+                and tag.get("client") is not None
                 and not self.parent._device_paused(tag.get("device", ""))
                 and not self._device_backed_off(tag.get("device", ""))
                 and tag.get("link") in due_links]
@@ -520,7 +561,9 @@ class MonitoringManager:
             self._log_row(tag, log_timestamp, display_value, raw_hex)
             return
 
-        self.tag_numbers.pop((tag.get("device", ""), tag["name"]), None)  # no stale input for calcs
+        key = (tag.get("device", ""), tag["name"])
+        self.tag_numbers.pop(key, None)  # no stale input for calcs
+        self.tag_raw_numbers.pop(key, None)
         self.add_monitoring_row(
             tag["name"], tag["mode"], tag["type"], tag["address"], "ERROR", "", tag["comment"], timestamp,
             device=tag.get("device", ""), row=tag["row"],
@@ -747,6 +790,23 @@ class MonitoringManager:
         self._retiring_poll_workers.add(worker)
         worker.finished.connect(lambda w=worker: self._retiring_poll_workers.discard(w))
 
+    def _refresh_scale_factor_values(self):
+        for tag in self.get_monitoring_tags():
+            config = self.tag_scaling.get(tag["row"]) or {}
+            if not str(config.get("scale_factor") or "").strip():
+                continue
+            key = (tag.get("device", ""), tag["name"])
+            raw = self.tag_last_raw.get(tag["row"])
+            if key in self.tag_raw_numbers and raw is not None:
+                engineering = self.compute_engineering_value(tag, raw)
+            else:
+                engineering = ""
+            self.parent._tag_model.set_live_cell(tag["row"], 12, engineering)
+            if engineering:
+                self._remember_number(tag, raw, engineering)
+            else:
+                self.tag_numbers.pop(key, None)
+
     def _on_poll_cycle_complete(self, failed_count, total_count):
         """GUI-thread handler for the end of a poll cycle -- the auto-stop-after-N-failures
         logic and restarting monitoring_timer, exactly as the old inline loop's finally
@@ -764,6 +824,7 @@ class MonitoringManager:
             self._cycle_start = None
         self._commit_device_cycle()
         self._advance_link_schedule()
+        self._refresh_scale_factor_values()
         self._update_calc_tags()
         self._update_cycle_readout()
 

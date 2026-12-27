@@ -2,16 +2,23 @@
 import json
 import re
 
-from modbus_meta import format_word_width
+from modbus_meta import format_word_width, parse_value_format
 
 _BIT_FIELD_COMMENT = re.compile(r"(?:^| \| )Bit field: bits \d+\.\.\d+(?= \(|$)")
 _REGISTER_AREAS = {"holding register", "input register"}
 
 
 def _is_bit_field(row):
+    value_format = str(row.get("Format") or "").strip().upper()
+    try:
+        _base, _swap_words, _swap_bytes, bit_field = parse_value_format(value_format)
+    except ValueError:
+        bit_field = None
+    if bit_field is not None:
+        return True
     if _BIT_FIELD_COMMENT.search(str(row.get("Comment") or "")):
         return True
-    if str(row.get("Format") or "").strip().upper() != "BOOL":
+    if value_format != "BOOL":
         return False
     try:
         names = json.loads(str(row.get("Bit Names") or ""))
@@ -31,7 +38,18 @@ def _entry(row, one_based, device_override):
     except (TypeError, ValueError):
         return None
     value_format = str(row.get("Format") or "U16").strip()
-    format_width = format_word_width(value_format) if area.casefold() in _REGISTER_AREAS else 1
+    base_format = value_format.upper()
+    order = (False, False)
+    format_width = 1
+    if area.casefold() in _REGISTER_AREAS:
+        try:
+            base_format, swap_words, swap_bytes, _bit_field = parse_value_format(value_format)
+            format_width = format_word_width(value_format)
+            order = (swap_words, swap_bytes)
+        except ValueError:
+            base_format = value_format.upper()
+            order = (False, False)
+            format_width = 1
     try:
         count = int(row.get("Count") or format_width)
     except (TypeError, ValueError):
@@ -51,13 +69,37 @@ def _entry(row, one_based, device_override):
         "protocol_end": protocol_start + width - 1,
         "count": width,
         "bit_field": _is_bit_field(row),
+        "base_format": base_format,
+        "order": order,
     }
 
 
+def _compatible_order_groups(entries):
+    groups = {}
+    for index, entry in enumerate(entries):
+        if entry["bit_field"]:
+            continue
+        key = (entry["protocol_start"], entry["protocol_end"], entry["base_format"])
+        groups.setdefault(key, []).append((index, entry))
+    compatible = {}
+    for key, group in groups.items():
+        orders = {entry["order"] for _index, entry in group}
+        formats = {entry["format"].strip().upper() for _index, entry in group}
+        if len(orders) > 1 and len(formats) == len(group):
+            compatible.update({index: key for index, _entry in group})
+    return compatible
+
+
 def _overlap_group(entries, one_based):
+    order_groups = _compatible_order_groups(entries)
     bit_fields = [entry for entry in entries if entry["bit_field"]]
-    raw_registers = [entry for entry in entries if not entry["bit_field"]]
-    if bit_fields and len(raw_registers) <= 1:
+    raw_registers = [
+        entry for index, entry in enumerate(entries)
+        if not entry["bit_field"] and index not in order_groups
+    ]
+    if not raw_registers and (not order_groups or len(set(order_groups.values())) == 1):
+        return None
+    if not order_groups and bit_fields and len(raw_registers) <= 1:
         return None
     shift = 1 if one_based else 0
     protocol_start = min(entry["protocol_start"] for entry in entries)
