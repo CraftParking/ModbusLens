@@ -13,13 +13,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "gui"))
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QPoint
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLineEdit
 
 from tag_store import TagRecord, TagStore
 from tags_table_view import (
     CHECK_COLUMNS, COLUMN_COUNT, READONLY_COLUMNS, TAG_EXPRESSION_COLUMN,
-    TagCellDelegate, TagTableModel, TagTableView,
+    TagCellDelegate, TagTableModel, TagTableView, _WriteLineEdit,
 )
 
 
@@ -27,6 +28,7 @@ class FakeManager:
     def __init__(self):
         self.tag_groups = {}
         self.tag_bits = {}
+        self.tag_scaling = {}
         self.group_header_rows = {}
         self.tag_bit_rows = {}
         self.expanded_bit_tags = set()
@@ -51,9 +53,11 @@ class FakeMainWindow:
         return [("Dev A (Unit 1)", "Dev A")]
 
     def _tag_row_qualifies_for_bit_expansion(self, row):
+        if self._model.is_header_row(row) or self._model.is_bit_row(row):
+            return False
         rec = self.tag_store.record_at(self._model.pos_of_row(row))
-        return rec.tag_type in ("Coil", "Discrete Input") or \
-            (rec.value_format or "U16").upper() == "BOOL"
+        return rec is not None and (rec.tag_type in ("Coil", "Discrete Input") or \
+            (rec.value_format or "U16").upper() == "BOOL")
 
     def _tag_count_editor_bounds(self, row):
         return (1, 125, 1)
@@ -413,6 +417,15 @@ class TestDelegateAndView(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
+    def _show_view(self, model, mw):
+        view = TagTableView(model, mw)
+        view.resize(1000, 300)
+        view.show()
+        view.activateWindow()
+        view.setFocus()
+        self.app.processEvents()
+        return view
+
     def test_line_editor_for_name(self):
         mw, model = make_model(rows=1)
         delegate = TagCellDelegate(model)
@@ -441,6 +454,83 @@ class TestDelegateAndView(unittest.TestCase):
         editor.setCurrentIndex(index)
         delegate.setModelData(editor, model, model.index(0, 1))
         self.assertIn(("_tag_group_selected", 0, "Motors"), mw.calls)
+
+    def test_enabled_checkbox_uses_painted_center_hitbox(self):
+        mw, model = make_model(rows=1)
+        view = self._show_view(model, mw)
+        try:
+            index = model.index(0, 14)
+            rect = view.visualRect(index)
+            QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
+            self.app.processEvents()
+            self.assertFalse(mw.tag_store.record_at(0).enabled)
+            left = rect.topLeft() + QPoint(8, rect.height() // 2)
+            QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=left)
+            self.app.processEvents()
+            self.assertFalse(mw.tag_store.record_at(0).enabled)
+        finally:
+            view.close()
+            self.app.processEvents()
+
+    def test_scale_checkbox_uses_painted_center_hitbox(self):
+        mw, model = make_model(rows=1)
+        calls = []
+        mw._tag_scale_toggled = lambda row, checked: calls.append((row, checked))
+        view = self._show_view(model, mw)
+        try:
+            rect = view.visualRect(model.index(0, 13))
+            QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
+            self.app.processEvents()
+            self.assertEqual(calls, [(0, True)])
+        finally:
+            view.close()
+            self.app.processEvents()
+
+    def test_tag_enter_commits_before_write_hook(self):
+        mw, model = make_model(rows=1)
+        mw.tag_store.record_at(0).write_value = "1"
+        calls = []
+        mw._tag_write_enter = lambda row: calls.append((row, mw.tag_store.record_at(0).write_value))
+        view = self._show_view(model, mw)
+        try:
+            index = model.index(0, 9)
+            view.setCurrentIndex(index)
+            view.edit(index)
+            self.app.processEvents()
+            editor = QApplication.focusWidget()
+            self.assertIsInstance(editor, _WriteLineEdit)
+            editor.setText("2")
+            QTest.keyClick(editor, Qt.Key.Key_Return)
+            self.app.processEvents()
+            self.assertEqual(calls, [(0, "2")])
+            self.assertEqual(mw.tag_store.record_at(0).write_value, "2")
+        finally:
+            view.close()
+            self.app.processEvents()
+
+    def test_bit_enter_commits_before_write_hook(self):
+        mw, model = make_model(rows=1)
+        mw.tag_store.record_at(0).tag_type = "Holding Register"
+        mw.tag_store.record_at(0).value_format = "Bool"
+        model.insert_row(1, ("bit", 0, 0))
+        calls = []
+        mw._bit_write_enter = lambda row, text: calls.append((row, text))
+        view = self._show_view(model, mw)
+        try:
+            index = model.index(1, 9)
+            view.setCurrentIndex(index)
+            view.edit(index)
+            self.app.processEvents()
+            editor = QApplication.focusWidget()
+            self.assertIsInstance(editor, _WriteLineEdit)
+            editor.setText("1")
+            QTest.keyClick(editor, Qt.Key.Key_Return)
+            self.app.processEvents()
+            self.assertEqual(calls, [(1, "1")])
+            self.assertEqual(model.bit_cells[1]["write_value"], "1")
+        finally:
+            view.close()
+            self.app.processEvents()
 
 
 if __name__ == "__main__":

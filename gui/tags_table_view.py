@@ -21,7 +21,7 @@ methods documented on ModbusGUI) instead of reaching into widget internals:
                     and one hook per user edit (see TagTableModel.setData)
 """
 
-from PySide6.QtCore import Signal, Qt, QAbstractTableModel, QModelIndex, QEvent
+from PySide6.QtCore import Signal, Qt, QAbstractTableModel, QModelIndex, QEvent, QRect
 from PySide6.QtGui import QColor, QFont, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QAbstractItemDelegate, QAbstractItemView, QComboBox, QFrame, QHeaderView,
@@ -747,6 +747,8 @@ class TagCellDelegate(QStyledItemDelegate):
     def _enter_pressed(self, index):
         editor = self._find_editor()
         model = self._model
+        if editor is not None:
+            self.setModelData(editor, model, index)
         row, column = index.row(), index.column()
         if column == 9:
             if model.kind(row) == "bit":
@@ -783,15 +785,30 @@ class TagCellDelegate(QStyledItemDelegate):
     def updateEditorGeometry(self, editor, option, index):
         editor.setGeometry(option.rect)
 
+    @staticmethod
+    def _checkbox_rect(option):
+        rect = QRect(option.rect)
+        rect.setWidth(16)
+        rect.moveCenter(option.rect.center())
+        return rect
+
+    def editorEvent(self, event, model, option, index):
+        if index.column() in CHECK_COLUMNS and index.flags() & Qt.ItemFlag.ItemIsUserCheckable:
+            if event.type() == QEvent.Type.MouseButtonRelease:
+                if event.button() == Qt.MouseButton.LeftButton \
+                        and self._checkbox_rect(option).contains(event.position().toPoint()):
+                    checked = index.data(Qt.ItemDataRole.CheckStateRole)
+                    state = Qt.CheckState.Unchecked if checked == Qt.CheckState.Checked \
+                        else Qt.CheckState.Checked
+                    return model.setData(index, state, Qt.ItemDataRole.CheckStateRole)
+                return False
+        return super().editorEvent(event, model, option, index)
+
     def paint(self, painter, option, index):
         if index.column() in CHECK_COLUMNS and index.flags() & Qt.ItemFlag.ItemIsUserCheckable:
             checked = index.data(Qt.ItemDataRole.CheckStateRole)
             opt = QStyleOptionViewItem(option)
-            rect_width = 16
-            center = option.rect.center()
-            opt.rect = option.rect.adjusted(0, 0, 0, 0)
-            opt.rect.setWidth(rect_width)
-            opt.rect.moveCenter(center)
+            opt.rect = self._checkbox_rect(option)
             opt.state |= (QStyle.StateFlag.State_On if checked == Qt.CheckState.Checked
                           else QStyle.StateFlag.State_Off)
             style = option.widget.style() if option.widget else QApplication.style()
