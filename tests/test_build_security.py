@@ -1,4 +1,5 @@
 import hashlib
+import re
 import stat
 import sys
 import tempfile
@@ -60,7 +61,8 @@ class AppImageToolSecurityTests(unittest.TestCase):
             result = build_appimage.ensure_appimagetool()
         self.assertEqual(result, self.tool)
         self.assertEqual(self.tool.read_bytes(), b"tool")
-        self.assertTrue(self.tool.stat().st_mode & stat.S_IEXEC)
+        if sys.platform != "win32":  # Windows has no execute permission bit
+            self.assertTrue(self.tool.stat().st_mode & stat.S_IEXEC)
 
     def test_valid_cached_tool_is_not_downloaded_again(self):
         self.tool.write_bytes(b"cached")
@@ -70,7 +72,8 @@ class AppImageToolSecurityTests(unittest.TestCase):
             result = build_appimage.ensure_appimagetool()
         download.assert_not_called()
         self.assertEqual(result, self.tool)
-        self.assertTrue(self.tool.stat().st_mode & stat.S_IEXEC)
+        if sys.platform != "win32":  # Windows has no execute permission bit
+            self.assertTrue(self.tool.stat().st_mode & stat.S_IEXEC)
 
     def test_invalid_cached_tool_is_replaced(self):
         self.tool.write_bytes(b"old")
@@ -86,20 +89,23 @@ class AppImageToolSecurityTests(unittest.TestCase):
         self.assertEqual(self.tool.read_bytes(), b"new")
 
 
+_PINNED_USE = re.compile(r"^\s*(?:-\s*)?uses:\s*([\w.-]+/[\w./-]+)@([0-9a-f]{40})\b", re.MULTILINE)
+
+
+def _assert_actions_pinned(test, content, required):
+    """Every `uses:` line must point at a full commit SHA, and the actions we rely on must be present."""
+    uses_lines = [line for line in content.splitlines() if line.strip().lstrip("- ").startswith("uses:")]
+    pinned = {match.group(1) for match in _PINNED_USE.finditer(content)}
+    test.assertEqual(len(uses_lines), len(_PINNED_USE.findall(content)), "an action is not pinned to a commit SHA")
+    for action in required:
+        test.assertIn(action, pinned)
+
+
 class WorkflowSecurityTests(unittest.TestCase):
     def test_build_workflow_has_least_privilege_and_pinned_actions(self):
         content = (_ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
         self.assertIn("permissions:\n  contents: read", content)
-        for pinned in (
-            "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
-            "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
-            "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
-        ):
-            with self.subTest(pinned=pinned):
-                self.assertIn(pinned, content)
-        self.assertNotIn("actions/checkout@v4", content)
-        self.assertNotIn("actions/setup-python@v5", content)
-        self.assertNotIn("actions/upload-artifact@v4", content)
+        _assert_actions_pinned(self, content, ("actions/checkout", "actions/setup-python", "actions/upload-artifact"))
         self.assertIn("pip==26.3.1", content)
         self.assertIn("Pillow==12.2.0", content)
 
@@ -111,8 +117,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn("pip-audit==2.10.1", audit)
         self.assertIn("schedule:", audit)
         self.assertIn("permissions:\n  contents: read", audit)
-        self.assertIn("actions/checkout@11d5960a326750d5838078e36cf38b85af677262", audit)
-        self.assertIn("actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065", audit)
+        _assert_actions_pinned(self, audit, ("actions/checkout", "actions/setup-python"))
         self.assertIn("python -m pip_audit -r requirements.txt", audit)
 
 
