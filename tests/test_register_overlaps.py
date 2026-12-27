@@ -202,11 +202,18 @@ class ImportConfirmationTests(unittest.TestCase):
         profile = {"name": "X1", "tags": [_row("A", 10), _row("B", 10)]}
         panel = mock.Mock()
         panel._tag_addresses_one_based.return_value = True
-        with tempfile.NamedTemporaryFile(suffix=".mbmap.json") as source, \
-                mock.patch.object(dp.QFileDialog, "getOpenFileName", return_value=(source.name, "")), \
-                mock.patch.object(dp.mbmap, "load_profile", return_value=(profile, [])), \
-                mock.patch.object(dp, "confirm_register_overlaps", return_value=False):
-            dp.DeviceProfilesPanel._import_mbmap_file(panel)
+        with tempfile.TemporaryDirectory() as directory:
+            source = os.path.join(directory, "overlap.mbmap.json")
+            with open(source, "wb"):
+                pass
+            with mock.patch.object(dp.QFileDialog, "getOpenFileName", return_value=(source, "")), \
+                    mock.patch.object(dp.mbmap, "load_profile", return_value=(profile, [])) as load, \
+                    mock.patch.object(dp, "confirm_register_overlaps", return_value=False) as confirm, \
+                    mock.patch.object(dp.QMessageBox, "warning") as warning:
+                dp.DeviceProfilesPanel._import_mbmap_file(panel)
+        load.assert_called_once()
+        confirm.assert_called_once()
+        warning.assert_not_called()
         panel._save_mbmap_profile.assert_not_called()
         panel._mbmap_log_summary.assert_not_called()
 
@@ -215,11 +222,18 @@ class ImportConfirmationTests(unittest.TestCase):
         profile = {"name": "X1", "tags": [_row("A", 10), _row("B", 10)]}
         panel = mock.Mock()
         panel._tag_addresses_one_based.return_value = True
-        with tempfile.NamedTemporaryFile(suffix=".mbmap.json") as source, \
-                mock.patch.object(dp.QFileDialog, "getOpenFileName", return_value=(source.name, "")), \
-                mock.patch.object(dp.mbmap, "load_profile", return_value=(profile, [])), \
-                mock.patch.object(dp, "confirm_register_overlaps", return_value=True):
-            dp.DeviceProfilesPanel._import_mbmap_file(panel)
+        with tempfile.TemporaryDirectory() as directory:
+            source = os.path.join(directory, "overlap.mbmap.json")
+            with open(source, "wb"):
+                pass
+            with mock.patch.object(dp.QFileDialog, "getOpenFileName", return_value=(source, "")), \
+                    mock.patch.object(dp.mbmap, "load_profile", return_value=(profile, [])) as load, \
+                    mock.patch.object(dp, "confirm_register_overlaps", return_value=True) as confirm, \
+                    mock.patch.object(dp.QMessageBox, "warning") as warning:
+                dp.DeviceProfilesPanel._import_mbmap_file(panel)
+        load.assert_called_once()
+        confirm.assert_called_once()
+        warning.assert_not_called()
         panel._save_mbmap_profile.assert_called_once_with(profile)
         panel._mbmap_log_summary.assert_called_once_with(profile, [])
 
