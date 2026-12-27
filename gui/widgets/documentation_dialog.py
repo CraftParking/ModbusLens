@@ -2286,7 +2286,10 @@ whether the Y axis auto-ranges to the data or uses a fixed Min/Max. Gridlines de
 change them here if you'd rather have something more subtle for a printed report.</p>
 
 <h3>Record / Replay</h3>
-<p>The <b>Record / Replay</b> button opens a separate window that captures a run of the trend and plays it back later, without touching the live graph. <b>Start Recording</b> notes the pens that are active on the page shown and then stores every sample the trend produces, so the trend must be running (<b>Start Trend</b>) for anything to be captured; with no active pens it refuses with "No Pens". The same button becomes <b>Stop Recording</b>, and <b>Export...</b> saves the capture as a <code>.mltrend</code> file (see <b>Appendix I</b>). <b>Load Replay</b> opens a saved file in the same window, drawn at its original recording time so it can never be mistaken for live data; <b>Play</b>, the scrub bar and the <b>Speed</b> box (1x, 2x, 4x, 8x) move through it. A file with no pens or no samples is refused as "Empty Recording".</p>
+<p>The <b>Record / Replay</b> button opens a separate window that captures a run of the trend and plays it back later, without touching the live graph. <b>Start Recording</b> notes the pens that are active on the page shown and then stores the samples the trend produces, so the trend must be running (<b>Start Trend</b>) for anything to be captured; with no active pens it refuses with "No Pens".</p>
+<p><b>Retention</b> sets how many whole poll ticks a live recording keeps: 1-1,000,000 ticks, default 10,000. It can be changed only in idle mode, not during recording or replay. When the limit is reached, the oldest whole ticks are discarded and the status shows the retained and dropped counts. The Y-axis extrema are updated incrementally from the retained samples. Chart points are removed in bounded batches, so a visible series can temporarily hold more than the limit; the recording itself always contains exactly the retained whole ticks.</p>
+<p>The same button becomes <b>Stop Recording</b>, and <b>Export...</b> saves the capture as a <code>.mltrend</code> file (see <b>Appendix I</b>). The export contains only retained ticks, plus <code>retention_limit</code>, <code>dropped_ticks</code> and <code>dropped_samples</code> metadata; discarded samples are explicitly not included. These fields are optional when loading, so older recordings remain valid. Stop, load and export messages report when data was dropped.</p>
+<p><b>Load Replay</b> opens a saved file in the same window, drawn at its original recording time so it can never be mistaken for live data; <b>Play</b>, the scrub bar and the <b>Speed</b> box (1x, 2x, 4x, 8x) move through it. A file with no pens or no samples is refused as "Empty Recording".</p>
 
 <h3>Logging and printing</h3>
 <p><b>Log to CSV</b> appends a timestamped row per pen on every poll tick (with several pages,
@@ -3460,8 +3463,11 @@ while you work in the main window.</p>
 <p><b>Graph Properties</b>: background, axis and grid colors, axis titles, Y range (fixed Min/Max
 or auto). Colors are per-page.</p>
 <h3>Record a run and replay it</h3>
-<ol><li>Start the trend, then start <b>Recording</b>. Samples accumulate with timestamps.</li>
-<li>Stop, save the recording, and replay it later at any speed. A file without pens or samples is
+<ol><li>In idle mode, set <b>Retention</b>, start the trend, then start <b>Recording</b>.
+Samples accumulate with timestamps; once full, the oldest whole ticks are dropped and the status
+reports the limit.</li>
+<li>Stop, save the recording, and replay it later at any speed. The export contains retained ticks
+only and records how many ticks and samples were dropped. A file without pens or samples is
 rejected as an "Empty Recording"; recording without pens is refused with "No Pens".</li></ol>
 <h3>Export or print a graph as evidence</h3>
 <p>Export the current graph view as a PNG image or a PDF document - sized for attaching to a
@@ -3986,7 +3992,7 @@ compiled from the application source; the exact wording may shift slightly betwe
 <tr><td>No Pens</td><td>Warning</td><td>starting a trend recording with no active pens</td><td>add at least one pen in Trend</td></tr>
 <tr><td>Load Failed / Export Failed</td><td>Critical</td><td>a *.mltrend recording could not be read or written</td><td>check the file and permissions</td></tr>
 <tr><td>Empty Recording</td><td>Warning</td><td>loaded recording has no pens or no samples</td><td>record again; keep the trend running while recording</td></tr>
-<tr><td>Export Complete</td><td>Info</td><td>recording saved</td><td>-</td></tr>
+<tr><td>Export Complete</td><td>Info</td><td>recording saved; reports retained and dropped ticks when the retention limit was reached</td><td>dropped samples are not included; increase Retention before a future recording if they are needed</td></tr>
 <tr><td>Trend Pages</td><td>Info</td><td>creating a page beyond 10</td><td>a trend holds up to 10 pages; delete one first</td></tr>
 <tr><td>Delete Page</td><td>Question</td><td>deleting a trend page</td><td>confirm; its pens go with it</td></tr>
 <tr><td>Trend Stopped</td><td>Warning</td><td>every device disconnected during a trend</td><td>reconnect and restart the trend</td></tr>
@@ -4036,7 +4042,7 @@ files contain.</p>
 <tr><td>Session</td><td><code>.mlsession</code></td><td>File &gt; Save Session / Load Session</td><td>JSON: devices with connection settings, tags with all per-tag fields, UI state</td></tr>
 <tr><td>Register map (import)</td><td><code>.mbmap.json</code> or <code>.json</code></td><td>external tools; imported in Profiles</td><td>mbmap JSON register map: device name, tag list with addresses and formats</td></tr>
 <tr><td>Script</td><td><code>.mls</code> (or <code>.txt</code>)</td><td>Script tab open/save</td><td>plain-text script, one instruction per line</td></tr>
-<tr><td>Trend recording</td><td><code>.mltrend</code></td><td>Trend recording save/load</td><td>pens and their sampled value series with timestamps</td></tr>
+<tr><td>Trend recording</td><td><code>.mltrend</code></td><td>Trend recording save/load</td><td>pens and retained sampled value series with timestamps; optional retention limit and dropped tick/sample counts (older files without metadata remain valid)</td></tr>
 <tr><td>Tags CSV export</td><td><code>.csv</code></td><td>Tags tab export</td><td>columns: Tag Name, Group, Mode, Type, Address, Count, Format, Comment, Enabled, Scale Enabled, Scale Mode, Raw Min, Raw Max, Scaled Min, Scaled Max, Factor, Value Type, Bit Names, Expression, Device, Unit ID (import requires at least Tag Name, Mode, Type, Address, Count, Format, Comment)</td></tr>
 <tr><td>Tags CSV log</td><td><code>.csv</code></td><td>Tags tab "Log to CSV"</td><td>timestamp plus one column per polled tag; appended while monitoring runs</td></tr>
 <tr><td>Trend CSV log</td><td><code>.csv</code></td><td>Trend tab "Log to CSV"</td><td>timestamp plus one column per pen</td></tr>
@@ -4083,6 +4089,7 @@ number behind it is listed here.</p>
 <tr><td>Server listen port</td><td>default 5020</td><td>Server tab</td></tr>
 <tr><td>Server unit ID</td><td>default 1</td><td>Server tab</td></tr>
 <tr><td>Trend pages</td><td>up to 10 per trend</td><td>Trend tab</td></tr>
+<tr><td>Live recording retention</td><td>1 - 1,000,000 whole ticks, default 10,000</td><td>Trend Record / Replay</td></tr>
 <tr><td>Serial baud rates</td><td>1200 - 115200 (8 steps)</td><td>Connection Settings, Server gateway</td></tr>
 </table>
 <p align="center"><i>Table 42 - Application-enforced limits and defaults.</i></p>

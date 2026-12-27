@@ -9,13 +9,14 @@ import json
 import math
 import os
 import time
+from collections import deque
 from datetime import datetime
 
 from PySide6.QtCore import Qt, QTimer, QDateTime, QPointF
 from PySide6.QtGui import QColor, QPainter, QPen, QFont
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox,
-    QScrollBar, QFileDialog, QMessageBox, QSizePolicy
+    QScrollBar, QFileDialog, QMessageBox, QSizePolicy, QSpinBox
 )
 from PySide6.QtCharts import QChart, QChartView, QLineSeries, QValueAxis, QDateTimeAxis
 
@@ -26,6 +27,9 @@ FILE_FILTER = "ModbusLens Trend Recording (*.mltrend)"
 REPLAY_SPEEDS = [("1x", 1.0), ("2x", 2.0), ("4x", 4.0), ("8x", 8.0)]
 REPLAY_TICK_MS = 100  # how often the replay driver advances its virtual clock
 MAX_REPLAY_MS = 2**31 - 1
+DEFAULT_RETENTION_TICKS = 10000
+MAX_RETENTION_TICKS = 1000000
+MAX_LIVE_TRIM_CHUNK = 128
 
 
 def _is_finite_number(value):
@@ -44,11 +48,15 @@ class TrendRecording:
     ticks: [{"t": ms_since_recording_start, "v": {"<pen_slot>": value, ...}}, ...]
     """
 
-    def __init__(self, pens, interval_ms, recorded_at=None, ticks=None):
+    def __init__(self, pens, interval_ms, recorded_at=None, ticks=None, retention_limit=None,
+                 dropped_ticks=0, dropped_samples=0):
         self.pens = pens
         self.interval_ms = interval_ms
         self.recorded_at = recorded_at or datetime.now().isoformat(timespec="seconds")
         self.ticks = ticks if ticks is not None else []
+        self.retention_limit = retention_limit
+        self.dropped_ticks = dropped_ticks
+        self.dropped_samples = dropped_samples
 
     def duration_ms(self):
         return self.ticks[-1]["t"] if self.ticks else 0
@@ -59,7 +67,10 @@ class TrendRecording:
             "recorded_at": self.recorded_at,
             "interval_ms": self.interval_ms,
             "pens": self.pens,
-            "ticks": self.ticks,
+            "ticks": list(self.ticks),
+            "retention_limit": self.retention_limit,
+            "dropped_ticks": self.dropped_ticks,
+            "dropped_samples": self.dropped_samples,
         }
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f)
@@ -108,11 +119,25 @@ class TrendRecording:
                     raise ValueError("malformed recording: invalid tick pen slot") from None
                 if slot_id not in slots or not _is_finite_number(value):
                     raise ValueError("malformed recording: invalid tick pen slot or sample value")
+        retention_limit = data.get("retention_limit")
+        if retention_limit is not None and (
+                isinstance(retention_limit, bool) or not isinstance(retention_limit, int)
+                or retention_limit < 1):
+            raise ValueError("malformed recording: 'retention_limit' must be a positive integer")
+        dropped = {}
+        for key in ("dropped_ticks", "dropped_samples"):
+            value = data.get(key, 0)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"malformed recording: {key!r} must be a non-negative integer")
+            dropped[key] = value
         return TrendRecording(
             pens=pens,
             interval_ms=data.get("interval_ms", 1000),
             recorded_at=recorded_at,
             ticks=ticks,
+            retention_limit=retention_limit,
+            dropped_ticks=dropped["dropped_ticks"],
+            dropped_samples=dropped["dropped_samples"],
         )
 
 
@@ -139,6 +164,7 @@ class TrendRecordingWindow(QDialog):
         self._replay_elapsed_ms = 0
         self._replay_playing = False
         self._updating_scrub = False
+        self._reset_live_recording_state()
         self._reset_replay_render_state()
 
         self._replay_timer = QTimer(self)
@@ -195,6 +221,20 @@ class TrendRecordingWindow(QDialog):
         control_row.addStretch()
         layout.addLayout(control_row)
 
+        retention_row = QHBoxLayout()
+        retention_row.addWidget(QLabel("Live retention (ticks):"))
+        self.retention_spin = QSpinBox()
+        self.retention_spin.setRange(1, MAX_RETENTION_TICKS)
+        self.retention_spin.setValue(DEFAULT_RETENTION_TICKS)
+        self.retention_spin.setToolTip(
+            "Oldest whole ticks are discarded after this limit. Charts trim in bounded chunks; "
+            "exports contain retained ticks plus explicit dropped-tick and dropped-sample counts."
+        )
+        self.retention_spin.setStyleSheet(self._input_style())
+        retention_row.addWidget(self.retention_spin)
+        retention_row.addStretch()
+        layout.addLayout(retention_row)
+
         self.chart = QChart()
         self.chart.legend().setVisible(True)
         self.chart.legend().setAlignment(Qt.AlignBottom)
@@ -250,6 +290,7 @@ class TrendRecordingWindow(QDialog):
         self.heading_label.setStyleSheet(f"color: {color};")
 
         self.record_btn.setText("Stop Recording" if self._mode == "recording" else "Start Recording")
+        self.retention_spin.setEnabled(self._mode == "idle")
         self.load_btn.setEnabled(self._mode != "recording")
         self.export_btn.setEnabled(self._recording is not None and bool(self._recording.ticks))
         transport_enabled = self._mode == "replay"
@@ -258,6 +299,12 @@ class TrendRecordingWindow(QDialog):
         self.scrub_bar.setEnabled(transport_enabled)
 
     # --- Shared chart helpers ---
+
+    def _reset_live_recording_state(self):
+        self._live_point_sequences = deque()
+        self._live_extrema = {}
+        self._live_sequence = 0
+        self._live_series_point_counts = {}
 
     def _reset_replay_render_state(self):
         self._replay_tick_index = 0
@@ -272,7 +319,9 @@ class TrendRecordingWindow(QDialog):
         self.play_btn.setText("Play")
         for series in self._pen_series.values():
             self.chart.removeSeries(series)
+            series.deleteLater()
         self._pen_series = {}
+        self._reset_live_recording_state()
         self._reset_replay_render_state()
         self.scrub_bar.setEnabled(False)
 
@@ -293,10 +342,53 @@ class TrendRecordingWindow(QDialog):
         margin = (hi - lo) * 0.1
         self.axis_y.setRange(lo - margin, hi + margin)
 
+    def _append_live_extreme(self, slot, sequence, value):
+        minimum, maximum = self._live_extrema.setdefault(slot, (deque(), deque()))
+        while minimum and minimum[-1][1] >= value:
+            minimum.pop()
+        minimum.append((sequence, value))
+        while maximum and maximum[-1][1] <= value:
+            maximum.pop()
+        maximum.append((sequence, value))
+
+    def _expire_live_extreme(self, slot, sequence):
+        minimum, maximum = self._live_extrema[slot]
+        if minimum and minimum[0][0] == sequence:
+            minimum.popleft()
+        if maximum and maximum[0][0] == sequence:
+            maximum.popleft()
+
     def _update_y_range(self):
-        values = [p.y() for series in self._pen_series.values() for p in series.points()]
-        if values:
-            self._set_y_range(min(values), max(values))
+        lower = None
+        upper = None
+        for minimum, maximum in self._live_extrema.values():
+            if minimum:
+                value = minimum[0][1]
+                lower = value if lower is None else min(lower, value)
+            if maximum:
+                value = maximum[0][1]
+                upper = value if upper is None else max(upper, value)
+        if lower is not None:
+            self._set_y_range(lower, upper)
+
+    def _trim_live_series_if_needed(self):
+        limit = self._recording.retention_limit
+        chunk = max(1, min(MAX_LIVE_TRIM_CHUNK, limit // 10))
+        if not any(count > limit + chunk for count in self._live_series_point_counts.values()):
+            return
+        for slot, series in self._pen_series.items():
+            count = self._live_series_point_counts.get(slot, 0)
+            remove_count = max(0, count - limit)
+            if not remove_count:
+                continue
+            was_blocked = series.blockSignals(True)
+            try:
+                series.removePoints(0, remove_count)
+            finally:
+                series.blockSignals(was_blocked)
+            if not was_blocked:
+                series.pointsReplaced.emit()
+            self._live_series_point_counts[slot] = count - remove_count
 
     # --- Recording ---
 
@@ -328,7 +420,10 @@ class TrendRecordingWindow(QDialog):
         self._reset_chart()
 
         interval_ms = self.trend_widget.interval_input.value()
-        self._recording = TrendRecording(pens=pens, interval_ms=interval_ms)
+        self._recording = TrendRecording(
+            pens=pens, interval_ms=interval_ms, ticks=deque(),
+            retention_limit=self.retention_spin.value(),
+        )
         self._build_series_for_pens(pens)
         self._record_start_epoch_ms = None
         self.trend_widget.sample_tick.connect(self._on_recorded_tick)
@@ -345,22 +440,44 @@ class TrendRecordingWindow(QDialog):
 
         t = epoch_ms - self._record_start_epoch_ms
         recorded_values = {}
+        point_sequences = {}
         for slot, value in values.items():
             series = self._pen_series.get(slot)
             if series is None:
                 continue
+            sequence = self._live_sequence
+            self._live_sequence += 1
             series.append(epoch_ms, value)
+            self._live_series_point_counts[slot] = self._live_series_point_counts.get(slot, 0) + 1
+            self._append_live_extreme(slot, sequence, value)
             recorded_values[str(slot)] = value
+            point_sequences[slot] = sequence
         if not recorded_values:
             return
         self._recording.ticks.append({"t": t, "v": recorded_values})
+        self._live_point_sequences.append(point_sequences)
 
+        while len(self._recording.ticks) > self._recording.retention_limit:
+            expired = self._live_point_sequences.popleft()
+            self._recording.ticks.popleft()
+            self._recording.dropped_ticks += 1
+            self._recording.dropped_samples += len(expired)
+            for slot, sequence in expired.items():
+                self._expire_live_extreme(slot, sequence)
+        self._trim_live_series_if_needed()
         self._update_y_range()
         now = QDateTime.fromMSecsSinceEpoch(epoch_ms)
         self.axis_x.setRange(now.addSecs(-60), now)
 
         elapsed_s = t / 1000
-        self.status_label.setText(f"Recording... {elapsed_s:.0f}s elapsed, {len(self._recording.ticks)} samples")
+        retained = len(self._recording.ticks)
+        if self._recording.dropped_ticks:
+            self.status_label.setText(
+                f"Recording... {elapsed_s:.0f}s elapsed, {retained}/{self._recording.retention_limit} "
+                f"ticks retained -- limit reached, {self._recording.dropped_ticks} oldest ticks dropped"
+            )
+        else:
+            self.status_label.setText(f"Recording... {elapsed_s:.0f}s elapsed, {retained} samples")
 
     def _stop_recording(self):
         try:
@@ -370,7 +487,14 @@ class TrendRecordingWindow(QDialog):
         self._mode = "idle"
         self._apply_mode()
         count = len(self._recording.ticks) if self._recording else 0
-        self.status_label.setText(f"Recording stopped -- {count} samples captured. Use Export to save.")
+        if self._recording and self._recording.dropped_ticks:
+            self.status_label.setText(
+                f"Recording stopped -- {count} ticks retained; {self._recording.dropped_ticks} older ticks "
+                f"({self._recording.dropped_samples} pen samples) dropped by the retention limit. "
+                "Export saves retained ticks only."
+            )
+        else:
+            self.status_label.setText(f"Recording stopped -- {count} samples captured. Use Export to save.")
 
     # --- Replay ---
 
@@ -406,8 +530,13 @@ class TrendRecordingWindow(QDialog):
         self._mode = "replay"
         self._apply_mode()
         self._render_replay_up_to(0)
+        retention_note = (
+            f"; export retained these after dropping {recording.dropped_ticks} older ticks"
+            if recording.dropped_ticks else ""
+        )
         self.status_label.setText(
-            f"Loaded {os.path.basename(path)} -- {len(recording.ticks)} samples, {duration / 1000:.0f}s"
+            f"Loaded {os.path.basename(path)} -- {len(recording.ticks)} samples, "
+            f"{duration / 1000:.0f}s{retention_note}"
         )
 
     @staticmethod
@@ -534,4 +663,12 @@ class TrendRecordingWindow(QDialog):
         except OSError as e:
             QMessageBox.critical(self, "Export Failed", f"Could not save recording: {e}")
             return
-        QMessageBox.information(self, "Export Complete", f"Recording saved to {path}")
+        if self._recording.dropped_ticks:
+            message = (
+                f"Recording saved to {path}\n\nExport contains {len(self._recording.ticks)} retained ticks. "
+                f"{self._recording.dropped_ticks} older ticks ({self._recording.dropped_samples} pen samples) "
+                "were dropped by the retention limit and are not included."
+            )
+        else:
+            message = f"Recording saved to {path}"
+        QMessageBox.information(self, "Export Complete", message)
