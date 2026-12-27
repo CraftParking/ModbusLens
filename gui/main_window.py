@@ -60,6 +60,7 @@ from core.modbus_client import ModbusClient
 from widgets.traffic_indicator import TrafficIndicator
 from app_paths import resource_path, app_data_dir
 from log_format import format_log_html
+from gui.csv_sanitize import sanitize_csv_row
 from modbus_meta import function_code_for, MULTI_WORD_FORMATS, format_word_width, raw_bit_pattern
 import theme
 
@@ -2568,7 +2569,7 @@ class ModbusGUI(DeviceManagerMixin, QMainWindow):
             with open(file_path, 'w', newline='', encoding='utf-8') as csvfile:
                 writer = csv.DictWriter(csvfile, fieldnames=self.TAG_ROW_FIELDS)
                 writer.writeheader()
-                writer.writerows(rows)
+                writer.writerows(sanitize_csv_row(row) for row in rows)
 
             self._log(f"Exported {len(rows)} tags to {file_path}")
             QMessageBox.information(self, "Export Complete", f"Successfully exported {len(rows)} tags to CSV file!")
