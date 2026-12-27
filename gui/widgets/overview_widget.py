@@ -97,9 +97,9 @@ class DeviceCard(QFrame):
         self.key = key
         self.colors = colors
         self.setObjectName("deviceCard")
-        self.setFixedWidth(self.WIDTH)
+        self.setMinimumWidth(self.WIDTH)
         # Only as tall as its content, not stretched to the grid's height.
-        self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Maximum)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)
         self._active = None
         self.set_active(False)
         layout = QVBoxLayout(self)
@@ -125,7 +125,8 @@ class DeviceCard(QFrame):
             menu_btn.setAutoRaise(True)
             menu_btn.setPopupMode(QToolButton.InstantPopup)
             menu_btn.setToolTip("Edit or remove this device")
-            menu_btn.setStyleSheet("QToolButton { border: none; font-size: 16px; padding: 0 4px; }"
+            menu_btn.setFixedSize(32, 32)
+            menu_btn.setStyleSheet("QToolButton { border: none; font-size: 24px; padding: 0; }"
                                    " QToolButton::menu-indicator { image: none; width: 0; }")
             menu = QMenu(menu_btn)
             menu.addAction("Edit Device...", lambda: self.edit_device.emit(self.key))
@@ -578,7 +579,7 @@ class OverviewWidget(QWidget):
         self.grid = QGridLayout(self.container)
         self.grid.setContentsMargins(0, 0, 0, 0)
         self.grid.setSpacing(12)
-        self.grid.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        self.grid.setAlignment(Qt.AlignTop)
         self.scroll.setWidget(self.container)
         devices_layout.addWidget(self.scroll, 1)
         layout.addWidget(devices_group, 1)
@@ -688,16 +689,22 @@ class OverviewWidget(QWidget):
                              status_text=status_text)
 
     def _layout_cards(self, keys):
-        columns = max(1, (self.scroll.viewport().width() - 12) // (DeviceCard.WIDTH + 12))
         current = [self.grid.itemAt(i).widget() for i in range(self.grid.count())]
         wanted = [self.cards[k] for k in keys]
+        spacing = self.grid.horizontalSpacing()
+        fit = max(1, (self.scroll.viewport().width() + spacing) // (DeviceCard.WIDTH + spacing))
+        columns = min(fit, max(1, len(wanted)))
         if columns == self._columns and current == wanted:
             return
+        for column in range(max(self._columns, columns)):
+            self.grid.setColumnStretch(column, 0)
         self._columns = columns
         while self.grid.count():
             self.grid.takeAt(0)
         for i, card in enumerate(wanted):
             self.grid.addWidget(card, i // columns, i % columns, Qt.AlignTop)
+        for column in range(columns):
+            self.grid.setColumnStretch(column, 1)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
