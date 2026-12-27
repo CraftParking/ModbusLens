@@ -329,7 +329,6 @@ temperature, in tenths of a degree".</p>
 <table cellspacing="6">
 <tr><td><b>Table</b></td><td><b>Contains</b></td><td><b>Access</b></td><td><b>Typical use</b></td></tr>
 <tr><td>Coils</td><td>single bits</td><td>read and write</td><td>commands and switchable state: start/stop, open/close, enable/disable, reset</td></tr>
-<tr><td>Community profiles</td><td><a href="#device-profiles">Device Profiles</a> | <a href="#how-to-guides-profiles-and-register-maps">How-To Guides: Profiles</a></td></tr>
 <tr><td>Discrete Inputs</td><td>single bits</td><td>read only</td><td>on/off signals from the process: door closed, fault present, running, limit reached</td></tr>
 <tr><td>Holding Registers</td><td>16-bit words</td><td>read and write</td><td>setpoints, configuration, measurements you are allowed to change, and most calculated values</td></tr>
 <tr><td>Input Registers</td><td>16-bit words</td><td>read only</td><td>measurements and counters produced by the device: temperatures, flows, energy totals</td></tr>
@@ -4147,6 +4146,7 @@ several chapters matter, all are listed.</p>
 <tr><td>Bit View</td><td><a href="#tags-monitoring">Tags Monitoring</a></td></tr>
 <tr><td>Byte order (endianness)</td><td><a href="#data-types-and-byte-order">Data Types and Byte Order</a> | <a href="#appendix-e-data-formats">Appendix E</a></td></tr>
 <tr><td>Coils</td><td><a href="#modbus-data-model">The Four Data Tables</a> | <a href="#function-codes">Function Codes</a></td></tr>
+<tr><td>Community profiles</td><td><a href="#device-profiles">Device Profiles</a> | <a href="#how-to-guides-profiles-and-register-maps">How-To Guides: Profiles</a></td></tr>
 <tr><td>Connections</td><td><a href="#connecting-to-a-device">Connecting to a Device</a> | <a href="#how-to-guides-connections">How-To Guides: Connections</a></td></tr>
 <tr><td>CSV export and import</td><td><a href="#how-to-guides-tags-and-scaling">How-To Guides: Tags and Scaling</a> | <a href="#appendix-i-file-formats">Appendix I</a></td></tr>
 <tr><td>Data Decoder</td><td><a href="#data-decoder">Data Decoder</a> | <a href="#data-types-and-byte-order">Data Types and Byte Order</a></td></tr>

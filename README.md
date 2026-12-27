@@ -23,6 +23,8 @@
 
 ---
 
+**Documentation:** read the [manual online](https://craftparking.github.io/ModbusLens/documentation.html) or download the [PDF manual](docs/ModbusLens-Manual.pdf) (150 pages, for printing or offline use).
+
 ## Overview
 
 **ModbusLens** is a **free desktop tool** built for engineers working with **Modbus devices**, combining communication, monitoring, and network diagnostics in one place.
