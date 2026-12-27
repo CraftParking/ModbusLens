@@ -200,6 +200,17 @@ class TrendRetentionTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         TrendRecording.load(path)
 
+    def test_sparse_pen_chart_drops_points_with_their_expired_ticks(self):
+        self.start(3)
+        self.record({0: 100, 1: -100})
+        for value in (1, 2, 3, 4):
+            self.record({0: value})
+        self.assertEqual(self.window._pen_series[1].count(), 0)
+        self.assertEqual(
+            [point.y() for point in self.window._pen_series[0].points()],
+            [2, 3, 4],
+        )
+
     def test_reset_defers_every_removed_series_for_deletion(self):
         self.start(8)
         series_count = len(self.window._pen_series)

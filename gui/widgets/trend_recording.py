@@ -305,6 +305,7 @@ class TrendRecordingWindow(QDialog):
         self._live_extrema = {}
         self._live_sequence = 0
         self._live_series_point_counts = {}
+        self._live_series_pending_removals = {}
 
     def _reset_replay_render_state(self):
         self._replay_tick_index = 0
@@ -374,11 +375,11 @@ class TrendRecordingWindow(QDialog):
     def _trim_live_series_if_needed(self):
         limit = self._recording.retention_limit
         chunk = max(1, min(MAX_LIVE_TRIM_CHUNK, limit // 10))
-        if not any(count > limit + chunk for count in self._live_series_point_counts.values()):
+        pending = self._live_series_pending_removals
+        if not any(count >= chunk for count in pending.values()):
             return
         for slot, series in self._pen_series.items():
-            count = self._live_series_point_counts.get(slot, 0)
-            remove_count = max(0, count - limit)
+            remove_count = pending.get(slot, 0)
             if not remove_count:
                 continue
             was_blocked = series.blockSignals(True)
@@ -388,7 +389,8 @@ class TrendRecordingWindow(QDialog):
                 series.blockSignals(was_blocked)
             if not was_blocked:
                 series.pointsReplaced.emit()
-            self._live_series_point_counts[slot] = count - remove_count
+            self._live_series_point_counts[slot] -= remove_count
+            pending[slot] = 0
 
     # --- Recording ---
 
@@ -457,6 +459,7 @@ class TrendRecordingWindow(QDialog):
         self._recording.ticks.append({"t": t, "v": recorded_values})
         self._live_point_sequences.append(point_sequences)
 
+        pending_removals = self._live_series_pending_removals
         while len(self._recording.ticks) > self._recording.retention_limit:
             expired = self._live_point_sequences.popleft()
             self._recording.ticks.popleft()
@@ -464,6 +467,7 @@ class TrendRecordingWindow(QDialog):
             self._recording.dropped_samples += len(expired)
             for slot, sequence in expired.items():
                 self._expire_live_extreme(slot, sequence)
+                pending_removals[slot] = pending_removals.get(slot, 0) + 1
         self._trim_live_series_if_needed()
         self._update_y_range()
         now = QDateTime.fromMSecsSinceEpoch(epoch_ms)
