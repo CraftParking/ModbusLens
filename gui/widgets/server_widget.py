@@ -1,4 +1,5 @@
 import asyncio
+import ipaddress
 import threading
 import time
 from datetime import datetime
@@ -9,7 +10,7 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox,
     QSpinBox, QLineEdit, QTableWidget, QTableWidgetItem, QHeaderView,
     QMessageBox, QAbstractItemView, QSizePolicy, QGroupBox, QRadioButton,
-    QButtonGroup,
+    QButtonGroup, QCheckBox,
 )
 
 from enum import IntEnum
@@ -78,6 +79,15 @@ _GATEWAY_FUNC_CODE_LABELS = {
 }
 
 
+def _is_loopback_host(host):
+    if host.strip().lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host.strip()).is_loopback
+    except ValueError:
+        return False
+
+
 class GatewayRelayContext(ModbusSimulatorContext):
     """Stands in for the local in-memory datastore ModbusSimulatorContext normally
     keeps, relaying every request to a real downstream ModbusClient (a serial RTU/ASCII
@@ -113,10 +123,11 @@ class GatewayRelayContext(ModbusSimulatorContext):
         "uint32": [], "float32": [], "string": [], "repeat": [],
     }
 
-    def __init__(self, downstream, log_callback=None):
+    def __init__(self, downstream, log_callback=None, allow_writes=False):
         super().__init__(self._MINIMAL_CONFIG, None)
         self.downstream = downstream
         self.log_callback = log_callback
+        self.allow_writes = allow_writes
         # A real serial bus only has one transaction in flight at a time regardless of
         # how many TCP clients are connected upstream -- this serializes their requests
         # onto it rather than letting them race the same port.
@@ -165,6 +176,10 @@ class GatewayRelayContext(ModbusSimulatorContext):
 
     def _relay_write(self, func_code, address, values):
         with self._bus_lock:
+            if not self.allow_writes and func_code in _GATEWAY_WRITE_FUNC_CODES:
+                exc = ExcCodes.ILLEGAL_FUNCTION
+                self._log("write", func_code, address, values, None, int(exc))
+                return int(exc)
             if func_code == 5:
                 ok = self.downstream.write_coil(address, bool(values[0]))
             elif func_code == 6:
@@ -307,7 +322,7 @@ class ServerWidget(QWidget):
         toolbar = QHBoxLayout()
         control_layout.addLayout(toolbar)
         toolbar.addWidget(QLabel("Server Address:"))
-        self.host_input = QLineEdit("0.0.0.0")
+        self.host_input = QLineEdit("127.0.0.1")
         self.host_input.setStyleSheet(self._input_style())
         self.host_input.setMaximumWidth(120)
         toolbar.addWidget(self.host_input)
@@ -402,6 +417,12 @@ class ServerWidget(QWidget):
             apply_dropdown_delegate(combo, getattr(self.parent_window, "_theme_mode", "light"))
 
         gateway_grid.addStretch()
+        self.gw_allow_writes = QCheckBox("Allow downstream writes")
+        self.gw_allow_writes.setChecked(False)
+        self.gw_allow_writes.setToolTip(
+            "Off by default. Enable only when remote masters must write to the real downstream device."
+        )
+        gateway_grid.addWidget(self.gw_allow_writes)
         layout.addWidget(self.gateway_group)
         self.gateway_group.setVisible(False)
 
@@ -564,7 +585,8 @@ class ServerWidget(QWidget):
 
     def _set_gateway_config_enabled(self, enabled):
         for combo in (self.gw_serial_port_combo, self.gw_baud_combo, self.gw_parity_combo,
-                      self.gw_stopbits_combo, self.gw_bytesize_combo, self.gw_framer_combo):
+                      self.gw_stopbits_combo, self.gw_bytesize_combo, self.gw_framer_combo,
+                      self.gw_allow_writes):
             combo.setEnabled(enabled)
 
     def _build_gateway_context(self):
@@ -598,7 +620,11 @@ class ServerWidget(QWidget):
             self.downstream_client = None
             return None
 
-        gateway_context = GatewayRelayContext(self.downstream_client, log_callback=self.gateway_log_entry.emit)
+        gateway_context = GatewayRelayContext(
+            self.downstream_client,
+            log_callback=self.gateway_log_entry.emit,
+            allow_writes=self.gw_allow_writes.isChecked(),
+        )
         # single=False is required in pymodbus >= 3.2: with single=True (the
         # default) the context re-wraps the devices dict in another mapping, so
         # every lookup returns a dict instead of the device context.
@@ -618,8 +644,20 @@ class ServerWidget(QWidget):
             )
             return
 
-        host = self.host_input.text().strip() or "0.0.0.0"
+        host = self.host_input.text().strip() or "127.0.0.1"
         port = self.port_input.value()
+
+        if not _is_loopback_host(host):
+            answer = QMessageBox.question(
+                self,
+                "Expose Server on the Network",
+                f"ModbusLens will listen on {host}:{port}. Modbus TCP has no authentication, so any "
+                "client that can reach this address may issue requests. Continue only on a trusted network.",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if answer != QMessageBox.Yes:
+                return
 
         if self.gateway_mode:
             server_context = self._build_gateway_context()
