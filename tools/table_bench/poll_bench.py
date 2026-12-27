@@ -7,13 +7,13 @@ Works on both the pre- and post-per-link-polling code: features that only exist 
 the change (per-connection poll intervals, back-off) are used when available and their
 absence on the old code is exactly what the before/after comparison shows.
 """
-import os, sys, time
+import os, sys, tempfile, time
 
 root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
-_tmp = os.path.join("/tmp", "mbl_poll_bench")
-os.makedirs(_tmp, exist_ok=True)
-os.environ.update(APPDATA=_tmp, LOCALAPPDATA=_tmp, XDG_DATA_HOME=_tmp, XDG_CONFIG_HOME=_tmp, HOME=_tmp)
+_tmp = tempfile.TemporaryDirectory(prefix="mbl_poll_bench_")
+os.environ.update(APPDATA=_tmp.name, LOCALAPPDATA=_tmp.name, XDG_DATA_HOME=_tmp.name,
+                  XDG_CONFIG_HOME=_tmp.name, HOME=_tmp.name)
 sys.path[:0] = [root, os.path.join(root, "gui"), os.path.join(root, "tools", "table_bench")]
 
 from fake_device import FakeModbusDevice, free_port
