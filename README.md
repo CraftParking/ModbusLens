@@ -55,7 +55,7 @@
 - Modbus Diagnostic Functions: FC07/08/11/12/17/20/21/22/24/43 - exception status, diagnostics, comm event counter/log, report server ID, file record read/write, mask write register, FIFO queue, and device identification
 - Save/Load Session: connection settings, Tags, Address Table range, and write bounds together in one file
 - Data Decoder: paste raw hex, see it decoded as U16 through F64/HEX/binary/ASCII/BCD/bits, in all four byte/word orderings - no connection needed
-- Device Profiles: save a device's Address Table range and Tags as one reusable template; browse, download, and share profiles with the Community - no account needed
+- Device Profiles: save a device's Address Table range and Tags as one reusable template; browse the mbmap Library (Community is under development)
 - .mbmap register maps: browse the open [mbmap library](https://github.com/nobrega8/mbmap-library) of device register maps from the Profiles tab and apply one as Tags, or import any `.mbmap.json` file
 - Raw Data: every transaction's real TX/RX wire bytes, decoded exceptions, latency and statistics, plus a Frame Viewer that decodes each frame field by field
 - Windows installer or portable exe, and a Linux AppImage
@@ -86,7 +86,7 @@
 <p align="center">
   <img src="assets/Profile.png" width="90%">
 </p>
-<p align="center"><em>Save a device's Address Table range and Tags as a reusable profile - browse, download, and share profiles with the Community, no account needed.</em></p>
+<p align="center"><em>Save a device's Address Table range and Tags as a reusable profile - browse the mbmap Library; Community is under development.</em></p>
 
 ### Raw Data
 <p align="center">
@@ -194,11 +194,10 @@
 - **Create New Profile** / **Edit** / **Delete**, and double-click a profile card (or select it and press Enter) to open **View Profile** - a read-only look at its tags, each marked red/green (yellow on a Tag Group header for a mix) against your current live Tags list, so you can tell at a glance which would actually be new  
 - **Apply** imports the checked tags (and the profile's Address Table range) into your live session without closing the dialog, so you can adjust the selection and apply again  
 - Local profiles live under your own Documents folder (`Documents/ModbusLens/Profiles`), one file per profile  
-- **Community**: browse and download profiles shared by other users - fetched over the network, no account needed. Apply and Download are independent inside the preview: import a profile's tags without ever saving it locally, download it without applying anything, both, or neither  
-- A downloaded profile shows a **Community** badge on its card, distinguishing it from a hand-made local one - the badge disappears once you edit it, since it's no longer literally the shared file at that point  
+- **Community**: under development and currently disabled; its button is greyed out in Profiles and shows an explanation on hover
+- Profiles downloaded before Community was disabled remain in **Local** and keep their **Community** badge, distinguishing them from hand-made local profiles
 - **mbmap Library**: search the open [.mbmap library](https://github.com/nobrega8/mbmap-library) of device register maps (meters, inverters, drives, I/O...) by vendor or model and open any map in the same preview - Apply its registers as Tags or Download it as a local profile. Names, groups, register type, data format (word order included), scale/offset, units, enum values and bit fields come over from the map; addresses follow the Tags table's current 1-based/0-based mode  
 - **Import .mbmap** (Local) turns a `.mbmap.json` file on disk into a local profile, carrying an **mbmap** badge on its card  
-- **Share to Community** submits a local profile for review in one click, no account required; a maintainer reviews every submission before it's published. Resubmitting the exact same, unchanged profile is silently skipped rather than sent twice  
 
 ### Raw Data
 - One row per Modbus transaction: time, operation, raw value in decimal and hex, Success/Failed status, and round-trip latency  

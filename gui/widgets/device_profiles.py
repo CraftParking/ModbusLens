@@ -9,11 +9,9 @@ different physical connections.
 Local profiles are stored on disk under the user's Documents folder (Documents/
 ModbusLens/Profiles, on both Windows and Linux), one JSON file each -- somewhere
 the user can find, back up, or move by hand, unlike the app-data directory used
-for internal config/history. Community-shared profiles are a separate, later
-phase -- format and hosting aren't decided yet, so that tab is still a
-placeholder here.
+for internal config/history. Community browsing, downloads, and sharing are
+under development and currently disabled; the mbmap Library remains available.
 """
-import hashlib
 import html
 import json
 import re
@@ -29,7 +27,7 @@ from PySide6.QtWidgets import (
     QDialog, QListWidget, QStackedWidget, QLineEdit, QCheckBox, QFileDialog,
 )
 
-from app_paths import app_data_dir, documents_dir
+from app_paths import documents_dir
 import mbmap
 
 CARD_COLUMNS = 4
@@ -45,18 +43,9 @@ COMMUNITY_REPO = "CraftParking/ModbusLens"
 COMMUNITY_BRANCH = "main"
 COMMUNITY_BASE_URL = f"https://raw.githubusercontent.com/{COMMUNITY_REPO}/{COMMUNITY_BRANCH}/community-profiles/"
 COMMUNITY_INDEX_URL = COMMUNITY_BASE_URL + "index.json"
+COMMUNITY_ENABLED = False
 
-# Submission (DeviceProfilesPanel._share_selected_to_community) goes straight to a
-# staticforms.dev form as a background JSON POST -- no browser, no mail client,
-# no server of our own to host. staticforms.dev forwards each submission to the
-# maintainer's inbox for review; the API key isn't a secret the way a GitHub
-# token or SMTP password would be (leaking it only risks someone spamming the
-# maintainer's own inbox through this one form, which staticforms.dev's own
-# spam filtering already guards against), unlike a real credential that would
-# let an attacker act as this app anywhere, not just here. Chosen over Formspree
-# (50 submissions/month free) for a 10x higher free cap (500/month) with no
-# card required and no default Origin/Referer domain restriction to trip up a
-# desktop app's header-less POST.
+
 def _without_device_fields(mw):
     """The live Tags as profile rows, minus Device/Unit ID: a profile describes a device
     *type*, while which unit it sits at is per-installation."""
@@ -64,79 +53,9 @@ def _without_device_fields(mw):
     return [{k: v for k, v in row.items() if k not in fields} for row in mw._build_tag_export_rows()]
 
 
-COMMUNITY_FORM_ENDPOINT = "https://api.staticforms.dev/submit"
-COMMUNITY_FORM_API_KEY = "sf_bcbc80673c44a67501b9b103"  # built-in fallback, see below
-# The key is also looked up live from this small file in the repo (once per session), so it
-# can be rotated by editing one file on GitHub instead of shipping a release -- the built-in
-# key above is only used when that file can't be fetched or doesn't look like a key. Only the
-# KEY is fetched; the endpoint stays fixed in the app so a changed file can never redirect
-# submissions to another server.
-COMMUNITY_FORM_KEY_URL = f"https://raw.githubusercontent.com/{COMMUNITY_REPO}/{COMMUNITY_BRANCH}/community-form.json"
-_FORM_KEY_RE = re.compile(r"^sf_[0-9a-f]{24}$")
-_live_form_key = None  # the key fetched this session, once one has been
-
-
-def _parse_form_key(body):
-    """The `apiKey` from community-form.json's body, or None if it isn't a valid one."""
-    try:
-        key = json.loads(body.decode("utf-8")).get("apiKey")
-    except (ValueError, AttributeError, UnicodeDecodeError):
-        return None
-    return key if isinstance(key, str) and _FORM_KEY_RE.match(key) else None
-
-
 def _slugify(name):
     slug = _SLUG_RE.sub("-", name.strip().lower()).strip("-")
     return slug or "profile"
-
-
-def _profile_content_hash(profile):
-    """A stable fingerprint of a profile's actual content (name/manufacturer/
-    type/author/tags/address_table), deliberately excluding created/modified
-    timestamps and internal bookkeeping keys (_path, source, source_file) --
-    those change or differ without the profile itself meaningfully changing,
-    which would make two submissions of "the same thing" hash differently."""
-    fields = {
-        "name": str(profile.get("name", "")).strip(),
-        "manufacturer": str(profile.get("manufacturer", "")).strip(),
-        "type": str(profile.get("type", "")).strip(),
-        "author": str(profile.get("author", "")).strip(),
-        "tags": profile.get("tags") or [],
-        "address_table": profile.get("address_table"),
-    }
-    canonical = json.dumps(fields, sort_keys=True, default=str)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-
-
-def _community_submissions_path():
-    """Lives in the app-data dir, not next to real profiles (profiles_dir()) --
-    list_profiles() globs every *.json there and would try to parse this as a
-    profile too, since pathlib's glob doesn't skip dotfiles the way a shell's
-    bare `*` normally would."""
-    d = app_data_dir()
-    d.mkdir(parents=True, exist_ok=True)
-    return d / "community_submissions.json"
-
-
-def _load_submitted_hashes():
-    try:
-        with open(_community_submissions_path(), "r", encoding="utf-8") as f:
-            data = json.load(f)
-        if isinstance(data, list):
-            return set(data)
-    except (OSError, json.JSONDecodeError):
-        pass
-    return set()
-
-
-def _record_submitted_hash(content_hash):
-    hashes = _load_submitted_hashes()
-    hashes.add(content_hash)
-    try:
-        with open(_community_submissions_path(), "w", encoding="utf-8") as f:
-            json.dump(sorted(hashes), f)
-    except OSError:
-        pass  # Worst case a genuine duplicate isn't caught next time -- not worth failing the submission over.
 
 
 def profiles_dir():
@@ -182,15 +101,12 @@ def unique_profile_path(name, exclude=None):
 
 
 class _HttpFetchWorker(QThread):
-    """Does one HTTP request's worth of work off the GUI thread -- the community
-    index fetch, a single profile's full-file download, and a Community
-    submission POST are all quick one-shot requests, not a continuous poll like
-    Tag Monitoring's pollers, so one generic worker covers all three instead of
-    near-identical classes. A GET when `data` is None (the default), a POST of
-    `data` (raw bytes) otherwise. Kept alive via normal Qt parent-child
-    ownership (constructed with parent=<the panel>), not a Python reference --
-    deleteLater on its own `finished` (QThread's built-in signal, once run()
-    returns) is what actually cleans it up."""
+    """Does one HTTP request off the GUI thread for Community and mbmap fetches.
+    A GET when `data` is None (the default), a POST of `data` (raw bytes) otherwise.
+    Kept alive via normal Qt parent-child ownership (constructed with
+    parent=<the panel>), not a Python reference -- deleteLater on its own
+    `finished` (QThread's built-in signal, once run() returns) is what actually
+    cleans it up."""
 
     succeeded = Signal(str, bytes)  # url, response body
     failed = Signal(str, str)  # url, error message
@@ -208,9 +124,8 @@ class _HttpFetchWorker(QThread):
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 body = response.read()
         except urllib.error.HTTPError as e:
-            # The server's own error body (e.g. Formspree's JSON {"errors": [...]}
-            # on a rejected/rate-limited submission) is far more useful to show the
-            # user than urllib's generic "HTTP Error 422: Unprocessable Entity".
+            # The server's own error body is more useful than urllib's generic
+            # HTTP status when one is available.
             detail = ""
             try:
                 detail = e.read().decode("utf-8", errors="replace")
@@ -1041,14 +956,8 @@ class CreateProfileDialog(QDialog):
 
 
 class DeviceProfilesPanel(QWidget):
-    """The Profiles tab's content: a Local/Community toggle over a stacked panel.
-    Local is a real, working save/import/edit/delete flow for on-disk profiles.
-    Community browses profiles verified and published to this repo's
-    community-profiles/ folder (fetched over HTTPS from raw.githubusercontent.com,
-    no backend server); double-clicking one previews it (see
-    _view_community_profile) with independent Apply/Download actions, neither
-    of which requires the other. Submitting a local profile FOR review is a
-    separate action, see _share_selected_to_community."""
+    """Local profile management and the mbmap Library. Community browsing,
+    downloads, and sharing are under development and currently disabled."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -1080,6 +989,18 @@ class DeviceProfilesPanel(QWidget):
     def _input_style(self):
         return self.parent_window._get_input_style() if self.parent_window and hasattr(self.parent_window, "_get_input_style") else ""
 
+    def _set_community_under_development(self, button):
+        button.setEnabled(True)
+        button.setProperty("communityUnderDevelopment", True)
+        button.setToolTip("Community is under development.")
+        button.setCheckable(False)
+        button.setFocusPolicy(Qt.NoFocus)
+        button.setStyleSheet(
+            self._button_style()
+            + "\nQPushButton { color: #888; background-color: rgba(128, 128, 128, 0.12); }"
+            + "\nQPushButton:hover { color: #888; background-color: rgba(128, 128, 128, 0.12); }"
+        )
+
     def _groupbox_style(self):
         return self.parent_window._get_groupbox_style() if self.parent_window and hasattr(self.parent_window, "_get_groupbox_style") else ""
 
@@ -1108,6 +1029,7 @@ class DeviceProfilesPanel(QWidget):
             btn.setStyleSheet(self._button_style())
             btn.setMinimumWidth(110)
             toggle_row.addWidget(btn)
+        self._set_community_under_development(self.community_btn)
         self.mbmap_btn.setMinimumWidth(140)
         toggle_row.addSpacing(16)
         self.mode_hint = QLabel()
@@ -1131,8 +1053,8 @@ class DeviceProfilesPanel(QWidget):
 
     LOCAL_HINT = ("Device templates saved on this PC - an Address Table range plus a Tags list. "
                   "Double-click a profile to view it and choose which tags to import.")
-    COMMUNITY_HINT = ("Profiles shared by other ModbusLens users and checked by a maintainer. "
-                      "Double-click one to preview, apply or download it.")
+    COMMUNITY_HINT = ("Community is under development. Use the mbmap Library or your existing "
+                      "local profiles in the meantime.")
     MBMAP_HINT = ("Register maps from the open .mbmap library. "
                   "Double-click one to preview, apply or download it as a profile.")
 
@@ -1140,6 +1062,8 @@ class DeviceProfilesPanel(QWidget):
         self.mode_hint.setText({"local": self.LOCAL_HINT, "community": self.COMMUNITY_HINT}.get(mode, self.MBMAP_HINT))
 
     def _set_mode(self, mode):
+        if mode == "community" and not COMMUNITY_ENABLED:
+            return
         for name, btn, page in (("local", self.local_btn, self.local_page),
                                 ("community", self.community_btn, self.community_page),
                                 ("mbmap", self.mbmap_btn, self.mbmap_page)):
@@ -1212,7 +1136,7 @@ class DeviceProfilesPanel(QWidget):
 
         self.share_btn = QPushButton("Share to Community")
         self.share_btn.setStyleSheet(self._button_style())
-        self.share_btn.clicked.connect(self._share_selected_to_community)
+        self._set_community_under_development(self.share_btn)
         btn_row.addWidget(self.share_btn)
 
         btn_row.addStretch()
@@ -1284,6 +1208,8 @@ class DeviceProfilesPanel(QWidget):
         deletes itself; only the most recent one's result reaches the UI, since
         the older one's signals were never connected to anything after this
         reassigns the button states below."""
+        if not COMMUNITY_ENABLED:
+            return
         self._community_loading = True
         self.community_refresh_btn.setEnabled(False)
         self.community_empty_label.setVisible(False)
@@ -1354,7 +1280,7 @@ class DeviceProfilesPanel(QWidget):
         button (see CreateProfileDialog's on_download) -- so the user can Apply
         its tags to the live Tags table, Download it to disk, both, or neither,
         entirely independently, before Close."""
-        if file is None:
+        if not COMMUNITY_ENABLED or file is None:
             return
         entry = next((p for p in self._community_profiles if p.get("file") == file), None)
         mw = self.parent_window
@@ -1373,6 +1299,8 @@ class DeviceProfilesPanel(QWidget):
         worker.start()
 
     def _on_community_profile_fetched(self, entry, body):
+        if not COMMUNITY_ENABLED:
+            return
         self.community_refresh_btn.setEnabled(True)
         try:
             data = json.loads(body.decode("utf-8"))
@@ -1425,6 +1353,8 @@ class DeviceProfilesPanel(QWidget):
         # hand-made local profile with the same content -- lost on the next Edit
         # save (_edit_selected writes a fixed set of fields), which is correct:
         # once modified it's no longer literally the community file.
+        if not COMMUNITY_ENABLED:
+            return
         saved = dict(data)
         saved["source"] = "community"
         saved["source_file"] = entry.get("file", "")
@@ -1846,7 +1776,6 @@ class DeviceProfilesPanel(QWidget):
         has_selection = self._selected_profile() is not None
         self.edit_btn.setEnabled(has_selection)
         self.delete_btn.setEnabled(has_selection)
-        self.share_btn.setEnabled(has_selection)
 
     def _selected_profile(self):
         if self._selected_path is None:
@@ -1962,153 +1891,3 @@ class DeviceProfilesPanel(QWidget):
             QMessageBox.critical(self, "Delete Profile Failed", f"Could not delete profile: {e}")
             return
         self.refresh_local_profiles()
-
-    def _share_selected_to_community(self):
-        """Submits the profile directly to COMMUNITY_FORM_ENDPOINT (a
-        staticforms.dev form) as a background JSON POST -- one click, no
-        browser, no mail client. staticforms.dev emails the submission to the
-        maintainer, who reviews it before adding it to community-profiles/
-        (see tools/build_community_index.py) by hand."""
-        profile = self._selected_profile()
-        if profile is None:
-            return
-
-        name = str(profile.get("name", "")).strip() or "Unnamed device"
-        content_hash = _profile_content_hash(profile)
-        if content_hash in _load_submitted_hashes():
-            # Already submitted this exact profile content before (same name/
-            # manufacturer/type/author/tags/address_table) -- silently skip
-            # rather than send a duplicate, which would waste the shared
-            # monthly submission quota and re-spam the maintainer's inbox with
-            # something they've already seen. Deliberately the ONE quiet
-            # outcome here -- every other path (success, network failure)
-            # still shows its own dialog as normal; this doesn't become a
-            # precedent for swallowing other errors silently.
-            mw = self.parent_window
-            if mw is not None and hasattr(mw, "_log"):
-                mw._log(f"'{name}' was already submitted to the Community list previously -- skipped")
-            return
-
-        self.share_btn.setEnabled(False)
-        self.share_btn.setText("Submitting...")
-        self._with_community_key(lambda key: self._post_submission(profile, name, content_hash, key))
-
-    def _with_community_key(self, callback):
-        """Calls callback(api_key) with the key fetched live from GitHub (cached for the
-        session), or the built-in one if that can't be fetched/validated -- never fails."""
-        global _live_form_key
-        if _live_form_key:
-            callback(_live_form_key)
-            return
-
-        def resolve(key, why=""):
-            global _live_form_key
-            if key:
-                _live_form_key = key
-            else:
-                mw = self.parent_window
-                if mw is not None and hasattr(mw, "_log"):
-                    mw._log(f"Using the built-in Community form key ({why})")
-            callback(key or COMMUNITY_FORM_API_KEY)
-
-        worker = _HttpFetchWorker(COMMUNITY_FORM_KEY_URL, timeout=4, parent=self)
-        worker.succeeded.connect(
-            lambda u, body: resolve(_parse_form_key(body), "the key file wasn't valid")
-        )
-        worker.failed.connect(lambda u, err: resolve(None, "couldn't fetch the key file"))
-        worker.finished.connect(worker.deleteLater)
-        worker.start()
-
-    def _post_submission(self, profile, name, content_hash, api_key):
-        """POSTs the submission. If it fails while using a live-fetched key that differs from
-        the built-in one (e.g. a typo in community-form.json), retries once with the built-in
-        key rather than showing a failure the user can do nothing about."""
-        export = {k: v for k, v in profile.items() if not k.startswith("_")}
-        payload = {
-            "apiKey": api_key,
-            "subject": f"ModbusLens profile submission: {name}",
-            "name": name,
-            "manufacturer": str(profile.get("manufacturer", "")).strip(),
-            "type": str(profile.get("type", "")).strip(),
-            "author": str(profile.get("author", "")).strip(),
-            "tag_count": len(export.get("tags") or []),
-            "profile_json": json.dumps(export, indent=2),
-            # Always left blank by this app -- staticforms.dev flags any field whose
-            # name contains "honeypot" as spam when it's non-empty (a naive bot
-            # scraping/replaying this endpoint tends to fill in every field it sees,
-            # a targeted human reading this source obviously wouldn't be fooled by
-            # it, so this only helps against that first, cheaper class of abuse).
-            "honeypot_field": "",
-        }
-        data = json.dumps(payload).encode("utf-8")
-
-        worker = _HttpFetchWorker(
-            COMMUNITY_FORM_ENDPOINT, data=data,
-            headers={"Content-Type": "application/json", "Accept": "application/json"},
-            parent=self,
-        )
-        worker.succeeded.connect(
-            lambda u, body, name=name, content_hash=content_hash: self._on_share_submitted(name, content_hash)
-        )
-        def failed(url, error):
-            global _live_form_key
-            if api_key != COMMUNITY_FORM_API_KEY:
-                _live_form_key = None
-                mw = self.parent_window
-                if mw is not None and hasattr(mw, "_log"):
-                    mw._log("Submission with the fetched Community form key failed -- retrying with the built-in key")
-                self._post_submission(profile, name, content_hash, COMMUNITY_FORM_API_KEY)
-                return
-            self._on_share_failed(url, error)
-
-        worker.failed.connect(failed)
-        worker.finished.connect(worker.deleteLater)
-        worker.start()
-
-    def _on_share_submitted(self, name, content_hash):
-        self.share_btn.setEnabled(True)
-        self.share_btn.setText("Share to Community")
-        _record_submitted_hash(content_hash)
-        QMessageBox.information(
-            self, "Submitted",
-            f"\"{name}\" was submitted for review. A maintainer will add it to "
-            "the Community list if it's accepted.",
-        )
-        mw = self.parent_window
-        if mw is not None and hasattr(mw, "_log"):
-            mw._log(f"Submitted profile '{name}' to the Community list for review")
-
-    @staticmethod
-    def _describe_share_failure(error):
-        """User-facing text for a failed submission. The raw error is either the
-        submission service's own JSON reply (it was reached, but refused) or a
-        network-level error (it was never reached). Its wording is written for the
-        service's account holder -- e.g. "upgrade to Starter to use multiple forms"
-        when the maintainer's plan stopped accepting this app's form key -- which
-        means nothing to a user and isn't theirs to fix, so it's only kept as detail."""
-        try:
-            reply = json.loads(error)
-        except (ValueError, TypeError):
-            reply = None
-        if not isinstance(reply, dict):
-            return ("Couldn't reach the Community submission service. Check your "
-                    "internet connection and try again.")
-        message = str(reply.get("error") or reply.get("message") or "").lower()
-        if any(word in message for word in ("rate", "quota", "too many", "monthly")):
-            return ("The Community list has received its maximum number of submissions "
-                    "for now. Please try again later.")
-        return ("Community submissions are temporarily unavailable -- this is a problem "
-                "on the ModbusLens side, not with your profile or connection. Your "
-                "profile is still saved locally; please try again later, or check for "
-                "a ModbusLens update.")
-
-    def _on_share_failed(self, url, error):
-        self.share_btn.setEnabled(True)
-        self.share_btn.setText("Share to Community")
-        mw = self.parent_window
-        if mw is not None and hasattr(mw, "_log"):
-            mw._log(f"Community submission failed: {error}")
-        box = QMessageBox(QMessageBox.Warning, "Submission Failed",
-                          self._describe_share_failure(error), QMessageBox.Ok, self)
-        box.setDetailedText(error)
-        box.exec()

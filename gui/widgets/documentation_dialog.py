@@ -119,8 +119,8 @@ Discovery sweeps baud/parity/stop-bit/Unit-ID combinations to find a serial devi
 settings. The Scanner finds which addresses respond on a connected device.</p>
 <h3>Profiles and register maps</h3>
 <p>Device Profiles save a device's Address Table range and Tags as a reusable template; the
-Profiles tab browses the open .mbmap register-map library and the Community profile share, and
-applies either as Tags in one step.</p>
+Profiles tab browses the open .mbmap register-map library and applies maps or local profiles as
+Tags in one step. Community browsing and sharing are under development and disabled.</p>
 <h3>Scripting, server, decoder</h3>
 <p>The Script tab runs repeatable write/wait/read test sequences with IF/REPEAT logic against a
 live device or ModbusLens's own Server simulator. The Server tab acts as a Modbus TCP slave -
@@ -2055,14 +2055,15 @@ devices sharing one link still take turns, as Modbus requires. See
 <p>The <b>Profiles</b> tab saves a device's Address Table range and Tags list together as one
 named, reusable template - build it out once for a device model (e.g. a specific VFD or PLC),
 then apply it to any device of that model instead of rebuilding it by hand every time.
-The tab has three modes - <b>Local</b>, <b>mbmap Library</b> and <b>Community</b> - switched
-with the buttons at the top; the hint text beside them describes whichever is active.
+The tab has three buttons - <b>Local</b>, <b>mbmap Library</b> and <b>Community</b>. Local and
+mbmap are available; <b>Community is under development</b> and its button is greyed out with an
+explanatory hover tooltip.
 Distinct from <b>File &gt; Save/Load Session</b>: a session also carries your devices' own
 IP/port/serial settings and Unit IDs, a profile deliberately doesn't (its tags carry no Device or
 Unit ID), since the same device model gets reused across many different installations. The
 Overview's <b>Add from Profile...</b> creates a new device straight from a profile.</p>
-<p align="center"><img src="assets/profile.png" alt="The Profiles tab: the Local and Community switch, the profile cards (here one Danfoss IC2-Micro profile marked Community), and the Create New Profile, Edit, Delete, Share to Community and Refresh buttons." width="800"></p>
-<p align="center"><i>Figure 36 - The Profiles tab: the Local and Community switch, the profile cards (here one Danfoss IC2-Micro profile marked Community), and the Create New Profile, Edit, Delete, Share to Community and Refresh buttons.</i></p>
+<p align="center"><img src="assets/profile.png" alt="The Profiles tab with Local profiles and the mbmap Library; Community controls are greyed out while under development." width="800"></p>
+<p align="center"><i>Figure 36 - The Profiles tab; Community and Share to Community are greyed out while under development.</i></p>
 
 <h3>Local profiles</h3>
 <p><b>Create New Profile</b> opens a page-navigated dialog: <b>Profile Info</b> (Name,
@@ -2094,7 +2095,7 @@ click one to drill into that manufacturer's maps (a bar at the top shows "Name (
 at once across vendor, model and description (placeholder: "Search vendor or model, e.g.
 Janitza UMG 96"). The grid reflows to fit the window as it resizes, and a search that matches
 nothing says so.</p>
-<p>Double-clicking a map opens the same preview dialog the Community tab uses: <b>Apply</b>
+<p>Double-clicking a map opens the standard profile preview dialog: <b>Apply</b>
 imports its tags into your live Tags list (and its Address Table range), <b>Download</b> saves
 it into your own Local profiles, and the two are independent - either, both, or neither. What
 makes a library map more than a tag list is its <b>Datasheet</b> page: the documents the map
@@ -2104,23 +2105,12 @@ against the manufacturer's manual, a clickable link with <b>Open datasheet</b> a
 register meaning against the same document the map's author read. Downloaded maps show a
 small <b>mbmap</b> badge on their Local card.</p>
 
-<h3>Community profiles</h3>
-<p>The <b>Community</b> mode (the rightmost of the tab's three mode buttons) shows profiles other
-ModbusLens users have shared and a maintainer has verified - fetched over the network the first
-time you open the Community tab (or click <b>Refresh</b>), no account or sign-in needed. Same as
-Local, double-clicking a card opens a preview - but here, <b>Apply</b> and a separate
-<b>Download</b> button are entirely independent: Apply imports the profile's tags into your live
-Tags list without saving anything to disk, Download saves a copy into your own Local profiles
-(picking it up in the Local tab), and you can do either, both, or neither before closing. A
-profile you've downloaded shows a small <b>Community</b> badge on its Local card so it's not
-mistaken for one you built by hand - the badge disappears if you later edit that profile, since
-at that point it's no longer literally the shared file.</p>
-
-<h3>Sharing a profile</h3>
-<p>Select a local profile and click <b>Share to Community</b> to submit it for review - one
-click, no GitHub account or sign-in required. A maintainer reviews every submission before it's
-added to the public Community list, so it won't appear there immediately. Resubmitting the exact
-same, unchanged profile a second time is silently skipped rather than sent again.</p>
+<h3>Community profiles (under development)</h3>
+<p><b>Community is under development and currently disabled.</b> The <b>Community</b> and
+<b>Share to Community</b> buttons are greyed out and show this explanation on hover. Browsing,
+downloading, and sharing make no network requests. Use the <b>mbmap Library</b> or existing local
+profiles instead. Profiles downloaded by older versions remain in <b>Local</b> and keep their
+<b>Community</b> badge.</p>
 """),
 
     ("Raw Data", """
@@ -3162,7 +3152,7 @@ no admin rights, and can be reset by deleting the folders below.</p>
 <tr><td><code>devices.json</code></td><td>The device list - names, connections, Unit IDs and Overview settings. Saved every minute and on close by the first window (see <b>Multiple Windows</b>).</td></tr>
 <tr><td><code>workspace.mlsession</code></td><td>The auto-saved workspace: the same content as <b>Save Session</b> (devices, Tags, Address Table range, Trend pages). Written atomically - a crash never leaves a half-written file behind - and restored at startup when <b>Restore Last Workspace on Startup</b> is ticked.</td></tr>
 <tr><td><code>connection_history.txt</code></td><td>The last ten connections, feeding the Recent Connections list in Connection Settings.</td></tr>
-<tr><td><code>community_submissions.json</code></td><td>Bookkeeping for profiles you submitted to the Community, so resubmitting an unchanged profile can be skipped.</td></tr>
+<tr><td><code>community_submissions.json</code></td><td>Legacy bookkeeping from older versions that submitted profiles to the Community. Current versions do not create or read it because Community is under development and disabled.</td></tr>
 </table>
 <p align="center"><i>Table 24 - Files in the data folder.</i></p>
 
@@ -3181,8 +3171,9 @@ holds the small toggles: the safety warning's "don't show again" and the
 <code>Documents/ModbusLens/Profiles</code> (the user's real Documents folder, including
 OS-level redirection if you've relocated Documents). Because they're plain files in a normal
 folder you can copy them to another PC, keep them in version control, or prune old ones by
-hand. Profiles you <b>Download</b> from the Community or the mbmap Library land here too,
-badged by origin; editing a downloaded profile turns it into an ordinary local file.</p>
+hand. Profiles you <b>Download</b> from the mbmap Library land here too, badged by origin.
+Profiles downloaded from Community by older versions remain here as well; new Community downloads
+are disabled. Editing a downloaded profile turns it into an ordinary local file.</p>
 
 <h3>Files you choose</h3>
 <ul>
@@ -3231,9 +3222,9 @@ ready. Auto-reconnect only re-establishes a link <i>you</i> already created, aft
 <h3>On your machine</h3>
 <ul>
 <li><b>It never talks to the network in the background.</b> The only outbound HTTPS traffic is
-what you trigger: opening the Community tab or clicking Refresh, browsing the mbmap Library,
-clicking <b>Share to Community</b>, and the update check in About &gt; Updates, which runs only
-when you click its button. There is no telemetry, no account, no crash reporting, and no
+what you trigger: browsing the mbmap Library or using the update check in About &gt; Updates,
+which runs only when you click its button. Community browsing, downloads, and sharing are disabled
+and make no network requests. There is no telemetry, no account, no crash reporting, and no
 phone-home at startup.</li>
 <li><b>It never installs, downloads or replaces anything by itself.</b> Updating means
 downloading and running a new release yourself; the update check only reports a newer version
@@ -3497,12 +3488,11 @@ it. Local profiles are files in <code>Documents/ModbusLens/Profiles</code> (see 
 <p>Profiles tab: <b>Import .mbmap</b> and pick a <code>.mbmap.json</code> file. Its registers
 become a profile you can apply as tags. The <b>mbmap Library</b> source lists the open online
 library so you can browse and download without leaving the app.</p>
-<h3>Download from the Community</h3>
-<p><b>Community</b> source: <b>Refresh</b>, pick a shared profile, <b>Download</b>. No account
-needed. Community profiles are read-only until you import them into your local list.</p>
-<h3>Share a profile</h3>
-<p>Profiles tab: select a local profile, <b>Share to Community</b>. The profile is uploaded for
-other users - check it contains nothing site-specific (IPs, unit ids) before sharing.</p>
+<h3>Community downloads and sharing (under development)</h3>
+<p><b>Community is under development and currently disabled.</b> The Community and Share to
+Community buttons are greyed out and make no network requests. Use <b>mbmap Library</b> to browse
+and download register maps, or keep profiles in <b>Local</b>. Profiles downloaded by older
+versions remain available locally.</p>
 <h3>Related topics</h3>
 <p>Device Profiles | Tags Monitoring | Files and Folders</p>
 """),
@@ -3751,8 +3741,9 @@ Save a Session (<code>.mlsession</code>) and load it there, or copy the profiles
 the app-data files listed in <b>Files and Folders</b>.</p>
 
 <p><b>Q: Does ModbusLens use the internet?</b><br>
-Only when you ask: the Community tab, the mbmap Library, sharing a profile, and the update
-check in About. Everything else - devices, polling, scripting - works fully offline. See
+Only when you ask: the mbmap Library and the update check in About. Community browsing,
+downloading, and sharing are disabled and make no network requests. Devices, polling, and
+scripting work fully offline. See
 <b>What ModbusLens Never Does</b>.</p>
 
 <p><b>Q: How do I reset ModbusLens to a clean slate?</b><br>
@@ -4006,7 +3997,7 @@ compiled from the application source; the exact wording may shift slightly betwe
 <tr><td>Name Required</td><td>Warning</td><td>submitting or saving a profile with no name</td><td>enter a profile name</td></tr>
 <tr><td>Import .mbmap</td><td>Warning</td><td>a *.mbmap.json register map could not be imported</td><td>check the file against the mbmap format</td></tr>
 <tr><td>Save Profile Failed / Delete Profile Failed</td><td>Critical</td><td>a profile file could not be written or deleted</td><td>check permissions in the profiles folder</td></tr>
-<tr><td>Submitted</td><td>Info</td><td>a profile was submitted to the community library</td><td>a maintainer reviews it; it appears in the Community list if accepted</td></tr>
+<tr><td>Submitted (legacy)</td><td>Info</td><td>an older version submitted a profile to the Community library</td><td>Community is now under development and disabled; current versions do not submit profiles</td></tr>
 <tr><td>Remove All Tags</td><td>Question</td><td>removing tags in bulk</td><td>confirm; the message states the scope (one device or all)</td></tr>
 </table>
 <p align="center"><i>Table 38 - Dialog messages shown by ModbusLens, their causes and remedies.</i></p>
@@ -4113,8 +4104,8 @@ app except the external specification links.</p>
 <tr><td>Documentation</td><td>Help &gt; Documentation</td><td>this manual, all chapters, searchable</td></tr>
 <tr><td>About</td><td>Help &gt; About</td><td>version, build and licence information</td></tr>
 <tr><td>System Logs</td><td>Diagnostics &gt; System Logs</td><td>timestamped log of connections, polls and errors - the first place to look when something misbehaves</td></tr>
-<tr><td>Sample profiles</td><td>Profiles tab, Community list</td><td>ready-made register maps for common devices</td></tr>
-<tr><td>Profile submission</td><td>Profiles tab</td><td>submit your own register map to the community library</td></tr>
+<tr><td>Sample profiles</td><td>Profiles tab, mbmap Library</td><td>ready-made register maps for common devices; Community is under development and disabled</td></tr>
+<tr><td>Profile submission (disabled)</td><td>Profiles tab</td><td>Community is under development; sharing is unavailable</td></tr>
 </table>
 <p align="center"><i>Table 43 - Built-in resources.</i></p>
 <h3>License and support</h3>
@@ -4150,7 +4141,7 @@ several chapters matter, all are listed.</p>
 <tr><td>Bit View</td><td><a href="#tags-monitoring">Tags Monitoring</a></td></tr>
 <tr><td>Byte order (endianness)</td><td><a href="#data-types-and-byte-order">Data Types and Byte Order</a> | <a href="#appendix-e-data-formats">Appendix E</a></td></tr>
 <tr><td>Coils</td><td><a href="#modbus-data-model">The Four Data Tables</a> | <a href="#function-codes">Function Codes</a></td></tr>
-<tr><td>Community profiles</td><td><a href="#device-profiles">Device Profiles</a> | <a href="#how-to-guides-profiles-and-register-maps">How-To Guides: Profiles</a></td></tr>
+<tr><td>Community profiles (under development)</td><td><a href="#device-profiles">Device Profiles</a> | <a href="#how-to-guides-profiles-and-register-maps">How-To Guides: Profiles</a></td></tr>
 <tr><td>Connections</td><td><a href="#connecting-to-a-device">Connecting to a Device</a> | <a href="#how-to-guides-connections">How-To Guides: Connections</a></td></tr>
 <tr><td>CSV export and import</td><td><a href="#how-to-guides-tags-and-scaling">How-To Guides: Tags and Scaling</a> | <a href="#appendix-i-file-formats">Appendix I</a></td></tr>
 <tr><td>Data Decoder</td><td><a href="#data-decoder">Data Decoder</a> | <a href="#data-types-and-byte-order">Data Types and Byte Order</a></td></tr>
