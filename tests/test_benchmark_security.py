@@ -23,7 +23,8 @@ class BenchmarkSecurityTests(unittest.TestCase):
             try:
                 self.assertEqual(os.environ["HOME"], temporary.name)
                 self.assertTrue(os.path.isdir(temporary.name))
-                self.assertEqual(stat.S_IMODE(os.stat(temporary.name).st_mode) & 0o077, 0)
+                if os.name != "nt":
+                    self.assertEqual(stat.S_IMODE(os.stat(temporary.name).st_mode) & 0o077, 0)
             finally:
                 temporary.cleanup()
 
