@@ -1,3 +1,4 @@
+import copy
 import os
 import sys
 import tempfile
@@ -36,6 +37,24 @@ class GatewaySecurityTests(unittest.TestCase):
         for host in ("0.0.0.0", "192.0.2.10", "example.com"):
             with self.subTest(host=host):
                 self.assertFalse(server_widget._is_loopback_host(host))
+
+    def test_simulator_config_is_independent_per_gateway_start(self):
+        original = copy.deepcopy(server_widget.GatewayRelayContext._MINIMAL_CONFIG)
+        self.addCleanup(setattr, server_widget.GatewayRelayContext, "_MINIMAL_CONFIG", original)
+        seen = []
+        configs = []
+
+        def consume(self, config, custom_actions):
+            seen.append(config["setup"]["co size"])
+            configs.append(config)
+            config["setup"]["co size"] = 99
+
+        with patch.object(server_widget.ModbusSimulatorContext, "__init__", new=consume):
+            server_widget.GatewayRelayContext(Mock())
+            server_widget.GatewayRelayContext(Mock())
+        self.assertEqual(seen, [1, 1])
+        self.assertIsNot(configs[0], configs[1])
+        self.assertEqual(server_widget.GatewayRelayContext._MINIMAL_CONFIG["setup"]["co size"], 1)
 
     def test_gateway_writes_are_blocked_by_default(self):
         downstream = Mock()

@@ -1,4 +1,5 @@
 import asyncio
+import copy
 import ipaddress
 import threading
 import time
@@ -124,7 +125,7 @@ class GatewayRelayContext(ModbusSimulatorContext):
     }
 
     def __init__(self, downstream, log_callback=None, allow_writes=False):
-        super().__init__(self._MINIMAL_CONFIG, None)
+        super().__init__(copy.deepcopy(self._MINIMAL_CONFIG), None)
         self.downstream = downstream
         self.log_callback = log_callback
         self.allow_writes = allow_writes
