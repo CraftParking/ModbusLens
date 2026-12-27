@@ -107,6 +107,9 @@ class OldDevicesFileTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         _tame_popups()
+        # This test needs the real devices.json load path, so it must not inherit the
+        # "do not touch the devices file" switch the rest of the suite runs under.
+        cls._saved_no_device_file = os.environ.pop("MODBUSLENS_NO_DEVICE_FILE", None)
         old_devices = {
             "version": 1,
             "devices": [
@@ -139,6 +142,8 @@ class OldDevicesFileTest(unittest.TestCase):
     def tearDownClass(cls):
         cls.win.close()
         cls.app.processEvents()
+        if cls._saved_no_device_file is not None:
+            os.environ["MODBUSLENS_NO_DEVICE_FILE"] = cls._saved_no_device_file
         # Don't leak the old-format file into other test classes' windows.
         try:
             os.remove(cls._devices_path)
