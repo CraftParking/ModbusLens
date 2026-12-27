@@ -283,12 +283,11 @@
 
 ---
 
-## Code signing policy
+## Code signing
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (application pending; Windows releases are unsigned until it is approved).
+The Windows installer and portable exe are currently **not code-signed**, so Windows SmartScreen may show an "unknown publisher" warning on first run (More info > Run anyway). Every release is built from this repository by GitHub Actions, and GitHub shows a SHA-256 digest next to each release file, so you can verify your download with `Get-FileHash <file>` in PowerShell. Code signing will be added once a certificate is available.
 
-- **Team roles:** committers, reviewers and approvers: [CraftParking](https://github.com/CraftParking) (sole maintainer).
-- **Privacy policy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+- **Privacy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
 ## Installation
 

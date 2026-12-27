@@ -386,10 +386,9 @@ Download AppImage
 </section>
 
 <section id="code-signing">
-<h2 class="reveal">Code signing policy</h2>
-<p class="download-sub reveal">Free code signing provided by <a href="https://signpath.io" target="_blank" rel="noopener">SignPath.io</a>, certificate by <a href="https://signpath.org" target="_blank" rel="noopener">SignPath Foundation</a> (application pending; Windows releases are unsigned until it is approved).</p>
-<p class="download-sub reveal"><strong>Team roles:</strong> committers, reviewers and approvers: <a href="https://github.com/CraftParking">CraftParking</a> (sole maintainer).</p>
-<p class="download-sub reveal"><strong>Privacy policy:</strong> this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.</p>
+<h2 class="reveal">Code signing</h2>
+<p class="download-sub reveal">The Windows installer and portable exe are currently <strong>not code-signed</strong>, so Windows SmartScreen may show an "unknown publisher" warning on first run (More info, then Run anyway). Every release is built from the public repository by GitHub Actions, and GitHub shows a SHA-256 digest next to each release file so you can verify your download with <code>Get-FileHash</code> in PowerShell. Code signing will be added once a certificate is available.</p>
+<p class="download-sub reveal"><strong>Privacy:</strong> this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.</p>
 </section>
 
 <section id="community" class="community">
