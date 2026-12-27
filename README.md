@@ -283,6 +283,13 @@
 
 ---
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (application pending; Windows releases are unsigned until it is approved).
+
+- **Team roles:** committers, reviewers and approvers: [CraftParking](https://github.com/CraftParking) (sole maintainer).
+- **Privacy policy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
 ## Installation
 
 Download latest release:  
