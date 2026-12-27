@@ -1379,10 +1379,9 @@ a device that does not exist yet (or is at the supplier) so PLC/SCADA developmen
 today.</p>
 <h3>Step 1: Configure the server</h3>
 <ol>
-<li>Server tab. Mode: <b>Modbus TCP</b>. Address: <code>0.0.0.0</code> accepts
-connections on every network interface of this machine, so any computer that can reach it can connect, not only this one;
-use <code>127.0.0.1</code> when only software on this PC needs it, or pick one NIC. The simulator has no
-authentication and its registers are writable, so do not leave it running on an untrusted network. Port: <code>5020</code> for
+<li>Server tab. Mode: <b>Modbus TCP</b>. Address: <code>127.0.0.1</code> (default, this PC only).
+To accept connections from other computers, explicitly confirm a non-loopback address; the simulator has no
+authentication and its registers are writable, so use that only on a trusted network. Port: <code>5020</code> for
 practice, <code>502</code> if your master insists and you have the right to bind it.</li>
 <li>Click <b>Start Server</b>. The status line shows the address:port it is listening on.</li>
 </ol>
@@ -2330,10 +2329,12 @@ production equipment.</p>
 <h3>Starting the server</h3>
 <ol>
 <li>Pick the <b>Mode</b>: <b>Simulate</b> (default) or <b>Gateway</b> (see below).</li>
-<li>Set <b>Server Address</b> (default <code>0.0.0.0</code>, accepting connections on any network interface - from any computer that can reach this one; use <code>127.0.0.1</code> to keep it local), <b>Port</b> (default <b>5020</b>, 1-65535), and <b>Unit ID</b> (default 1). The server
+<li>Set <b>Server Address</b> (default <code>127.0.0.1</code>, loopback only), <b>Port</b> (default <b>5020</b>, 1-65535), and <b>Unit ID</b> (default 1). The server
 only answers requests for that one Unit ID.</li>
 <li>Click <b>Start Server</b>. Mode and these settings are locked while it runs.</li>
 </ol>
+<p>Choosing a non-loopback address requires explicit confirmation. Modbus TCP has no
+authentication, so expose the server only on a trusted network or through a properly secured VPN.</p>
 <p>Once running, pick a <b>Data Space</b> (Coils, Discrete Inputs, Holding Registers, or Input
 Registers), set a Start Address (0-999) and Count (1-200, default 20), and click <b>Load</b> to
 view that range - each data space has 1000 addresses (0-999). Changing the Data Space reloads by
@@ -2371,13 +2372,14 @@ one window. (A Script can also skip the network and talk to the server directly 
 TCP-to-serial bridge: instead of answering from a local, manually-set datastore, every request
 that arrives over TCP is relayed to a real downstream serial (RTU/ASCII) device, and the device's
 actual response is returned - the same Unit ID is used on both sides, as a transparent
-passthrough. This is how you make a serial-only device (an old PLC, energy meter, VFD, ...)
-reachable from anywhere on the network, without buying dedicated gateway hardware.</p>
+passthrough. This can make a serial-only device (an old PLC, energy meter, VFD, ...) reachable
+by other Modbus TCP clients when you explicitly expose it on a trusted network.</p>
 <p>Fill in the <b>Downstream Serial Device</b> group (COM Port, Baud, Parity, Stop Bits, Byte
 Size, Framing - defaults 19200, None, 1, 8, RTU) the same way you would in a device's
-Connection Settings, then <b>Start Server</b> as usual. Only function codes 1, 2, 3, 4, 5, 6, 15
-and 16 are relayed (anything else gets Illegal Function), and only for the server's Unit ID - one
-gateway relays to one downstream unit. The COM Port box also accepts a pyserial URL such as <code>socket://192.168.1.254:4196</code> for a device behind a transparent serial-to-Ethernet converter (raw RTU over TCP) - baud/parity are then set on the converter itself, not here. The <b>Gateway Activity</b> table replaces Data Space View while running,
+Connection Settings, then <b>Start Server</b> as usual. Reads use function codes 1, 2, 3 and 4.
+Writes (5, 6, 15 and 16) are blocked with Illegal Function unless <b>Allow downstream writes</b>
+is explicitly checked. Requests are relayed only for the server's Unit ID - one gateway relays
+to one downstream unit. The COM Port box also accepts a pyserial URL such as <code>socket://192.168.1.254:4196</code> for a device behind a transparent serial-to-Ethernet converter (raw RTU over TCP) - baud/parity are then set on the converter itself, not here. The <b>Gateway Activity</b> table replaces Data Space View while running,
 logging every relayed request live: time, direction, function, address, and result - including a
 real device exception (e.g. Illegal Data Address) passed straight through, or, if the downstream
 device doesn't respond or the serial connection itself is down, the standard Modbus gateway
@@ -3315,9 +3317,11 @@ workflows behind them.</p>
 <h3>Server tab</h3>
 <table cellspacing="6">
 <tr><td><b>Setting</b></td><td><b>Range</b></td><td><b>Default</b></td><td><b>Meaning</b></td></tr>
+<tr><td>Server Address</td><td>IPv4/IPv6 address or hostname</td><td>127.0.0.1</td><td>Loopback by default; non-loopback binding requires explicit confirmation because Modbus TCP has no authentication.</td></tr>
 <tr><td>Port</td><td>-</td><td>5020</td><td>TCP port the simulated device listens on.</td></tr>
 <tr><td>Unit ID</td><td>-</td><td>1</td><td>The Unit ID the server answers to.</td></tr>
 <tr><td>Gateway mode</td><td>on/off</td><td>off</td><td>Relay requests to a real downstream serial device instead of simulating; adds COM port/baud/parity/stop-bit/data-bit fields and an RTU/ASCII framer choice. See <b>Server Mode</b>.</td></tr>
+<tr><td>Allow downstream writes</td><td>on/off</td><td>off</td><td>Gateway only; allow FC05/06/15/16 writes to the real downstream device. Leave off for read-only relaying.</td></tr>
 <tr><td>View Start Address / Count</td><td>-</td><td>0 / 20</td><td>Which slice of the datastore the value table shows; cells are editable while the server runs.</td></tr>
 </table>
 <p align="center"><i>Table 30 - Built-in server settings.</i></p>
