@@ -12,6 +12,9 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -24,14 +27,55 @@ jobs:
           python -m pip install --upgrade pip==26.3.1
           pip install -r requirements.txt
 
-      - name: Build EXE
+      - name: Build EXE (portable one-file and one-folder)
         run: python build_exe.py
 
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --version 6.4.3 -y --no-progress
+          }
+          & $iscc installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+
+      - name: Collect release files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item dist/ModbusLens.exe release/ModbusLens_${{ github.ref_name }}.exe
+          Copy-Item installer_output/*.exe release/
+
       - name: Upload unsigned artifact
+        id: upload-unsigned
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ModbusLens-unsigned
-          path: dist/ModbusLens.exe
+          path: release/*.exe
+
+      # Code signing through SignPath Foundation (free for open source). Skipped until
+      # the project is approved and SIGNPATH_ORGANIZATION_ID / SIGNPATH_API_TOKEN are set,
+      # and only runs for tagged releases. Every signing request needs manual approval.
+      - name: Sign with SignPath
+        id: sign
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && startsWith(github.ref, 'refs/tags/v') }}
+        uses: signpath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2
+        with:
+          api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
+          organization-id: '${{ vars.SIGNPATH_ORGANIZATION_ID }}'
+          project-slug: 'ModbusLens'
+          signing-policy-slug: 'release-signing'
+          github-artifact-id: '${{ steps.upload-unsigned.outputs.artifact-id }}'
+          wait-for-completion: true
+          output-artifact-directory: 'signed'
+
+      - name: Upload signed artifact
+        if: ${{ steps.sign.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ModbusLens-signed
+          path: signed/*.exe
 
   build-appimage:
     runs-on: ubuntu-latest
