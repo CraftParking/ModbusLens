@@ -141,5 +141,39 @@ class DatasheetPageTests(unittest.TestCase):
             opened.assert_called_once()
 
 
+class EditKeepsProvenanceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PySide6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_editing_an_mbmap_profile_keeps_its_sources(self):
+        from pathlib import Path
+        from types import SimpleNamespace
+        from unittest import mock
+        from widgets import device_profiles as dp
+        profile, _ = mbmap.load_profile(json.dumps(_doc([{"title": "T"}])).encode(), source_path="maps/a.mbmap.json")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "x1.json"
+            path.write_text(json.dumps(profile), encoding="utf-8")
+            dialog = mock.Mock()
+            dialog.exec.return_value = dp.QDialog.Accepted
+            for getter in ("profile_name", "manufacturer", "device_type", "author"):
+                getattr(dialog, getter).return_value = "X1"
+            dialog.selected_tags.return_value = profile["tags"]
+            panel = SimpleNamespace(
+                _selected_profile=lambda: dict(profile, _path=path), parent_window=object(),
+                _colors=dict, _button_style=str, _input_style=str,
+                refresh_local_profiles=lambda **_: None)
+            new_path = Path(folder) / "new.json"
+            with mock.patch.object(dp, "CreateProfileDialog", return_value=dialog), \
+                    mock.patch.object(dp, "_without_device_fields", return_value=[]), \
+                    mock.patch.object(dp, "unique_profile_path", return_value=new_path):
+                dp.DeviceProfilesPanel._edit_selected(panel)
+            saved = json.loads(new_path.read_text(encoding="utf-8"))
+        for key in ("source", "source_file", "mbmap"):
+            self.assertEqual(saved.get(key), profile[key])
+
+
 if __name__ == "__main__":
     unittest.main()
