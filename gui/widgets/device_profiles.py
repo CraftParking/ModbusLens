@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 
 from app_paths import documents_dir
 import mbmap
+from register_overlaps import confirm_register_overlaps
 
 CARD_COLUMNS = 4
 
@@ -380,7 +381,8 @@ class CreateProfileDialog(QDialog):
     PAGES = ["Profile Info", "Tags", "Datasheet"]
 
     def __init__(self, colors, button_style, available_tags=None, preset=None, parent=None,
-                 view_only=False, live_tag_names=None, input_style="", on_apply=None, on_download=None):
+                 view_only=False, live_tag_names=None, input_style="", on_apply=None, on_download=None,
+                 one_based=True, device_name=None):
         super().__init__(parent)
         self.colors = colors
         self.button_style = button_style
@@ -388,6 +390,8 @@ class CreateProfileDialog(QDialog):
         self.view_only = view_only
         self.live_tag_names = live_tag_names or set()
         self.on_apply = on_apply
+        self.one_based = one_based
+        self.device_name = device_name
         # Only ever set for a Community profile being previewed (see
         # DeviceProfilesPanel._view_community_profile) -- a local profile is
         # already "downloaded" (it's a file on disk), so there's nothing for
@@ -896,6 +900,10 @@ class CreateProfileDialog(QDialog):
             return
         self.accept()
 
+    def _confirm_overlaps(self, rows):
+        device = self.device_name or str((self.preset or {}).get("name") or "").strip() or None
+        return confirm_register_overlaps(self, rows, one_based=self.one_based, device=device)
+
     def _on_apply_clicked(self):
         """view_only's Apply -- unlike Create/Edit's Accept, this never closes the
         dialog: it runs on_apply() right away (the caller's real import), then rebuilds
@@ -903,8 +911,11 @@ class CreateProfileDialog(QDialog):
         that import) so status dots update in place and the user can adjust the
         selection and click Apply again for a second batch. Only Close ends the
         dialog."""
+        selected_tags = self.selected_tags()
         if self.on_apply is not None:
-            new_live_names = self.on_apply(self.selected_tags())
+            if not self._confirm_overlaps(selected_tags):
+                return
+            new_live_names = self.on_apply(selected_tags)
             if new_live_names is not None:
                 self.live_tag_names = new_live_names
         self._refresh_tags_page()
@@ -917,6 +928,9 @@ class CreateProfileDialog(QDialog):
         successful download rather than letting a repeat click create another
         -2/-3 duplicate copy of a file that's already there."""
         if self.on_download is not None:
+            rows = (self.preset or {}).get("tags") or self.selected_tags()
+            if not self._confirm_overlaps(rows):
+                return
             self.on_download()
         self.download_btn.setEnabled(False)
         self.download_btn.setText("Downloaded")
@@ -1332,6 +1346,8 @@ class DeviceProfilesPanel(QWidget):
             self._colors(), self._button_style(), preset=data, parent=self,
             view_only=True, live_tag_names=live_tag_names, input_style=self._input_style(),
             on_apply=on_apply, on_download=on_download,
+            one_based=self._tag_addresses_one_based(),
+            device_name=mw._default_tag_device() or str(data.get("name") or "") or None,
         )
         dialog.exec()
 
@@ -1667,6 +1683,8 @@ class DeviceProfilesPanel(QWidget):
             self._colors(), self._button_style(), preset=profile, parent=self,
             view_only=True, live_tag_names=mw._live_tag_names_for_import(), input_style=self._input_style(),
             on_apply=on_apply, on_download=on_download,
+            one_based=self._tag_addresses_one_based(),
+            device_name=mw._default_tag_device() or str(profile.get("name") or "") or None,
         )
         dialog.exec()
 
@@ -1695,6 +1713,10 @@ class DeviceProfilesPanel(QWidget):
                 profile, skipped = mbmap.load_profile(f.read(), one_based=self._tag_addresses_one_based(), source_path=path)
         except (OSError, mbmap.MbmapError, UnicodeDecodeError) as e:
             QMessageBox.warning(self, "Import .mbmap", f"Couldn't import that file:\n{e}")
+            return
+        if not confirm_register_overlaps(
+                self, profile.get("tags") or [], one_based=self._tag_addresses_one_based(),
+                device=str(profile.get("name") or "") or None):
             return
         self._save_mbmap_profile(profile)
         self._mbmap_log_summary(profile, skipped)
@@ -1768,7 +1790,8 @@ class DeviceProfilesPanel(QWidget):
         dialog = CreateProfileDialog(
             self._colors(), self._button_style(), preset=profile, parent=self,
             view_only=True, live_tag_names=live_tag_names, input_style=self._input_style(),
-            on_apply=on_apply,
+            on_apply=on_apply, one_based=self._tag_addresses_one_based(),
+            device_name=mw._default_tag_device() or str(profile.get("name") or "") or None,
         )
         dialog.exec()
 

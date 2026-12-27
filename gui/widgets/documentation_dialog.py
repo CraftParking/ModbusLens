@@ -2086,6 +2086,15 @@ apply again, and the Address Table range is applied at the same time. Local prof
 under your own Documents folder (<code>Documents/ModbusLens/Profiles</code>), one file per
 profile, so they're easy to find, back up, or move by hand.</p>
 
+<h3>Overlap warnings</h3>
+<p>Before <b>Apply</b>, <b>Download</b>, saving an imported <b>.mbmap</b> file, or Overview's
+<b>Add from Profile...</b>, ModbusLens checks the tags being imported or saved for intersections
+within the same device and register area. If any exist, <b>Register Overlaps</b> lists the device,
+area, address ranges and formats in <b>Details</b>. <b>Cancel</b> stops that action; <b>Continue</b>
+proceeds deliberately. The check honors 0-based and 1-based addressing, each tag's Count and
+multi-register formats. A raw register together with its declared bit fields is intentional and is
+not flagged. This check is informational and never rejects a map by itself.</p>
+
 <h3>The mbmap Library</h3>
 <p>The <b>mbmap Library</b> mode browses the open <b>.mbmap</b> register-map library - maps of
 real devices (meters, drives, PLCs) built from manufacturers' documents. It opens on a grid of
@@ -4002,6 +4011,7 @@ compiled from the application source; the exact wording may shift slightly betwe
 <tr><td>Restart Required</td><td>Question / Info</td><td>switching theme while devices are connected</td><td>ModbusLens restarts to apply the theme; disconnect first to avoid the restart</td></tr>
 <tr><td>Name Required</td><td>Warning</td><td>submitting or saving a profile with no name</td><td>enter a profile name</td></tr>
 <tr><td>Import .mbmap</td><td>Warning</td><td>a *.mbmap.json register map could not be imported</td><td>check the file against the mbmap format</td></tr>
+<tr><td>Register Overlaps</td><td>Warning</td><td>a profile or mbmap import contains intersecting tag ranges on one device and in one register area</td><td>review Details; Cancel stops the action, Continue proceeds deliberately; raw registers with their bit fields are not flagged</td></tr>
 <tr><td>Save Profile Failed / Delete Profile Failed</td><td>Critical</td><td>a profile file could not be written or deleted</td><td>check permissions in the profiles folder</td></tr>
 <tr><td>Submitted (legacy)</td><td>Info</td><td>an older version submitted a profile to the Community library</td><td>Community is now under development and disabled; current versions do not submit profiles</td></tr>
 <tr><td>Remove All Tags</td><td>Question</td><td>removing tags in bulk</td><td>confirm; the message states the scope (one device or all)</td></tr>

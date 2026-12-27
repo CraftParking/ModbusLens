@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from device_links import describe, link_key, normalize_connection
+from register_overlaps import confirm_register_overlaps
 from widgets.tag_devices import UNIT_MAX, validate_device
 
 MAX_PINNED = 6
@@ -762,6 +763,10 @@ class OverviewWidget(QWidget):
         if dialog.exec() != QDialog.Accepted:
             return
         device, rows = dialog.result_device()
+        if not confirm_register_overlaps(
+                self, rows, one_based=bool(getattr(self.mw, "tag_address_one_based", True)),
+                device=device["name"]):
+            return
         self.mw._add_tag_device(device)
         imported, skipped = self.mw._import_additional_tag_rows(rows, device=device["name"])
         self.mw._log(f"Added device '{device['name']}' (Unit {device['unit']}) from profile "
