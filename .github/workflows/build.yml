@@ -6,26 +6,29 @@ on:
       - 'v*'
   workflow_dispatch: {}
 
+permissions:
+  contents: read
+
 jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade pip==26.3.1
           pip install -r requirements.txt
 
       - name: Build EXE
         run: python build_exe.py
 
       - name: Upload unsigned artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ModbusLens-unsigned
           path: dist/ModbusLens.exe
@@ -58,23 +61,23 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             python3.12 python3.12-venv python3.12-dev
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Python dependencies
         run: |
           python3.12 -m venv .venv
-          .venv/bin/pip install --upgrade pip
+          .venv/bin/python -m pip install --upgrade pip==26.3.1
           .venv/bin/pip install -r requirements.txt
           # build_appimage.py's own docstring: Pillow is needed to extract the icon,
           # but it's a build-tool dependency, not an app one, so it's not in
           # requirements.txt.
-          .venv/bin/pip install Pillow
+          .venv/bin/python -m pip install Pillow==12.2.0
 
       - name: Build AppImage
         run: .venv/bin/python build_appimage.py
 
       - name: Upload AppImage artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ModbusLens-AppImage
           path: dist/*.AppImage
