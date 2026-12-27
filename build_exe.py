@@ -16,10 +16,48 @@ Usage: python build_exe.py [onefile|onedir|both]  (default: both)
 
 import argparse
 import os
+import re
+from pathlib import Path
 
 import PyInstaller.__main__
 
 from app_paths import DOC_SCREENSHOTS
+
+def write_version_file():
+    """Windows version resource (product name, version, publisher) for the built exe.
+
+    Code-signing services such as SignPath require every signed binary to carry the
+    same product name and version attributes, and it is what Explorer's Properties >
+    Details tab shows. The version is read from gui/main_window.py so it is never
+    maintained by hand a second time."""
+    text = Path('gui/main_window.py').read_text(encoding='utf-8')
+    match = re.search(r'__version__\s*=\s*"(\d+)\.(\d+)\.(\d+)"', text)
+    if not match:
+        raise RuntimeError('Could not find a x.y.z __version__ in gui/main_window.py')
+    major, minor, patch = (int(part) for part in match.groups())
+    dotted = f'{major}.{minor}.{patch}'
+    out = Path('build/version_info.txt')
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(f"""VSVersionInfo(
+  ffi=FixedFileInfo(filevers=({major}, {minor}, {patch}, 0), prodvers=({major}, {minor}, {patch}, 0),
+    mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[
+    StringFileInfo([StringTable('040904B0', [
+      StringStruct('CompanyName', 'CraftParking'),
+      StringStruct('FileDescription', 'ModbusLens'),
+      StringStruct('FileVersion', '{dotted}'),
+      StringStruct('InternalName', 'ModbusLens'),
+      StringStruct('LegalCopyright', 'Copyright CraftParking, Apache License 2.0'),
+      StringStruct('OriginalFilename', 'ModbusLens.exe'),
+      StringStruct('ProductName', 'ModbusLens'),
+      StringStruct('ProductVersion', '{dotted}')])]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)
+""", encoding='utf-8')
+    return out.as_posix()
+
+
 
 # Shared by both build forms -- only the packaging mode itself (--onefile/--onedir)
 # and onefile's --runtime-tmpdir differ, added by each build function below.
@@ -27,6 +65,7 @@ COMMON_ARGS = [
         'gui_main.py',
         '--name=ModbusLens',
         '--windowed',  # Hide console for cleaner GUI experience
+        f'--version-file={write_version_file()}',
         '--icon=assets/icon.ico' if os.path.exists('assets/icon.ico') else '',
         f'--add-data=assets{os.pathsep}assets',
         # main_window.py puts the gui/ folder itself on sys.path so its sibling modules
