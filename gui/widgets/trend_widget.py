@@ -16,7 +16,7 @@ from PySide6.QtPrintSupport import QPrinter
 
 from modbus_meta import MULTI_WORD_FORMATS
 from gui.csv_sanitize import sanitize_csv_row
-from theme import apply_dropdown_delegate
+from theme import CellCheckBox, apply_dropdown_delegate, get_colors
 from wheel_guard import install_wheel_guard
 from widgets.trend_recording import TrendRecordingWindow
 
@@ -300,7 +300,7 @@ class AddPenDialog(QDialog):
         for row in range(MAX_PENS):
             pen = pens[row]
 
-            enabled_box = QCheckBox()
+            enabled_box = CellCheckBox(get_colors(getattr(main_window, "_theme_mode", "light")))
             enabled_box.setChecked(pen.enabled)
             enabled_cell = QWidget()
             enabled_cell_layout = QHBoxLayout(enabled_cell)

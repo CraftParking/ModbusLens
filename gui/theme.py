@@ -8,9 +8,9 @@ own scope: restart-to-apply, not live switching).
 import os
 import tempfile
 
-from PySide6.QtCore import QSettings, Qt
-from PySide6.QtGui import QColor, QPalette, QPen
-from PySide6.QtWidgets import QApplication, QStyle, QStyledItemDelegate
+from PySide6.QtCore import QSettings, Qt, QPointF, QRect, QRectF
+from PySide6.QtGui import QColor, QPalette, QPen, QPainter
+from PySide6.QtWidgets import QApplication, QCheckBox, QStyle, QStyledItemDelegate
 
 APP_ORG = "ModbusLens"
 APP_NAME = "ModbusLens"
@@ -94,6 +94,87 @@ DARK = {
 
 def get_colors(mode):
     return DARK if mode == "dark" else LIGHT
+
+
+def cell_checkbox_rect(rect):
+    result = QRect(rect)
+    result.setWidth(16)
+    result.setHeight(16)
+    result.moveCenter(rect.center())
+    return result
+
+
+def paint_cell_checkbox(painter, rect, state, colors, enabled=True):
+    checked = state == Qt.CheckState.Checked
+    partial = state == Qt.CheckState.PartiallyChecked
+    border = QColor(colors.get(
+        "text_secondary" if enabled else "text_disabled",
+        colors.get("text", "#000000"),
+    ))
+    fill = QColor(colors.get(
+        "surface_alt" if enabled else "disabled_selection",
+        colors.get("surface", "#FFFFFF"),
+    ))
+    mark = QColor(colors.get(
+        "selection_text" if enabled else "disabled_text",
+        "#FFFFFF",
+    ))
+    if checked or partial:
+        border = QColor(colors.get(
+            "accent" if enabled else "text_disabled",
+            "#007ACC",
+        ))
+        fill = QColor(colors.get(
+            "accent" if enabled else "disabled_selection",
+            "#007ACC",
+        ))
+
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    border_pen = QPen(border)
+    border_pen.setWidth(2)
+    painter.setPen(border_pen)
+    painter.setBrush(fill)
+    painter.drawRoundedRect(QRectF(rect).adjusted(1, 1, -1, -1), 3, 3)
+    if checked or partial:
+        mark_pen = QPen(mark)
+        mark_pen.setWidth(2)
+        mark_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        mark_pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(mark_pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        if partial:
+            painter.drawLine(
+                QPointF(rect.left() + 4, rect.center().y()),
+                QPointF(rect.right() - 3, rect.center().y()),
+            )
+        else:
+            painter.drawLine(
+                QPointF(rect.left() + 4, rect.top() + 8),
+                QPointF(rect.left() + 7, rect.bottom() - 4),
+            )
+            painter.drawLine(
+                QPointF(rect.left() + 7, rect.bottom() - 4),
+                QPointF(rect.right() - 3, rect.top() + 4),
+            )
+    painter.restore()
+
+
+class CellCheckBox(QCheckBox):
+    def __init__(self, colors, parent=None):
+        super().__init__(parent)
+        self._colors = colors
+        self.setMinimumSize(16, 16)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        try:
+            paint_cell_checkbox(
+                painter, cell_checkbox_rect(self.rect()), self.checkState(),
+                self._colors, self.isEnabled(),
+            )
+        finally:
+            painter.end()
 
 
 _icon_dir_cache = None

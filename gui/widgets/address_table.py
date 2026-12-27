@@ -10,7 +10,7 @@ import time
 
 from log_format import format_log_html
 from modbus_meta import FUNCTION_NAMES
-from theme import apply_dropdown_delegate
+from theme import CellCheckBox, apply_dropdown_delegate
 from zoom import install_ctrl_wheel_zoom
 from widgets.device_selector import DeviceSelector
 
@@ -370,9 +370,8 @@ class AddressTableWidget(QWidget):
             self.table.setItem(i, 0, address_item)
 
             if is_write and "Coil" in function:
-                checkbox = QCheckBox()
+                checkbox = CellCheckBox(self.parent_window._colors())
                 checkbox.setChecked(False)
-                checkbox.setStyleSheet("QCheckBox { margin-left: 5px; }")
                 self.table.setCellWidget(i, 1, checkbox)
                 checkbox.stateChanged.connect(lambda state, row=i: self.on_coil_checkbox_changed(row, state))
             else:

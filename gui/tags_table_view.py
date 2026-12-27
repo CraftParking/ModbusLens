@@ -21,7 +21,7 @@ methods documented on ModbusGUI) instead of reaching into widget internals:
                     and one hook per user edit (see TagTableModel.setData)
 """
 
-from PySide6.QtCore import Signal, Qt, QAbstractTableModel, QModelIndex, QEvent, QRect
+from PySide6.QtCore import Signal, Qt, QAbstractTableModel, QModelIndex, QEvent
 from PySide6.QtGui import QColor, QFont, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QAbstractItemDelegate, QAbstractItemView, QComboBox, QFrame, QHeaderView,
@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
     QTableView,
 )
 
-from theme import apply_dropdown_delegate
+from theme import apply_dropdown_delegate, cell_checkbox_rect, paint_cell_checkbox
 from wheel_guard import install_wheel_guard
 from widgets.tag_devices import ADD_DEVICE_SENTINEL, TAG_DEVICE_COLUMN, TAG_EXPRESSION_COLUMN
 
@@ -787,10 +787,7 @@ class TagCellDelegate(QStyledItemDelegate):
 
     @staticmethod
     def _checkbox_rect(option):
-        rect = QRect(option.rect)
-        rect.setWidth(16)
-        rect.moveCenter(option.rect.center())
-        return rect
+        return cell_checkbox_rect(option.rect)
 
     def editorEvent(self, event, model, option, index):
         if index.column() in CHECK_COLUMNS and index.flags() & Qt.ItemFlag.ItemIsUserCheckable:
@@ -806,13 +803,17 @@ class TagCellDelegate(QStyledItemDelegate):
 
     def paint(self, painter, option, index):
         if index.column() in CHECK_COLUMNS and index.flags() & Qt.ItemFlag.ItemIsUserCheckable:
-            checked = index.data(Qt.ItemDataRole.CheckStateRole)
             opt = QStyleOptionViewItem(option)
-            opt.rect = self._checkbox_rect(option)
-            opt.state |= (QStyle.StateFlag.State_On if checked == Qt.CheckState.Checked
-                          else QStyle.StateFlag.State_Off)
+            self.initStyleOption(opt, index)
             style = option.widget.style() if option.widget else QApplication.style()
-            style.drawPrimitive(QStyle.PrimitiveElement.PE_IndicatorCheckBox, opt, painter)
+            painter.save()
+            style.drawPrimitive(
+                QStyle.PrimitiveElement.PE_PanelItemViewItem, opt, painter, option.widget)
+            paint_cell_checkbox(
+                painter, self._checkbox_rect(option), index.data(Qt.ItemDataRole.CheckStateRole),
+                self._model._mw._colors(), bool(opt.state & QStyle.StateFlag.State_Enabled),
+            )
+            painter.restore()
             return
         if index.column() == TAG_EXPRESSION_COLUMN:
             border = index.data(BORDER_COLOR_ROLE)
