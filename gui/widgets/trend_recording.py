@@ -11,7 +11,7 @@ import os
 import time
 from datetime import datetime
 
-from PySide6.QtCore import Qt, QTimer, QDateTime
+from PySide6.QtCore import Qt, QTimer, QDateTime, QPointF
 from PySide6.QtGui import QColor, QPainter, QPen, QFont
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox,
@@ -139,6 +139,7 @@ class TrendRecordingWindow(QDialog):
         self._replay_elapsed_ms = 0
         self._replay_playing = False
         self._updating_scrub = False
+        self._reset_replay_render_state()
 
         self._replay_timer = QTimer(self)
         self._replay_timer.timeout.connect(self._advance_replay)
@@ -258,6 +259,13 @@ class TrendRecordingWindow(QDialog):
 
     # --- Shared chart helpers ---
 
+    def _reset_replay_render_state(self):
+        self._replay_tick_index = 0
+        self._replay_rendered_until = 0
+        self._replay_last_t = 0
+        self._replay_y_min = None
+        self._replay_y_max = None
+
     def _reset_chart(self):
         self._replay_timer.stop()
         self._replay_playing = False
@@ -265,6 +273,7 @@ class TrendRecordingWindow(QDialog):
         for series in self._pen_series.values():
             self.chart.removeSeries(series)
         self._pen_series = {}
+        self._reset_replay_render_state()
         self.scrub_bar.setEnabled(False)
 
     def _build_series_for_pens(self, pens):
@@ -277,16 +286,17 @@ class TrendRecordingWindow(QDialog):
             series.attachAxis(self.axis_y)
             self._pen_series[pen_data["slot"]] = series
 
-    def _update_y_range(self):
-        values = [p.y() for series in self._pen_series.values() for p in series.points()]
-        if not values:
-            return
-        lo, hi = min(values), max(values)
+    def _set_y_range(self, lo, hi):
         if lo == hi:
             lo -= 1
             hi += 1
         margin = (hi - lo) * 0.1
         self.axis_y.setRange(lo - margin, hi + margin)
+
+    def _update_y_range(self):
+        values = [p.y() for series in self._pen_series.values() for p in series.points()]
+        if values:
+            self._set_y_range(min(values), max(values))
 
     # --- Recording ---
 
@@ -437,29 +447,60 @@ class TrendRecordingWindow(QDialog):
         self._render_replay_up_to(self._replay_elapsed_ms)
 
     def _render_replay_up_to(self, elapsed_ms):
-        """Rebuild every pen's preview series from scratch up to elapsed_ms. Recordings
-        are bounded by however long the user chose to record, so re-walking the tick
-        list on every step/scrub is simpler and safer than incremental append/remove
-        bookkeeping, at the cost of being O(n) per step instead of O(1)."""
+        """Append new ticks for forward playback and rebuild only after backward seeks."""
         if self._recording is None:
             return
-        for series in self._pen_series.values():
-            series.clear()
+        if elapsed_ms < self._replay_rendered_until:
+            for series in self._pen_series.values():
+                series.clear()
+            self._reset_replay_render_state()
 
-        last_t = 0
-        for tick in self._recording.ticks:
+        pen_series = self._pen_series
+        batches = {slot: [] for slot in pen_series}
+        ticks = self._recording.ticks
+        tick_count = len(ticks)
+        tick_index = self._replay_tick_index
+        last_t = self._replay_last_t
+        base_epoch_ms = self._replay_base_epoch_ms
+        y_min = self._replay_y_min
+        y_max = self._replay_y_max
+        while tick_index < tick_count:
+            tick = ticks[tick_index]
             if tick["t"] > elapsed_ms:
                 break
             last_t = tick["t"]
-            x_ms = self._replay_base_epoch_ms + tick["t"]
+            x_ms = base_epoch_ms + last_t
             for slot_str, value in tick["v"].items():
-                series = self._pen_series.get(int(slot_str))
-                if series is not None:
-                    series.append(x_ms, value)
+                slot = int(slot_str)
+                if slot not in batches:
+                    continue
+                batches[slot].append(QPointF(x_ms, value))
+                if y_min is None or value < y_min:
+                    y_min = value
+                if y_max is None or value > y_max:
+                    y_max = value
+            tick_index += 1
 
-        self._update_y_range()
+        for slot, points in batches.items():
+            if points:
+                series = pen_series[slot]
+                was_blocked = series.blockSignals(True)
+                try:
+                    series.append(points)
+                finally:
+                    series.blockSignals(was_blocked)
+                if not was_blocked:
+                    series.pointsReplaced.emit()
+        self._replay_tick_index = tick_index
+        self._replay_last_t = last_t
+        self._replay_y_min = y_min
+        self._replay_y_max = y_max
+        self._replay_rendered_until = elapsed_ms
+        if y_min is not None:
+            self._set_y_range(y_min, y_max)
+
         window_start = QDateTime.fromMSecsSinceEpoch(self._replay_base_epoch_ms)
-        window_end = QDateTime.fromMSecsSinceEpoch(int(self._replay_base_epoch_ms + max(last_t, 1000)))
+        window_end = QDateTime.fromMSecsSinceEpoch(int(self._replay_base_epoch_ms + max(self._replay_last_t, 1000)))
         self.axis_x.setRange(window_start, window_end)
 
         self._updating_scrub = True
